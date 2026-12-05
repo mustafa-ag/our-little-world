@@ -15,21 +15,20 @@ The 3D version lives in `public/3d/` (open `/3d/` with `npm run dev`). It is one
 
 ## Built so far
 
-- Places in 3D: Silicon Oasis, Downtown Dubai, Damac Lagoons (OSM has no buildings there yet, so townhouses are generated along the real streets), Dubai Marina (bonus).
-- Quests that work end to end: `q_date` (coffee from Dubai Mall), `q_flowers` (flowers for Mama), `q_residences`.
-  Supported step types: talk, visit, interact, collect. Quests that need other step types or places show as "coming soon".
-- People are placeholder figures with name tags until real models exist.
+- **All 20 places** from the 2D game are in 3D, built from OpenStreetMap: Silicon Oasis, Downtown, Damac Lagoons (generated townhouses on real streets), Sheikh Zayed Road, Dubai Hills, Yas Island (Yas Acres), Noya, Yas Mall, Abu Dhabi City (ADNOC HQ), the Corniche, Saadiyat, Hudayriyat, Westminster, West End, Edinburgh Old Town, Dean Village, Heriot-Watt, Oadby, Frankfurt, Amman, plus Dubai Marina as a bonus and her apartment (1701) as an interior.
+- Regional looks: palms and Gulf facades in the UAE, brick and trees in England, grey stone in Edinburgh, pastel plaster in Frankfurt, limestone in Amman.
+- **All 17 quests are playable.** Step types: talk, visit, interact, collect, takePhoto (real screenshot as a polaroid), playMinigame (coffee timing, shopping spree, Grandma's safe), giveItem, buyItem, decorate.
+- Shop with coins, home decorating (sofa, plant, lamp, rug, TV, photo frame), memories list, night mode, synthesized music and city sound, camera that stays out of walls, saving.
+- People are still placeholder figures with name tags.
 
 ## Next steps (in order)
 
-1. **People models.** Make Moomoo, Mama, Baba, Fadwa, Nour, Hazel, Rhiannon and Chloe in Meshy with the same Mixamo rig and Idle/Walk/Talk animations, export GLB, and swap them in for `personMesh()`.
-2. **More places.** Run `process_osm.py` for every location in `src/game/data/locations.ts` (Yas Island, Abu Dhabi City, Corniche, Saadiyat, Hudayriyat, Dubai Hills, Westminster, West End, Edinburgh Old Town and Dean Village, Oadby, Frankfurt, Amman) and add them to `PLACES` in `index.html`. Add their interact targets to `INTERACT`.
-3. **More step types.** takePhoto, giveItem, buyItem, equipOutfit, playMinigame (coffee, shopping spree, family safe), driveWithPassenger, receiveMessage, discoverMemory.
-4. **Interiors.** Her home (decorate), the mall, the café.
-5. **Cars.** A realistic car from Meshy, spinning wheels, engine sound.
-6. **Atmosphere.** Day and night skies, music, ambient sound, pedestrians.
-7. **Phone.** Test on her iPhone, tune the Fast mode, add the 3D page to the PWA so it installs like the 2D game.
+1. **People models.** Make Moomoo, Mama, Baba, Fadwa, Nour, Hazel, Rhiannon, Chloe and Alya in Meshy with the same Mixamo rig and Idle/Walk animations, export GLB, and swap them in for `personMesh()`.
+2. **A realistic car** from Meshy, with spinning wheels.
+3. **Landmarks.** Burj Khalifa, Elizabeth Tower, Edinburgh Castle and the Grand Mosque are plain extruded shapes; replace them with proper models.
+4. **Terrain.** Edinburgh and Amman are hilly but currently flat.
+5. **Phone.** Test on her iPhone, tune Fast mode, add the 3D page to the PWA so it installs like the 2D game.
 
 ## Prompt for Claude Code
 
-> Read docs/3D_ROADMAP.md and public/3d/index.html. Continue the 3D version of Our Little World on the `claude/3d-world` branch, starting with step 2 (more places) for Abu Dhabi: build Yas Island, Abu Dhabi City and Saadiyat with tools/3d/process_osm.py, add them to PLACES and INTERACT, make Baba's quests playable, test in a browser, and commit.
+> Read docs/3D_ROADMAP.md and public/3d/index.html. Continue the 3D version of Our Little World on the `claude/3d-world` branch. Start with step 1: load the character GLBs in models/people/ (one per person id) in place of personMesh(), with Idle and Walk animations, test in a browser, and commit.

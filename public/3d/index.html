@@ -34,16 +34,16 @@ canvas{display:block}
 #right{top:max(12px,env(safe-area-inset-top));right:12px;display:flex;gap:8px;align-items:center;pointer-events:auto}
 #hearts{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:700}
 #hearts svg{width:24px;height:24px}
-#gfx,#mapbtn{font:700 14px Fredoka,sans-serif;color:#fff;min-height:44px;cursor:pointer}
+#gfx,#mapbtn,#shopbtn,#editbtn,#nightbtn,#sndbtn,#menubtn{font:700 14px Fredoka,sans-serif;color:#fff;min-height:44px;cursor:pointer}
 #dlg{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);width:min(640px,calc(100vw - 24px));z-index:8;opacity:0;pointer-events:none;transition:.25s;cursor:pointer;padding:14px 18px}
 #dlg.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #dlg b{color:#ffd1e3;font-size:15px}#dlg p{margin:4px 0 6px;font-size:18px;line-height:1.35}#dlg small{opacity:.65;font-size:13px}
-#map{position:fixed;inset:0;z-index:12;display:none;place-items:center;background:rgba(10,10,25,.45);padding:16px}
-#map.on{display:grid}
-#map .sheet{width:min(560px,100%);max-height:min(80vh,720px);overflow:auto;padding:16px 18px}
+#panel{position:fixed;inset:0;z-index:12;display:none;place-items:center;background:rgba(10,10,25,.45);padding:16px}
+#panel.on{display:grid}
+#panel .sheet{width:min(560px,100%);max-height:min(80vh,720px);overflow:auto;padding:16px 18px}
 .mh{display:flex;justify-content:space-between;align-items:center;gap:12px}.mh h2{margin:0;font-size:26px}
-#mapclose{color:#fff;font:700 14px Fredoka;min-height:44px;cursor:pointer}
-#places h3{margin:16px 0 6px;font-size:15px;color:#ffd1e3;font-weight:500}
+#pclose{color:#fff;font:700 14px Fredoka,system-ui,sans-serif;min-height:44px;cursor:pointer}
+#pbody h3{margin:16px 0 6px;font-size:15px;color:#ffd1e3;font-weight:500}
 .place{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;margin:6px 0;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font:500 14px Fredoka;cursor:pointer;min-height:44px}
 .place b,.place span{font-family:Fredoka,system-ui,sans-serif}.place b{font-size:17px}.place span{opacity:.75}.place:disabled{cursor:default;opacity:.45}.place.here{opacity:1;border-color:#ff4f93}
 .place:not(:disabled):hover{background:rgba(255,79,147,.25)}
@@ -54,6 +54,21 @@ canvas{display:block}
 #obj{top:calc(max(12px,env(safe-area-inset-top)) + 84px);left:12px;display:none;align-items:center;gap:10px;font-size:15px;padding:8px 14px}
 #oarrow{display:inline-block;color:#ffc23f;font-size:18px;transition:transform .1s linear}
 body.talking #keys,body.talking #obj{display:none!important}
+#right{flex-wrap:wrap;justify-content:flex-end;max-width:70vw}
+.coin{color:#ffc23f;font-size:16px;margin-left:6px}
+.mem{display:flex;flex-direction:column;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.1)}.mem b{font-size:16px}.mem span{opacity:.8;font-size:14px}
+.pnote{opacity:.8;margin:6px 0 10px}
+.mbar{position:relative;height:34px;border-radius:17px;background:rgba(255,255,255,.12);margin:10px 0 14px;overflow:hidden}
+.mbar i{position:absolute;top:0;bottom:0;width:16%;background:rgba(80,220,140,.55)}
+.mbar b{position:absolute;top:3px;bottom:3px;width:6px;border-radius:3px;background:#fff;transform:translateX(-50%)}
+.keypad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px auto;max-width:300px}
+.key{min-height:64px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;font:700 24px Fredoka,sans-serif;cursor:pointer}
+.key.lit{background:#ffc23f;color:#141529}
+.polaroid{margin:8px auto 14px;background:#fff;padding:10px 10px 6px;border-radius:6px;max-width:420px;transform:rotate(-1.5deg);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.polaroid img{display:block;width:100%;height:auto}
+.polaroid figcaption{color:#3a2f3a;text-align:center;font:500 18px Fredoka,sans-serif;padding:8px 0 4px}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:14;transition:opacity .3s}#flash.on{opacity:.9;transition:none}
+body.panel #keys,body.panel #obj{display:none!important}
 #fade{position:fixed;inset:0;background:#141529;opacity:0;pointer-events:none;transition:opacity .35s;z-index:15}#fade.on{opacity:1}
 #toast{top:28%;left:50%;transform:translate(-50%,-50%) scale(.8);opacity:0;transition:.35s;font-size:clamp(22px,5vw,34px);font-weight:700;text-align:center;padding:14px 22px}
 #toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -72,7 +87,7 @@ body.talking #keys,body.talking #obj{display:none!important}
 </style>
 <div id="load"><h1>Our Little World</h1><p>Loading her world…</p><div id="bar"><i></i></div><p id="lp" style="font-size:13px"></p></div>
 <div class="hud card" id="quest"><b id="qlabel">Silicon Oasis</b><span id="qtext"></span></div>
-<div class="hud" id="right"><div class="card" id="hearts"><svg viewBox="0 0 24 24"><path fill="#ff4f93" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg><span id="hc">0</span></div><button class="card" id="mapbtn">Map</button><button class="card" id="gfx">High</button></div>
+<div class="hud" id="right"><div class="card" id="hearts"><svg viewBox="0 0 24 24"><path fill="#ff4f93" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg><span id="hc">0</span><span class="coin">●</span><span id="cc">0</span></div><button class="card" id="editbtn" style="display:none">Edit</button><button class="card" id="shopbtn">Shop</button><button class="card" id="mapbtn">Map</button><button class="card" id="menubtn">Menu</button><span hidden><button id="nightbtn">Night</button><button id="sndbtn">Sound off</button><button id="gfx">High</button></span></div>
 <div class="hud card" id="toast"></div>
 <div class="hud card" id="hint">Press E to drive</div>
 <div class="hud card" id="keys">WASD run · Shift walk · Space jump · E talk / car · drag to look</div>
@@ -80,7 +95,8 @@ body.talking #keys,body.talking #obj{display:none!important}
 <div class="btns"><button id="car">Car</button><button id="jump">Jump</button></div>
 <div id="joy"><div id="knob"></div></div>
 <div id="dlg" class="card"><b id="dname"></b><p id="dtext"></p><small>Tap or press E to continue</small></div>
-<div id="map"><div class="card sheet"><div class="mh"><h2>Where to?</h2><button id="mapclose" class="card">Close</button></div><div id="places"></div></div></div>
+<div id="panel"><div class="card sheet"><div class="mh"><h2 id="ptitle"></h2><button id="pclose" class="card">Close</button></div><div id="pbody"></div></div></div>
+<div id="flash"></div>
 <div id="fade"></div>
 <div class="hud card" id="obj"><b id="oarrow">▲</b><span id="olabel"></span></div>
 
@@ -173,6 +189,8 @@ function facade(v,plaster){
  const [cm,cr,cmt,ce]=cv.map(c=>c.getContext('2d'));
  cm.fillStyle=v.wall;cm.fillRect(0,0,S,S);
  if(plaster&&v.tex){cm.globalAlpha=.55;cm.globalCompositeOperation='multiply';for(let i=0;i<2;i++)for(let j=0;j<2;j++)cm.drawImage(plaster,i*512,j*512,512,512);cm.globalAlpha=1;cm.globalCompositeOperation='source-over'}
+ if(v.brick){cm.strokeStyle='rgba(235,225,210,.35)';cm.lineWidth=2;for(let y=0;y<S;y+=16){cm.beginPath();cm.moveTo(0,y);cm.lineTo(S,y);cm.stroke();for(let x=((y/16)%2)*16;x<S;x+=32){cm.beginPath();cm.moveTo(x,y);cm.lineTo(x,y+16);cm.stroke()}}}
+ if(v.stone){cm.strokeStyle='rgba(60,55,50,.3)';cm.lineWidth=2;for(let y=0;y<S;y+=40){cm.beginPath();cm.moveTo(0,y);cm.lineTo(S,y);cm.stroke();for(let x=((y/40)%2)*45;x<S;x+=90){cm.beginPath();cm.moveTo(x,y);cm.lineTo(x,y+40);cm.stroke()}}}
  cr.fillStyle='#d8d8d8';cr.fillRect(0,0,S,S);cmt.fillStyle='#000';cmt.fillRect(0,0,S,S);ce.fillStyle='#000';ce.fillRect(0,0,S,S);
  for(let fy=0;fy<4;fy++)for(let bx=0;bx<4;bx++){
   const x0=bx*B,y0=fy*B,ww=B*v.winW,wh=B*v.winH,wx=x0+(B-ww)/2,wy=y0+(B-wh)*.42;
@@ -225,6 +243,13 @@ function palmParts(){
  const crown=mergeGeos(geos);crown.translate(.06*8,8,0);
  return {trunk,crown,trunkMat:new THREE.MeshStandardMaterial({map:bt,roughness:.95}),crownMat:new THREE.MeshStandardMaterial({map:lt,alphaTest:.45,side:THREE.DoubleSide,roughness:.8})};
 }
+function treeParts(){const trunk=new THREE.CylinderGeometry(.16,.26,4,8,4,true);trunk.translate(0,2,0);
+ const balls=[];for(let i=0;i<7;i++){const g=new THREE.IcosahedronGeometry(1.3+Math.random()*.7,1);const p=g.attributes.position;for(let k=0;k<p.count;k++){const f=1+(Math.random()-.5)*.25;p.setXYZ(k,p.getX(k)*f,p.getY(k)*f*.85,p.getZ(k)*f)}
+  g.translate((Math.random()-.5)*2.2,4.6+Math.random()*1.6,(Math.random()-.5)*2.2);g.deleteAttribute('uv');g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(p.count*2),2));balls.push(g.index?g:g)}
+ const nonIdx=balls.map(b=>{const n=b.index?b:b;return n});
+ let total=0;for(const b of nonIdx)total+=b.attributes.position.count;const pos=new Float32Array(total*3);let o=0;for(const b of nonIdx){pos.set(b.attributes.position.array,o*3);o+=b.attributes.position.count}
+ const crown=new THREE.BufferGeometry();crown.setAttribute('position',new THREE.BufferAttribute(pos,3));crown.computeVertexNormals();
+ return {trunk,crown,trunkMat:new THREE.MeshStandardMaterial({color:0x5b4636,roughness:.95}),crownMat:new THREE.MeshStandardMaterial({color:0x4d7a3a,roughness:.85,flatShading:true})}}
 function mergeGeos(list){let n=0;for(const g of list)n+=g.attributes.position.count;const pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2),idx=[];let o=0;
  for(const g of list){const gg=g.index?g:g;pos.set(gg.attributes.position.array,o*3);gg.computeVertexNormals();nor.set(gg.attributes.normal.array,o*3);uv.set(gg.attributes.uv.array,o*2);for(const i of gg.index.array)idx.push(i+o);o+=gg.attributes.position.count}
  const m=new THREE.BufferGeometry();m.setAttribute('position',new THREE.BufferAttribute(pos,3));m.setAttribute('normal',new THREE.BufferAttribute(nor,3));m.setAttribute('uv',new THREE.BufferAttribute(uv,2));m.setIndex(idx);return m}
@@ -235,7 +260,7 @@ function instanceGLTF(root,list,scale=1){root.updateMatrixWorld(true);const inv=
 const place=(x,z,yaw,s=1,y=0)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromAxisAngle(UP,yaw),new THREE.Vector3(s,s,s));
 
 // ---------- world state ----------
-let her,mixer,A={},car,traffic=[],hearts=[],people=[],pickups=[],markers=[],sun,water,cityGroup=new THREE.Group(),ASSET={},MATS=null,CITY=null;
+let hemiL=null,her,mixer,A={},car,traffic=[],hearts=[],people=[],pickups=[],markers=[],sun,water,cityGroup=new THREE.Group(),ASSET={},MATS=null,CITY=null;
 const anim={jump:0,nod:0,nodT:0};
 let blds=[],lands=[],roadPolys=[];
 scene.add(cityGroup);
@@ -248,7 +273,7 @@ function setupOnce(hdr,herG,propsG,carG){
  sunDir.set(Math.cos(phi)*Math.cos(el),Math.sin(el),Math.sin(phi)*Math.cos(el)).normalize();
  sun=new THREE.DirectionalLight(0xffb27a,3.0);sun.castShadow=true;sun.shadow.bias=-.0004;sun.shadow.normalBias=.05;
  Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:1,far:900});shadowSize(high?4096:1536);scene.add(sun,sun.target);
- scene.add(new THREE.HemisphereLight(0x9fb4e0,0x8a6a50,.25));
+ hemiL=new THREE.HemisphereLight(0x9fb4e0,0x8a6a50,.25);scene.add(hemiL);
  water=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000).rotateX(-Math.PI/2),waterMat());water.position.y=-.75;scene.add(water);
  const plaster=tex.white_plaster_02&&tex.white_plaster_02.diff?tex.white_plaster_02.diff.image:null;
  const V=[
@@ -257,7 +282,11 @@ function setupOnce(hdr,herG,propsG,carG){
   {wall:'#ecebe6',frame:'#f4f4f2',glass:'#2b3946',glassTop:'#6d8496',metal:'#b0b0b0',winW:1,winH:.55,tex:1,slab:'#f8f8f6'},
   {wall:'#c7ad86',frame:'#b79a70',glass:'#3f3326',glassTop:'#8a755c',metal:'#c0c0c0',winW:.9,winH:.8,tex:1},
   {wall:'#e6d5bd',frame:'#f1e8da',glass:'#2a3540',glassTop:'#55697a',metal:'#909090',winW:.6,winH:.62,tex:1,balcony:1},
-  {wall:'#f7f5f0',frame:'#2f6fb5',glass:'#1f2a36',glassTop:'#4a6a8a',metal:'#a0a0a0',winW:.42,winH:.56,tex:1,slab:'#e9eef5'}];
+  {wall:'#f7f5f0',frame:'#2f6fb5',glass:'#1f2a36',glassTop:'#4a6a8a',metal:'#a0a0a0',winW:.42,winH:.56,tex:1,slab:'#e9eef5'},
+  {wall:'#8a4a36',frame:'#efe8dc',glass:'#1e2630',glassTop:'#55606c',metal:'#909090',winW:.42,winH:.62,tex:1,brick:1,slab:'#d9d2c6'},
+  {wall:'#8f887c',frame:'#d8d2c4',glass:'#1d2530',glassTop:'#4d5966',metal:'#909090',winW:.4,winH:.56,tex:1,stone:1},
+  {wall:'#ead2bc',frame:'#ffffff',glass:'#26303a',glassTop:'#5b6b7a',metal:'#a0a0a0',winW:.46,winH:.6,tex:1,slab:'#f4ece2'},
+  {wall:'#e8e0cf',frame:'#d1c6ae',glass:'#2a2c30',glassTop:'#5a5c60',metal:'#909090',winW:.32,winH:.44,tex:1,stone:1}];
  const facades=V.map(v=>facade(v,plaster)),shop=shopfront();shop.vertexColors=true;
  const roof=antiTile(mat('concrete_floor_02',1/6,{color:0xb9b4ac,vertexColors:true}),{macro:30,amt:.25});
  MATS={facades,shop,roof,nV:V.length,
@@ -267,7 +296,7 @@ function setupOnce(hdr,herG,propsG,carG){
   grass:antiTile(mat('leafy_grass',1/4,{color:0xb8c79a,polygonOffset:true,polygonOffsetFactor:-3}),{macro:25,amt:.3}),
   sand:antiTile(mat('coast_sand_01',1/5,{color:0xf2dcc0,polygonOffset:true,polygonOffsetFactor:-1}),{macro:40,amt:.2}),
   pool:new THREE.MeshStandardMaterial({color:0x2fb6d6,roughness:.05,metalness:.1,polygonOffset:true,polygonOffsetFactor:-4}),
-  dash:new THREE.MeshStandardMaterial({color:0xf0f0f0,roughness:.6}),palm:palmParts()};
+  dash:new THREE.MeshStandardMaterial({color:0xf0f0f0,roughness:.6}),palm:palmParts(),tree:treeParts()};
  const lampG=propsG.scene.getObjectByName('street_lamp_01')||propsG.scene.children.find(o=>/lamp/i.test(o.name));
  lampG.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();if(/glass|light|bulb/i.test(o.material.name)){o.material.emissive=new THREE.Color(0xffd9a0);o.material.emissiveIntensity=2}}});
  ASSET={lamp:lampG,table:propsG.scene.getObjectByName('outdoor_table_chair_set_01'),plant:propsG.scene.getObjectByName('potted_plant_02'),car:carG.scene.getObjectByName('car')||carG.scene.children[0]};
@@ -304,7 +333,8 @@ function buildCity(city){
  const JBR=/rimal|sadaf|murjan|bahar|amwaj|shams/i;
  city.buildings.forEach((b,bi)=>{
   const h=Math.max(4,b.h),hv=(bi*2654435761>>>0)%997/997;
-  const vi=b.v!=null?b.v:JBR.test(b.n)?(hv<.5?1:4):h>60?[0,0,3,2][Math.floor(hv*4)]:[1,2,4,3,2][Math.floor(hv*5)];
+  const RS=REGION_SETS[(PLACES[LOC]||{}).region||'gulf'];
+  const vi=b.v!=null?b.v:RS?RS[Math.floor(hv*RS.length)]:JBR.test(b.n)?(hv<.5?1:4):h>60?[0,0,3,2][Math.floor(hv*4)]:[1,2,4,3,2][Math.floor(hv*5)];
   const base=h>9&&b.v!==5?5:0;const hv2=(bi*40503+17)%1009/1009,hv3=(bi*9301+49297)%233280/233280,su=hv2*12.8,sv=Math.floor(hv3*4)*.25;const tn=.86+hv3*.2;TC=[tn*(1+(hv2-.5)*.06),tn,tn*(1-(hv2-.5)*.06)];
   b.p.forEach((ring,ri)=>{let A2=0;for(let i=0;i<ring.length;i++){const a=ring[i],c=ring[(i+1)%ring.length];A2+=a[0]*c[1]-c[0]*a[1]}
    let s=0;for(let i=0;i<ring.length;i++){const a=ring[i],c=ring[(i+1)%ring.length],dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<.05)continue;
@@ -333,7 +363,7 @@ function buildCity(city){
      const lo=r.w/2+1.2,lx=x+nx*lo*side,lz=z+nz*lo*side;if(Math.round(s/16)%2===0&&okSpot(lx,lz,1))lamps.push(place(lx,lz,0,1.25))}}
    acc+=L}}
  for(const fl of city.footLines)for(let i=0;i<fl.length;i+=2){const [x,z]=fl[i];if(waterDist(x,z)<9&&okSpot(x+2,z,2)&&rnd()<.6)palms.push(place(x+2,z,rnd()*6.28,.9+rnd()*.3));if(waterDist(x,z)<9&&rnd()<.25&&okSpot(x-1.5,z))lamps.push(place(x-1.5,z,0,1.25))}
- const pp2=MATS.palm;if(palms.length){keepGeo(instances(pp2.trunk,pp2.trunkMat,palms));keepGeo(instances(pp2.crown,pp2.crownMat,palms))}
+ const pp2=(PLACES[LOC]||{}).region==='gulf'?MATS.palm:MATS.tree;if(palms.length){keepGeo(instances(pp2.trunk,pp2.trunkMat,palms));keepGeo(instances(pp2.crown,pp2.crownMat,palms))}
  for(const p of palms){const e=new THREE.Vector3().setFromMatrixPosition(p);blds.push({r:[[e.x-.35,e.z-.35],[e.x+.35,e.z-.35],[e.x+.35,e.z+.35],[e.x-.35,e.z+.35]],bb:[e.x-.35,e.z-.35,e.x+.35,e.z+.35],h:8})}
  if(lamps.length)instanceGLTF(ASSET.lamp,lamps);
  // traffic
@@ -362,6 +392,7 @@ function genTownhouses(city){
  if(city.buildings.length){let bi=0,bd=1e9;city.buildings.forEach((b,i)=>{const c=b.p[0].reduce((s,q)=>[s[0]+q[0]/4,s[1]+q[1]/4],[0,0]),d=Math.hypot(c[0]-sp[0],c[1]-sp[1]);if(d<bd){bd=d;bi=i}});
   const mb=city.buildings[bi];mb.n="Mama's townhouse";const c=mb.p[0].reduce((s,q)=>[s[0]+q[0]/4,s[1]+q[1]/4],[0,0]);city.pois=[{n:mb.n,c,h:mb.h,door:null}]}
  blds=[]}
+const REGION_SETS={gulf:null,uk:[6,6,8,7,6],scot:[7,7,6,7],eu:[8,8,2,6,7],levant:[9,9,9,1]};
 function keepGeo(o){o.userData.keepGeo=true;return o}
 function spread(cands,n){const chosen=[];if(!cands.length)return chosen;chosen.push(cands[(cands.length*0.37)|0]);while(chosen.length<n&&chosen.length<cands.length){let bi=0,bd=-1;for(let i=0;i<cands.length;i++){let m=1e9;for(const c of chosen)m=Math.min(m,Math.hypot(c[0]-cands[i][0],c[1]-cands[i][1]));if(m>bd){bd=m;bi=i}}chosen.push(cands[bi])}return chosen}
 function okSpot(x,z,clear=1.5){return onLand(x,z)&&!inRoad(x,z)&&!inBuilding(x,z,clear)}
@@ -390,7 +421,7 @@ const composer=new EffectComposer(renderer);
 composer.addPass(new RenderPass(scene,camera));
 let gtao=null;
 try{gtao=new GTAOPass(scene,camera,innerWidth,innerHeight);gtao.updateGtaoMaterial({radius:1.2,distanceExponent:1.5,thickness:1.5,scale:1.1,samples:16});gtao.blendIntensity=.85;composer.addPass(gtao);gtao.enabled=high}catch(e){console.warn('AO off',e)}
-const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.22,.45,.95);composer.addPass(bloom);
+const bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.22,.45,.95);composer.addPass(bloom);bloom.enabled=high;
 composer.addPass(new OutputPass());
 composer.addPass(new ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:'uniform sampler2D tDiffuse;varying vec2 vUv;void main(){vec4 c=texture2D(tDiffuse,vUv);vec3 col=c.rgb;float l=dot(col,vec3(.299,.587,.114));col=mix(vec3(l),col,1.05);col*=vec3(1.02,1.,.98);float v=smoothstep(.95,.35,length((vUv-.5)*vec2(1.1,1.)));col*=mix(.82,1.,v);gl_FragColor=vec4(col,c.a);}'}));
@@ -398,10 +429,10 @@ function shadowSize(s){if(!sun)return;sun.shadow.mapSize.set(s,s);if(sun.shadow.
 function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setPixelRatio(renderer.getPixelRatio());composer.setSize(innerWidth,innerHeight)}
 addEventListener('resize',resize);
 $('gfx').textContent=high?'High':'Fast';
-$('gfx').addEventListener('click',()=>{high=!high;$('gfx').textContent=high?'High':'Fast';renderer.setPixelRatio(Math.min(devicePixelRatio,high?1.5:1));if(gtao)gtao.enabled=high;shadowSize(high?4096:1536);resize()});
+$('gfx').addEventListener('click',()=>{high=!high;$('gfx').textContent=high?'High':'Fast';renderer.setPixelRatio(Math.min(devicePixelRatio,high?1.5:1));if(gtao)gtao.enabled=high;bloom.enabled=high||night;shadowSize(high?4096:1024);resize()});
 
 // ---------- Input ----------
-const keys={};addEventListener('keydown',e=>{if(e.repeat)return;keys[e.code]=1;if(e.code==='KeyE'||e.code==='Enter')action();if(e.code==='Space'){e.preventDefault();if(dlg)dlgNext();else jump()}if(e.code==='KeyM')openMap();if(e.code==='Escape')closeMap()});addEventListener('keyup',e=>keys[e.code]=0);
+const keys={};addEventListener('keydown',e=>{if(e.repeat)return;keys[e.code]=1;if(e.code==='KeyE'||e.code==='Enter')action();if(e.code==='Space'){e.preventDefault();if(dlg)dlgNext();else jump()}if(e.code==='KeyM')openMap();if(e.code==='Escape')closePanel()});addEventListener('keyup',e=>keys[e.code]=0);
 const joy={x:0,y:0,id:null,ox:0,oy:0},look={id:null,x:0,y:0};
 let yaw=0,pitch=.22,camDist=4.6;
 addEventListener('wheel',e=>{camDist=Math.min(16,Math.max(2.5,camDist*(e.deltaY>0?1.1:.9)))},{passive:true});
@@ -420,77 +451,137 @@ $('car').addEventListener('pointerdown',e=>{e.stopPropagation();action()});
 
 // ---------- Story: people, quests, places (from the 2D game's data) ----------
 let GD=null,LOC='dubai_oasis';
+const MALL_RE=/dubai mall|دبي مول|dubai hills mall|دبي هيلز مول|yas mall|ياس مول/i;
 const PLACES={
- dubai_oasis:{file:'city_oasis.json',name:'Silicon Oasis'},
- dubai_downtown:{file:'city_downtown.json',name:'Downtown Dubai'},
- dubai_damac:{file:'city_damac.json',name:'Damac Lagoons',townhouses:1},
- dubai_marina:{file:'city.json',name:'Dubai Marina',extra:1}};
-const INTERACT={dubai_mall:{loc:'dubai_downtown',poi:/dubai mall|دبي مول/i,label:'Get two coffees at Dubai Mall',done:'Two coffees, extra hot.'},
- cafe:{loc:'dubai_downtown',poi:/dubai mall|دبي مول/i,label:'Stop by Dubai Mall',done:'A little treat from Dubai Mall.'}};
-const COLLECT={flower:{loc:'dubai_damac',n:5}};
-const S={loc:'dubai_oasis',done:[],active:null,step:0,count:0,hearts:0,got:{},memories:[]};
+ dubai_oasis:{file:'city_oasis.json',name:'Silicon Oasis',region:'gulf'},
+ dubai_downtown:{file:'city_downtown.json',name:'Downtown Dubai',region:'gulf'},
+ dubai_damac:{file:'city_damac.json',name:'Damac Lagoons',region:'gulf',townhouses:1},
+ dubai_szr:{file:'city_szr.json',name:'Sheikh Zayed Road',region:'gulf'},
+ dubai_hills:{file:'city_hills.json',name:'Dubai Hills',region:'gulf'},
+ dubai_marina:{file:'city.json',name:'Dubai Marina',region:'gulf',extra:1},
+ abudhabi_yas:{file:'city_yas.json',name:'Yas Island',region:'gulf'},
+ abudhabi_noya:{file:'city_noya.json',name:'Noya Plaza',region:'gulf'},
+ abudhabi_yasmall:{file:'city_yasmall.json',name:'Yas Mall',region:'gulf'},
+ abudhabi_city:{file:'city_adcity.json',name:'Abu Dhabi City',region:'gulf'},
+ abudhabi_corniche:{file:'city_corniche.json',name:'The Corniche',region:'gulf'},
+ abudhabi_saadiyat:{file:'city_saadiyat.json',name:'Saadiyat',region:'gulf'},
+ abudhabi_hudayriyat:{file:'city_hudayriyat.json',name:'Hudayriyat',region:'gulf'},
+ london_westminster:{file:'city_westminster.json',name:'Westminster',region:'uk'},
+ london_westend:{file:'city_westend.json',name:'West End',region:'uk'},
+ edinburgh_oldtown:{file:'city_edioldtown.json',name:'Old Town',region:'scot'},
+ edinburgh_dean:{file:'city_dean.json',name:'Dean Village',region:'scot'},
+ edinburgh_uni:{file:'city_hw.json',name:'Heriot-Watt',region:'scot'},
+ leicester:{file:'city_oadby.json',name:'Oadby',region:'uk'},
+ germany:{file:'city_frankfurt.json',name:'Frankfurt',region:'eu'},
+ amman:{file:'city_amman.json',name:'Amman',region:'levant'},
+ home:{name:'Home · Apartment 1701',region:'gulf',interior:1}};
+const MALLS=['dubai_downtown','dubai_hills','abudhabi_yasmall'];
+const OUTDOOR=Object.keys(PLACES).filter(k=>!PLACES[k].interior);
+// where each quest "interact" target happens
+const INTERACT={
+ dubai_mall:{locs:['dubai_downtown'],poi:/dubai mall|دبي مول/i,label:'Dubai Mall coffee',done:'Two coffees, extra hot.',give:'coffee'},
+ cafe:{locs:['dubai_downtown'],poi:/dubai mall|دبي مول/i,label:'Dubai Mall',done:'A little treat from Dubai Mall.'},
+ take_baba_card:{locs:['abudhabi_yas'],at:'npc:baba',label:"Baba's card",done:"Baba's card. For something sensible. Obviously.",give:'baba_card'},
+ enter_mall:{locs:MALLS,poi:MALL_RE,label:'Mall entrance',done:'In you go. Card ready.'},
+ mall_fashion:{locs:MALLS,poi:MALL_RE,off:[14,8],label:'Fashion area',done:'The fashion area. Very dangerous.'},
+ adnoc_lab:{locs:['abudhabi_city'],poi:/adnoc/i,label:'ADNOC HQ lab',done:'Sample check complete. Calm, precise, perfect.'},
+ adnoc_boardroom:{locs:['abudhabi_city'],poi:/adnoc/i,label:'Boardroom',done:'The presentation landed. The whole board nodded.'},
+ adnoc_rooftop:{locs:['abudhabi_city'],poi:/adnoc/i,off:[18,-10],label:'Rooftop',done:'CEO victory lap. The whole city at your feet.'},
+ well_court:{locs:['edinburgh_dean'],poi:/well court/i,label:'18 Well Court',done:'All those stairs. Worth it.'},
+ saadiyat_salon:{locs:['abudhabi_saadiyat'],at:'spawn',off:[10,6],label:'Salon',done:'Nails done. Brows perfect. Glowing.'},
+ hudayriyat_trucks:{locs:['abudhabi_hudayriyat'],at:'spawn',off:[12,-6],label:'Food trucks',done:'Food trucks by the water. Perfect evening.',trucks:1},
+ pirate_idea:{locs:['dubai_damac'],at:'npc:mama',off:[3,2],label:'A completely normal idea',done:'An idea forms. It involves a hat. A pirate hat.'},
+ sister_room:{locs:['edinburgh_oldtown'],at:'spawn',off:[-24,14],label:"Fadwa's Edinburgh room",done:'In. Very quietly.'},
+ escape_sister_room:{locs:['edinburgh_oldtown'],at:'spawn',off:[26,-12],label:'Escape!',done:'Out the window and gone. Legendary.',give:'grandmas_jewelry'}};
+const MINI={coffee:{locs:OUTDOOR,at:'spawn',off:[9,7],label:'Café counter'},
+ shopping_spree:{locs:MALLS,poi:MALL_RE,off:[14,8],label:'Fashion area'},
+ family_safe:{locs:['edinburgh_oldtown'],at:'spawn',off:[-24,14],label:"Grandma's safe"}};
+const PHOTO={bigben:{locs:['london_westminster'],poi:/elizabeth tower|big ben|clock tower/i,label:'Big Ben',caption:'Big Ben with Fadwa'}};
+const SHOP=[{id:'f_sofa',name:'Sofa',price:30},{id:'f_plant',name:'Plant',price:10},{id:'f_lamp',name:'Floor lamp',price:15},{id:'f_rug',name:'Rug',price:12},{id:'f_tv',name:'TV',price:40},{id:'f_frame',name:'Photo frame',price:8}];
+const S={loc:'dubai_oasis',done:[],active:null,step:0,count:0,hearts:0,coins:0,got:{},memories:[],inv:[],owned:{},home:[]};
 function save(){try{localStorage.setItem('olw3d',JSON.stringify(S))}catch(e){}}
-function loadSave(){try{const j=JSON.parse(localStorage.getItem('olw3d')||'null');if(j)Object.assign(S,j)}catch(e){}}
+function loadSave(){try{const j=JSON.parse(localStorage.getItem('olw3d')||'null');if(j)Object.assign(S,j)}catch(e){}for(const k of['inv','home'])if(!Array.isArray(S[k]))S[k]=[];if(!S.owned)S.owned={};if(S.coins==null)S.coins=0}
 const npcById=id=>GD.npcs.find(n=>n.id===id);
-const placeOf=id=>{const L=GD.locations.LOCATIONS[id];return L?L.name:(PLACES[id]?PLACES[id].name:id)};
+const placeOf=id=>PLACES[id]?PLACES[id].name:(GD.locations.LOCATIONS[id]?GD.locations.LOCATIONS[id].name:id);
 const cityOf=id=>{const L=GD.locations.LOCATIONS[id];return L?L.cityId:null};
 function stepOk(st){
  if(st.type==='talk'){const n=npcById(st.target);return n&&PLACES[n.location]}
  if(st.type==='visit')return PLACES[st.target]||Object.keys(PLACES).some(k=>cityOf(k)===st.target);
  if(st.type==='interact')return !!INTERACT[st.target];
- if(st.type==='collect')return !!COLLECT[st.target];
+ if(st.type==='collect')return st.target==='flower';
+ if(st.type==='takePhoto')return !!PHOTO[st.target];
+ if(st.type==='playMinigame')return !!MINI[st.target];
+ if(st.type==='giveItem'){const n=npcById(st.target.split(':')[0]);return n&&PLACES[n.location]}
+ if(st.type==='buyItem')return SHOP.some(i=>i.id===st.target);
+ if(st.type==='decorate')return true;
  return false}
 const questPlayable=q=>q.steps.every(stepOk);
 const questOpen=q=>!S.done.includes(q.id)&&(q.requiresQuests||[]).every(r=>S.done.includes(r));
 const activeQ=()=>S.active?GD.quests.find(q=>q.id===S.active):null;
 const curStep=()=>{const q=activeQ();return q?q.steps[S.step]:null};
+const needCount=st=>st.count||3;
 function refreshQuestCard(){const q=activeQ();
- if(q){const st=curStep();$('qlabel').textContent=q.title;$('qtext').textContent=st?st.hint+(st.type==='collect'?` (${S.count}/${COLLECT[st.target].n})`:''):''}
+ if(q){const st=curStep();$('qlabel').textContent=q.title;$('qtext').textContent=st?st.hint+(st.type==='collect'?` (${S.count}/${needCount(st)})`:''):''}
  else{const here=GD.npcs.filter(n=>n.location===LOC&&GD.quests.some(q=>q.giver===n.id&&questOpen(q)&&questPlayable(q)));
   $('qlabel').textContent=placeOf(LOC);
-  $('qtext').textContent=here.length?`Talk to ${here.map(n=>n.name).join(', ')}`:'Open the map to travel'}
- $('hc').textContent=S.hearts;refreshMarkers()}
+  $('qtext').textContent=here.length?`Talk to ${here.map(n=>n.name).join(', ')}`:nextHint()}
+ $('hc').textContent=S.hearts;$('cc').textContent=S.coins;$('editbtn').style.display=LOC==='home'?'block':'none';refreshMarkers()}
+function nextHint(){const q=GD.quests.find(q=>questOpen(q)&&questPlayable(q));if(!q)return 'Free roam';const g=npcById(q.giver);return g?`${g.name} has something for you at ${placeOf(g.location)}`:'Open the map to travel'}
 function advance(){const q=activeQ();if(!q)return;S.step++;S.count=0;
- if(S.step>=q.steps.length){S.done.push(q.id);S.active=null;S.step=0;S.hearts+=q.rewardHearts||0;
+ if(S.step>=q.steps.length){S.done.push(q.id);S.active=null;S.step=0;S.hearts+=q.rewardHearts||0;S.coins+=q.rewardCoins||0;
+  if(q.rewardItem)S.inv.push(q.rewardItem);
   const mem=q.rewardMemory&&(GD.memories.MEMORIES||[]).find(m=>m.id===q.rewardMemory);if(mem&&!S.memories.includes(mem.id))S.memories.push(mem.id);
-  say(npcById(q.giver)?.name||'',[q.complete,mem?`New memory: ${mem.title}. ${mem.description}`:null].filter(Boolean));
-  if(A.Nod&&!driving){A.Nod.reset().play();anim.nodT=2.8}}
- else{const st=curStep();toast(st.hint);autoSteps()}
+  say(npcById(q.giver)?.name||'',[q.complete,mem?`New memory: ${mem.title}. ${mem.description}`:null,`+${q.rewardHearts||0} hearts${q.rewardCoins?` · +${q.rewardCoins} coins`:''}`].filter(Boolean));
+  chime('quest');if(A.Nod&&!driving){A.Nod.reset().play();anim.nodT=2.8}}
+ else{chime('step');const st=curStep();toast(st.hint);autoSteps()}
  save();refreshQuestCard();spawnQuestThings()}
 function autoSteps(){const st=curStep();if(!st)return;
- if(st.type==='visit'&&(st.target===LOC||cityOf(LOC)===st.target))advance()}
+ if(st.type==='visit'&&(st.target===LOC||cityOf(LOC)===st.target))advance();
+ else if(st.type==='buyItem'&&(S.owned[st.target]||0)>0)advance();
+ else if(st.type==='decorate'&&LOC==='home'&&homeDone())advance()}
 
 // ---------- People (placeholders until Meshy models) ----------
 const tagLayer=document.createElement('div');tagLayer.id='tags';document.body.append(tagLayer);
 function domTag(text,sub){const d=document.createElement('div');d.className='ntag';const n=document.createElement('span');n.textContent=text;d.append(n);if(sub){const m=document.createElement('i');m.textContent=sub;d.prepend(m)}tagLayer.append(d);return d}
-function nameTag(text,sub){const c=document.createElement('canvas');c.width=512;c.height=160;const x=c.getContext('2d');
- x.fillStyle='rgba(16,18,40,.62)';x.beginPath();x.roundRect(16,40,480,84,40);x.fill();x.fillStyle='#fff';x.font='700 46px Fredoka,sans-serif';x.textAlign='center';x.fillText(text,256,98);
- if(sub){x.fillStyle='#ffc23f';x.beginPath();x.arc(256,20,18,0,7);x.fill();x.fillStyle='#141529';x.font='700 28px Fredoka';x.fillText(sub,256,30)}
- const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(2.4,.75,1);s.renderOrder=10;return s}
 function personMesh(n){const g=new THREE.Group(),col=n.colors||{};
  const top=new THREE.MeshStandardMaterial({color:col.top||'#8899aa',roughness:.7}),bot=new THREE.MeshStandardMaterial({color:col.bottom||'#333',roughness:.8}),skin=new THREE.MeshStandardMaterial({color:col.skin||'#e0b090',roughness:.6}),hair=new THREE.MeshStandardMaterial({color:col.hair||'#222',roughness:.5});
  const add=(geo,m,y,sx=1,sy=1,sz=1)=>{const k=new THREE.Mesh(geo,m);k.position.y=y;k.scale.set(sx,sy,sz);k.castShadow=true;g.add(k);return k};
  add(new THREE.CapsuleGeometry(.12,.7,4,8),bot,.45,1.5,1,1.1);add(new THREE.CapsuleGeometry(.24,.42,4,12),top,1.18,1,1,.75);
  add(new THREE.SphereGeometry(.13,16,12),skin,1.58);const hr=add(new THREE.SphereGeometry(.14,16,12,0,Math.PI*2,0,Math.PI*.55),hair,1.6);hr.position.z=-.01;
-  g.userData.dom=domTag(n.name);return g}
+ g.userData.dom=domTag(n.name);return g}
 function spawnPeople(){for(const p of people){cityGroup.remove(p);p.userData.dom&&p.userData.dom.remove()}people=[];
- const sp=CITY.spawn;for(const n of GD.npcs.filter(n=>n.location===LOC)){const [x,z]=freeSpotNear(sp[0],sp[1],5,16);const m=personMesh(n);m.position.set(x,0,z);m.lookAt(sp[0],0,sp[1]);m.userData.npc=n;cityGroup.add(m);people.push(m)}}
+ if(!CITY)return;const sp=CITY.spawn;
+ for(const n of GD.npcs.filter(n=>n.location===LOC)){let base=sp;
+  if(n.id==='adnoc_recruiter'){const poi=(CITY.pois||[]).find(p=>/adnoc/i.test(p.n)&&p.door);if(poi)base=poi.door}
+  const [x,z]=freeSpotNear(base[0],base[1],4,16);const m=personMesh(n);m.position.set(x,0,z);m.lookAt(sp[0],0,sp[1]);m.userData.npc=n;cityGroup.add(m);people.push(m)}}
 function refreshMarkers(){for(const p of people){const n=p.userData.npc;const st=curStep();
- const offers=!S.active&&GD.quests.some(q=>q.giver===n.id&&questOpen(q)&&questPlayable(q));const target=st&&st.type==='talk'&&st.target===n.id;
+ const offers=!S.active&&GD.quests.some(q=>q.giver===n.id&&questOpen(q)&&questPlayable(q));const target=st&&((st.type==='talk'&&st.target===n.id)||(st.type==='giveItem'&&st.target.startsWith(n.id+':')));
  p.userData.dom.remove();p.userData.dom=domTag(n.name,offers?'!':target?'★':null)}}
+function spotFor(def){let base=CITY.spawn;
+ if(def.poi){const poi=(CITY.pois||[]).find(p=>def.poi.test(p.n)&&p.door);if(poi)base=poi.door}
+ else if(def.at&&def.at.startsWith('npc:')){const p=people.find(p=>p.userData.npc.id===def.at.slice(4));if(p)base=[p.position.x,p.position.z]}
+ const x=base[0]+(def.off?def.off[0]:0),z=base[1]+(def.off?def.off[1]:0);
+ return okSpot(x,z,1)?[x,z]:freeSpotNear(x,z,2,20)}
 function spawnQuestThings(){for(const m of markers)cityGroup.remove(m);for(const p of pickups)cityGroup.remove(p);markers=[];pickups=[];
  const st=curStep();if(!st||!CITY)return;
- if(st.type==='interact'&&INTERACT[st.target].loc===LOC){const def=INTERACT[st.target];const poi=(CITY.pois||[]).find(p=>def.poi.test(p.n)&&p.door);
-  const at=poi?poi.door:CITY.spawn;markers.push(beamAt(at[0],at[1],{type:'interact',target:st.target}))}
- if(st.type==='collect'&&COLLECT[st.target].loc===LOC){const need=COLLECT[st.target].n;const sp=CITY.spawn;const cands=[];
+ const mk=(def,data)=>{if(!def.locs.includes(LOC))return false;const [x,z]=spotFor(def);markers.push(beamAt(x,z,{...data,label:def.label}));if(def.trucks)foodTrucks(x,z);return true};
+ if(st.type==='interact'&&mk(INTERACT[st.target],{type:'interact',target:st.target}))return;
+ if(st.type==='playMinigame'&&mk(MINI[st.target],{type:'mini',target:st.target}))return;
+ if(st.type==='takePhoto'&&mk(PHOTO[st.target],{type:'photo',target:st.target}))return;
+ if(st.type==='collect'&&LOC==='dubai_damac'){const need=needCount(st);const sp=CITY.spawn;const cands=[];
   for(let r=6;r<60;r+=3)for(let k=0;k<10;k++){const a=k/10*6.283+r*.7,x=sp[0]+Math.cos(a)*r,z=sp[1]+Math.sin(a)*r;if(okSpot(x,z,1))cands.push([x,z])}
-  for(const [x,z] of spread(cands,need)){const f=flowerMesh();f.position.set(x,0,z);cityGroup.add(f);pickups.push(f)}}
- if(st.type==='talk'){const n=npcById(st.target);if(n&&n.location!==LOC)toast(`${n.name} is at ${placeOf(n.location)}. Open the map.`)}
- if(st.type==='visit'&&!(st.target===LOC||cityOf(LOC)===st.target))toast('Open the map to travel')}
+  for(const [x,z] of spread(cands,need+2)){const f=flowerMesh();f.position.set(x,0,z);cityGroup.add(f);pickups.push(f)}return}
+ const where=st.type==='interact'?INTERACT[st.target].locs:st.type==='playMinigame'?MINI[st.target].locs:st.type==='takePhoto'?PHOTO[st.target].locs:st.type==='collect'?['dubai_damac']:null;
+ if(where&&!where.includes(LOC))toast(`Head to ${where.map(placeOf).slice(0,3).join(' or ')} (open the map)`);
+ if((st.type==='talk'||st.type==='giveItem')){const n=npcById(st.target.split(':')[0]);if(n&&n.location!==LOC)toast(`${n.name} is at ${placeOf(n.location)}. Open the map.`)}
+ if(st.type==='visit'&&!(st.target===LOC||cityOf(LOC)===st.target))toast('Open the map to travel');
+ if(st.type==='buyItem')toast('Open the Shop to buy it');
+ if(st.type==='decorate'&&LOC!=='home')toast('Go home (map) and tap Edit')}
 function beamAt(x,z,data){const g=new THREE.Group();
  const b=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,80,32,1,true),new THREE.MeshBasicMaterial({color:0xffc23f,transparent:true,opacity:.25,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,fog:false}));b.position.y=40;
  const r=new THREE.Mesh(new THREE.TorusGeometry(1.5,.08,10,48).rotateX(Math.PI/2),new THREE.MeshStandardMaterial({color:0xffc23f,emissive:0xffb000,emissiveIntensity:3}));r.position.y=.15;
  g.add(b,r);g.position.set(x,0,z);g.userData=data;cityGroup.add(g);return g}
+function foodTrucks(x,z){const cols=[0xff6f61,0x2ec4b6,0xffbf69];for(let i=0;i<3;i++){const t=mkCar(cols[i]);t.scale.set(1.25,1.6,1.3);t.position.set(x+(i-1)*5.5,0,z-6);t.rotation.y=Math.PI/2;t.traverse(o=>o.userData.keepGeo=true);cityGroup.add(t);blds.push({r:[[x+(i-1)*5.5-1.5,z-9],[x+(i-1)*5.5+1.5,z-9],[x+(i-1)*5.5+1.5,z-3],[x+(i-1)*5.5-1.5,z-3]],bb:[x+(i-1)*5.5-1.5,z-9,x+(i-1)*5.5+1.5,z-3],h:3})}}
 function flowerMesh(){const g=new THREE.Group();const stem=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.5),new THREE.MeshStandardMaterial({color:0x3e8e41}));stem.position.y=.25;g.add(stem);
  const pm=new THREE.MeshStandardMaterial({color:[0xff6fa5,0xffd23f,0xffffff,0xc77dff][(Math.random()*4)|0],roughness:.5,emissive:0x331020});
  for(let i=0;i<6;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),pm);p.scale.set(1,.4,1.6);const a=i/6*6.283;p.position.set(Math.cos(a)*.09,.52,Math.sin(a)*.09);p.rotation.y=-a;g.add(p)}
@@ -499,32 +590,143 @@ function flowerMesh(){const g=new THREE.Group();const stem=new THREE.Mesh(new TH
 // ---------- Dialogue ----------
 let dlg=null;
 function say(name,lines,after){dlg={name,lines:lines.slice(),after};$('dname').textContent=name;$('dtext').textContent=dlg.lines.shift();$('dlg').classList.add('on');document.body.classList.add('talking')}
-function dlgNext(){if(!dlg)return;if(dlg.lines.length){$('dtext').textContent=dlg.lines.shift();return}const a=dlg.after;dlg=null;$('dlg').classList.remove('on');document.body.classList.remove('talking');if(a)a()}
+function closeDlg(){dlg=null;$('dlg').classList.remove('on');document.body.classList.remove('talking')}
+function dlgNext(){if(!dlg)return;if(dlg.lines.length){$('dtext').textContent=dlg.lines.shift();return}const a=dlg.after;closeDlg();if(a)a()}
 $('dlg').addEventListener('pointerdown',e=>{e.stopPropagation();dlgNext()});
 function talkTo(n){const st=curStep();
  if(st&&st.type==='talk'&&st.target===n.id){say(n.name,[n.dialogue[0]],()=>advance());return}
+ if(st&&st.type==='giveItem'&&st.target.startsWith(n.id+':')){const item=st.target.split(':')[1];const i=S.inv.indexOf(item);
+  if(i>=0){S.inv.splice(i,1);say(n.name,[`You hand over the ${item}.`],()=>advance())}else say(n.name,[`Do you have the ${item}? I'll wait.`]);return}
  const q=!S.active&&GD.quests.find(q=>q.giver===n.id&&questOpen(q)&&questPlayable(q));
  if(q){say(n.name,[q.intro],()=>{S.active=q.id;S.step=0;S.count=0;save();refreshQuestCard();spawnQuestThings();toast('New quest: '+q.title);autoSteps()});return}
- const soon=!S.active&&GD.quests.find(q=>q.giver===n.id&&questOpen(q)&&!questPlayable(q));
- say(n.name,[n.dialogue[(Math.random()*n.dialogue.length)|0]].concat(soon?[`(Her quest "${soon.title}" needs places that aren't built in 3D yet.)`]:[]))}
+ say(n.name,[n.dialogue[(Math.random()*n.dialogue.length)|0]])}
 function nearestPerson(){let best=null,bd=2.6;for(const p of people){const d=Math.hypot(p.position.x-her.position.x,p.position.z-her.position.z);if(d<bd){bd=d;best=p}}return best}
-function action(){if(dlg){dlgNext();return}const p=!driving&&nearestPerson();if(p){her.rotation.y=ps.face=Math.atan2(p.position.x-her.position.x,p.position.z-her.position.z);talkTo(p.userData.npc);return}toggleCar()}
+function action(){if(dlg){dlgNext();return}if(document.body.classList.contains('panel'))return;const p=!driving&&nearestPerson();if(p){her.rotation.y=ps.face=Math.atan2(p.position.x-her.position.x,p.position.z-her.position.z);talkTo(p.userData.npc);return}if(LOC!=='home')toggleCar()}
+
+// ---------- Panels: map, shop, home editing, minigames, photos ----------
+function openPanel(title,build){$('ptitle').textContent=title;const box=$('pbody');box.innerHTML='';build(box);$('panel').classList.add('on');document.body.classList.add('panel')}
+function closePanel(){$('panel').classList.remove('on');document.body.classList.remove('panel');if(mini&&mini.stop)mini.stop();mini=null}
+$('pclose').addEventListener('click',closePanel);
+function btn(box,title,sub,ok,fn,cls=''){const b=document.createElement('button');b.className='place '+cls;b.disabled=!ok;const t=document.createElement('b');t.textContent=title;const s=document.createElement('span');s.textContent=sub;b.append(t,s);if(ok)b.addEventListener('click',fn);box.append(b);return b}
+function head(box,text){const h=document.createElement('h3');h.textContent=text;box.append(h)}
+function openMap(){openPanel('Where to?',box=>{const cities=[...(GD.locations.CITIES||[])].sort((a,b)=>(b.id==='dubai')-(a.id==='dubai'));const L=GD.locations.LOCATIONS;
+ head(box,'Home');btn(box,PLACES.home.name,LOC==='home'?'You are here':'Your Downtown apartment',LOC!=='home',()=>{closePanel();travel('home')},LOC==='home'?'here':'');
+ for(const c of cities){head(box,c.name);
+  for(const id of Object.keys(L).filter(k=>L[k].cityId===c.id)){const ok=!!PLACES[id];btn(box,L[id].name,id===LOC?'You are here':ok?(L[id].subtitle||''):'Coming soon in 3D',ok&&id!==LOC,()=>{closePanel();travel(id)},id===LOC?'here':'')}
+  if(c.id==='dubai')btn(box,'Dubai Marina',LOC==='dubai_marina'?'You are here':'Bonus: free roam by the water',LOC!=='dubai_marina',()=>{closePanel();travel('dubai_marina')},LOC==='dubai_marina'?'here':'')}})}
+function openShop(){openPanel('Shop',box=>{const p=document.createElement('p');p.className='pnote';p.textContent=`You have ${S.coins} coins. Quests and hearts earn more.`;box.append(p);
+ for(const it of SHOP){const own=S.owned[it.id]||0;btn(box,`${it.name} · ${it.price} coins`,own?`You own ${own}`:'For your home',S.coins>=it.price,()=>{S.coins-=it.price;S.owned[it.id]=own+1;save();toast(`Bought: ${it.name}`);
+  const st=curStep();if(st&&st.type==='buyItem'&&st.target===it.id)advance();refreshQuestCard();openShop()})}})}
+function openEdit(){openPanel('Edit your home',box=>{const free=Object.entries(S.owned).flatMap(([id,n])=>Array(Math.max(0,n-S.home.filter(h=>h.id===id).length)).fill(id));
+ const p=document.createElement('p');p.className='pnote';p.textContent=free.length?'Tap a piece to place it.':'Nothing new to place. Buy furniture in the Shop.';box.append(p);
+ for(const id of free){const it=SHOP.find(s=>s.id===id);btn(box,it.name,'Place it',S.home.length<HOME_SLOTS.length,()=>{S.home.push({id,slot:nextSlot(id)});save();buildHome();closePanel();toast(`Placed: ${it.name}`);const st=curStep();if(st&&st.type==='decorate'&&homeDone())advance()})}
+ if(S.home.length)btn(box,'Clear the room','Put everything back in storage',true,()=>{S.home=[];save();buildHome();closePanel()})})}
+const homeDone=()=>S.home.some(h=>h.id==='f_sofa')&&S.home.some(h=>h.id==='f_plant');
+$('mapbtn').addEventListener('click',openMap);$('shopbtn').addEventListener('click',openShop);$('editbtn').addEventListener('click',openEdit);
+// minigames
+let mini=null;
+function startMini(kind,onWin){
+ if(kind==='coffee'){let tries=0,hits=0,pos=0,dir=1,raf=0;const steps=['Espresso shot','Steamed milk','Two sugars'];
+  openPanel('Make his coffee',box=>{const p=document.createElement('p');p.className='pnote';p.textContent='Tap Stop when the marker is in the green zone. Three perfect steps.';box.append(p);
+   const lab=document.createElement('h3');lab.textContent=steps[0];box.append(lab);const bar=document.createElement('div');bar.className='mbar';const zone=document.createElement('i');const nd=document.createElement('b');bar.append(zone,nd);box.append(bar);
+   let zl=35+Math.random()*30;zone.style.left=zl+'%';
+   const b=btn(box,'Stop','',true,()=>{tries++;if(pos>zl&&pos<zl+16){hits++;toast('Perfect!');}else toast('Again!');
+    if(hits>=3){cancelAnimationFrame(raf);closePanel();S.inv.push('coffee');save();onWin()}else{lab.textContent=steps[hits];zl=20+Math.random()*60;zone.style.left=zl+'%'}});
+   const tick=()=>{pos+=dir*(1.1+hits*.35);if(pos>98||pos<0)dir*=-1;nd.style.left=pos+'%';raf=requestAnimationFrame(tick)};tick();mini={stop:()=>cancelAnimationFrame(raf)}});return}
+ if(kind==='family_safe'){const seq=Array.from({length:5},()=>1+((Math.random()*9)|0));let input=[],showing=true;
+  openPanel("Grandma's secret safe",box=>{const p=document.createElement('p');p.className='pnote';p.textContent='Watch the lights, then press the same numbers in order.';box.append(p);
+   const grid=document.createElement('div');grid.className='keypad';const keys=[];for(let i=1;i<=9;i++){const k=document.createElement('button');k.textContent=i;k.className='key';k.addEventListener('click',()=>{if(showing)return;input.push(i);k.classList.add('lit');setTimeout(()=>k.classList.remove('lit'),180);
+    if(input[input.length-1]!==seq[input.length-1]){toast('Click. Wrong. Watch again.');input=[];play()}else if(input.length===seq.length){closePanel();onWin()}});keys.push(k);grid.append(k)}box.append(grid);
+   const play=()=>{showing=true;let i=0;const step=()=>{if(!document.body.classList.contains('panel'))return;if(i>=seq.length){showing=false;return}const k=keys[seq[i]-1];k.classList.add('lit');setTimeout(()=>{k.classList.remove('lit');i++;setTimeout(step,220)},480)};setTimeout(step,600)};play()});return}
+ if(kind==='shopping_spree'){closePanel();const sp=markers[0]?[markers[0].position.x,markers[0].position.z]:CITY.spawn;const cands=[];
+  for(let r=4;r<34;r+=2.5)for(let k=0;k<12;k++){const a=k/12*6.283+r,x=sp[0]+Math.cos(a)*r,z=sp[1]+Math.sin(a)*r;if(okSpot(x,z,1))cands.push([x,z])}
+  const bags=spread(cands,12).map(([x,z],i)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(.5,.6,.25),new THREE.MeshStandardMaterial({color:[0xff4f93,0xffffff,0x1fb5a5,0xffc23f][i%4],roughness:.4}));b.position.set(x,.6,z);b.castShadow=true;cityGroup.add(b);return b});
+  let left=45,got=0;toast('Shopping spree! 45 seconds. Grab the bags!');
+  mini={bags,tick(dt,P){left-=dt;for(const b of bags)if(b.visible){b.rotation.y+=dt*2;if(Math.hypot(P.x-b.position.x,P.z-b.position.z)<1.5){b.visible=false;got++;toast(`Bag ${got}`)}}
+   $('qtext').textContent=`Bags: ${got}/8 · ${Math.ceil(left)}s`;if(got>=8){for(const b of bags)cityGroup.remove(b);mini=null;toast('The bags have their own postcode now.');onWin()}else if(left<=0){for(const b of bags)cityGroup.remove(b);mini=null;toast(`Time! ${got} bags. Try again.`);refreshQuestCard();spawnQuestThings()}}};return}
+}
+let photoReq=null;
+function takePhoto(caption,done,def){let c=null;if(def&&def.poi){const poi=(CITY.pois||[]).find(p=>def.poi.test(p.n));if(poi)c=poi.c}
+ if(c){yaw=Math.atan2(her.position.x-c[0],her.position.z-c[1]);pitch=-.02;camDist=7;ps.face=yaw+Math.PI}toast('Smile!');photoReq={caption,done,at:performance.now()+1400}}
+function showPhoto(url,caption,done){openPanel('Photo',box=>{const f=document.createElement('figure');f.className='polaroid';const img=document.createElement('img');img.src=url;img.alt=caption;const c=document.createElement('figcaption');c.textContent=caption;f.append(img,c);box.append(f);
+ btn(box,'Keep it','Saved to your memories',true,()=>{closePanel();done()})});$('flash').classList.add('on');setTimeout(()=>$('flash').classList.remove('on'),300)}
+
+// ---------- Home interior (Apartment 1701) ----------
+const HOME_SLOTS=[[-3.6,-3.3,0],[0,-3.6,0],[3.8,-3.3,0],[-5.2,.8,Math.PI/2],[5.2,.8,-Math.PI/2],[0,.6,0],[-2.4,3.4,Math.PI],[2.4,3.4,Math.PI]];
+function nextSlot(id){const used=new Set(S.home.map(h=>h.slot));const pref=id==='f_rug'?[5]:id==='f_frame'?[1,0,2]:id==='f_tv'?[4,3]:[0,2,3,4,6,7,1];for(const i of pref)if(!used.has(i))return i;for(let i=0;i<HOME_SLOTS.length;i++)if(!used.has(i))return i;return 0}
+function woodTex(){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');for(let i=0;i<8;i++){const l=48+Math.random()*10;x.fillStyle=`hsl(30,38%,${l}%)`;x.fillRect(0,i*64,512,64);x.strokeStyle='rgba(60,35,20,.35)';x.strokeRect(0,i*64,512,64);
+ for(let k=0;k<40;k++){x.strokeStyle=`rgba(90,55,30,${Math.random()*.25})`;x.beginPath();const y=i*64+Math.random()*64;x.moveTo(0,y);x.bezierCurveTo(170,y+Math.random()*6-3,340,y+Math.random()*6-3,512,y);x.stroke()}}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);return t}
+function skylineTex(){const c=document.createElement('canvas');c.width=1024;c.height=512;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,0,512);g.addColorStop(0,'#5d6fa8');g.addColorStop(.6,'#f2a283');g.addColorStop(1,'#ffd3a0');x.fillStyle=g;x.fillRect(0,0,1024,512);
+ for(let i=0;i<40;i++){const w=20+Math.random()*50,h=80+Math.random()*260,X=Math.random()*1024;x.fillStyle=`rgba(40,35,60,${.55+Math.random()*.3})`;x.fillRect(X,512-h,w,h);x.fillStyle='rgba(255,210,150,.6)';for(let k=0;k<h/14;k++)if(Math.random()<.3)x.fillRect(X+4+Math.random()*(w-10),512-h+k*14,4,5)}
+ x.fillStyle='rgba(30,28,50,.85)';x.beginPath();x.moveTo(500,512);x.lineTo(512,40);x.lineTo(524,512);x.fill();
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+function furniture(id){const g=new THREE.Group();const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.8,...o});const add=(geo,m,x,y,z)=>{const k=new THREE.Mesh(geo,m);k.position.set(x,y,z);k.castShadow=k.receiveShadow=true;g.add(k);return k};
+ if(id==='f_sofa'){const f=M(0xd9a7b8);add(new THREE.BoxGeometry(2.4,.45,.95),f,0,.35,0);add(new THREE.BoxGeometry(2.4,.6,.25),f,0,.75,-.38);add(new THREE.BoxGeometry(.22,.5,.95),f,-1.2,.55,0);add(new THREE.BoxGeometry(.22,.5,.95),f,1.2,.55,0);
+  for(const x of[-.6,.6])add(new THREE.BoxGeometry(.5,.35,.15),M(0xfff1e0),x,.72,-.18).rotation.x=-.2}
+ else if(id==='f_plant'){if(ASSET.plant){const p=ASSET.plant.clone(true);p.scale.setScalar(1.8);p.traverse(o=>{o.castShadow=true;o.userData.keepGeo=true});g.add(p)}else add(new THREE.SphereGeometry(.5,12,10),M(0x4fbf6a),0,.8,0)}
+ else if(id==='f_lamp'){add(new THREE.CylinderGeometry(.18,.22,.05,16),M(0x333333),0,.03,0);add(new THREE.CylinderGeometry(.02,.02,1.6,8),M(0x333333),0,.8,0);add(new THREE.CylinderGeometry(.2,.3,.35,16,1,true),M(0xfff3dd,{emissive:0xffd7a0,emissiveIntensity:1.5,side:THREE.DoubleSide}),0,1.65,0);
+  const l=new THREE.PointLight(0xffd7a0,4,6);l.position.y=1.5;g.add(l)}
+ else if(id==='f_rug'){add(new THREE.CylinderGeometry(1.6,1.6,.02,40),M(0xe8d5c4),0,.01,0);add(new THREE.CylinderGeometry(1.2,1.2,.025,40),M(0xff9fbf),0,.012,0)}
+ else if(id==='f_tv'){add(new THREE.BoxGeometry(1.6,.45,.45),M(0x6b4f3a),0,.22,0);add(new THREE.BoxGeometry(1.5,.85,.05),M(0x111111,{roughness:.2}),0,.95,0);add(new THREE.PlaneGeometry(1.42,.78),M(0x223344,{emissive:0x1d3a5a,emissiveIntensity:.6,roughness:.1}),0,.95,.03)}
+ else if(id==='f_frame'){const c=document.createElement('canvas');c.width=256;c.height=192;const x=c.getContext('2d');x.fillStyle='#fde2ea';x.fillRect(0,0,256,192);x.fillStyle='#ff4f93';x.font='120px serif';x.textAlign='center';x.fillText('♥',128,140);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;add(new THREE.BoxGeometry(.9,.7,.05),M(0xffffff),0,1.6,-.2);add(new THREE.PlaneGeometry(.78,.58),new THREE.MeshStandardMaterial({map:t}),0,1.6,-.17)}
+ return g}
+function buildHome(){clearCity();CITY={spawn:[0,1.5],pois:[],buildings:[],roadLines:[],footLines:[],land:[]};water.visible=false;car.visible=false;
+ const W=11,D=8,H=3.1;lands=[{p:[[[-W/2,-D/2],[W/2,-D/2],[W/2,D/2],[-W/2,D/2]]],bb:[-W/2,-D/2,W/2,D/2]}];
+ const slab=new THREE.Mesh(new THREE.BoxGeometry(60,1,60),new THREE.MeshStandardMaterial({color:0xcfc6b8,roughness:.9}));slab.position.y=-.52;slab.receiveShadow=true;cityGroup.add(slab);
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(W,D).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:woodTex(),roughness:.55}));floor.position.y=.005;floor.receiveShadow=true;cityGroup.add(floor);
+ const wallM=new THREE.MeshStandardMaterial({color:0xf4efe8,roughness:.9});const wall=(w,x,z,ry)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,H,.2),wallM);m.position.set(x,H/2,z);m.rotation.y=ry;m.castShadow=m.receiveShadow=true;cityGroup.add(m)};
+ wall(W,0,-D/2,0);wall(D,-W/2,0,Math.PI/2);wall(D,W/2,0,Math.PI/2);wall(3.5,-W/2+1.75,D/2,0);wall(3.5,W/2-1.75,D/2,0);
+ const win=new THREE.Mesh(new THREE.PlaneGeometry(W-1.2,2.2),new THREE.MeshBasicMaterial({map:skylineTex()}));win.position.set(0,1.65,-D/2+.11);cityGroup.add(win);
+ const frameM=new THREE.MeshStandardMaterial({color:0x2b2b30,roughness:.4});for(let i=0;i<=4;i++){const f=new THREE.Mesh(new THREE.BoxGeometry(.06,2.2,.05),frameM);f.position.set(-W/2+.6+i*(W-1.2)/4,1.65,-D/2+.13);cityGroup.add(f)}
+ for(const p of[[-W/2,-D/2,W/2,-D/2+.2],[-W/2,-D/2,-W/2+.2,D/2],[W/2-.2,-D/2,W/2,D/2],[-W/2,D/2-.2,-W/2+3.5,D/2],[W/2-3.5,D/2-.2,W/2,D/2]])blds.push({r:[[p[0],p[1]],[p[2],p[1]],[p[2],p[3]],[p[0],p[3]]],bb:p,h:H});
+ const glow=new THREE.PointLight(0xffe1c0,6,14);glow.position.set(0,2.8,0);cityGroup.add(glow);
+ for(const h of S.home){const s=HOME_SLOTS[h.slot]||HOME_SLOTS[0];const f=furniture(h.id);f.position.set(s[0],0,s[1]);f.rotation.y=s[2];cityGroup.add(f);
+  if(h.id!=='f_rug'&&h.id!=='f_frame'){const r=h.id==='f_sofa'?1.2:.5;blds.push({r:[[s[0]-r,s[1]-r],[s[0]+r,s[1]-r],[s[0]+r,s[1]+r],[s[0]-r,s[1]+r]],bb:[s[0]-r,s[1]-r,s[0]+r,s[1]+r],h:1})}}
+ her.position.set(0,0,1.5);her.visible=true;driving=false;camDist=Math.min(camDist,4)}
 
 // ---------- Travel ----------
-function openMap(){const box=$('places');box.innerHTML='';const cities=GD.locations.CITIES||[];
- const add=(id,name,sub,ok)=>{const b=document.createElement('button');b.className='place'+(id===LOC?' here':'');b.disabled=!ok||id===LOC;const t=document.createElement('b');t.textContent=name;const s=document.createElement('span');s.textContent=id===LOC?'You are here':ok?sub:'Coming soon in 3D';b.append(t,s);if(ok)b.addEventListener('click',()=>{closeMap();travel(id)});box.append(b)};
- const L=GD.locations.LOCATIONS;
- for(const c of [...cities].sort((a,b)=>(b.id==='dubai')-(a.id==='dubai'))){const h=document.createElement('h3');h.textContent=c.name;box.append(h);
-  for(const id of Object.keys(L).filter(k=>L[k].cityId===c.id))add(id,L[id].name,L[id].subtitle||'',!!PLACES[id]);
-  if(c.id==='dubai')add('dubai_marina','Dubai Marina','Bonus: free roam by the water',true)}
- $('map').classList.add('on')}
-function closeMap(){$('map').classList.remove('on')}
-$('mapbtn').addEventListener('click',openMap);$('mapclose').addEventListener('click',closeMap);
-async function travel(id){if(dlg){dlg=null;$('dlg').classList.remove('on');document.body.classList.remove('talking')}$('fade').classList.add('on');await new Promise(r=>setTimeout(r,350));
- try{const city=await fetch(AS.base+PLACES[id].file).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});LOC=S.loc=id;buildCity(city);spawnPeople();save();refreshQuestCard();spawnQuestThings();autoSteps();
-  $('tag').textContent=PLACES[id].name+' · map data © OpenStreetMap contributors';yaw=ps.face+Math.PI;toast(PLACES[id].name)}
- catch(e){console.error(e);toast('Could not load that place')}
+async function travel(id){if(dlg)closeDlg();if(mini&&mini.bags)mini=null;$('fade').classList.add('on');await new Promise(r=>setTimeout(r,350));
+ try{if(PLACES[id].interior){LOC=S.loc=id;buildHome()}
+  else{const city=await fetch(AS.base+PLACES[id].file).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});LOC=S.loc=id;water.visible=true;car.visible=true;buildCity(city)}
+  spawnPeople();save();refreshQuestCard();spawnQuestThings();autoSteps();setNight(night);
+  $('tag').textContent=PLACES[id].name+(PLACES[id].interior?'':' · map data © OpenStreetMap contributors');yaw=ps.face+Math.PI;toast(PLACES[id].name)}
+ catch(e){console.error(e);toast('Could not load that place yet')}
  $('fade').classList.remove('on')}
+
+
+// ---------- Sound (all synthesized, no files) ----------
+const SND={ctx:null,on:false,master:null,amb:null,eng:null,engG:null,music:null};
+function sndInit(){if(SND.ctx)return;try{const C=window.AudioContext||window.webkitAudioContext;const c=new C();SND.ctx=c;SND.master=c.createGain();SND.master.gain.value=0;SND.master.connect(c.destination);
+ const len=c.sampleRate*4,buf=c.createBuffer(2,len,c.sampleRate);for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);let b0=0,b1=0,b2=0;for(let i=0;i<len;i++){const w=Math.random()*2-1;b0=.997*b0+w*.029;b1=.985*b1+w*.032;b2=.95*b2+w*.048;d[i]=(b0+b1+b2)*.25}}
+ const src=c.createBufferSource();src.buffer=buf;src.loop=true;const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=600;const g=c.createGain();g.gain.value=.18;src.connect(f).connect(g).connect(SND.master);src.start();SND.amb={f,g};
+ const o=c.createOscillator();o.type='sawtooth';o.frequency.value=40;const of=c.createBiquadFilter();of.type='lowpass';of.frequency.value=300;const og=c.createGain();og.gain.value=0;o.connect(of).connect(og).connect(SND.master);o.start();SND.eng=o;SND.engG=og;
+ musicLoop()}catch(e){console.warn('audio off',e)}}
+function tone(freq,t0,dur,vol=.08,type='sine'){const c=SND.ctx;if(!c)return;const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g).connect(SND.master);o.start(t0);o.stop(t0+dur+.05)}
+function chime(kind){if(!SND.ctx||!SND.on)return;const t=SND.ctx.currentTime;const seq=kind==='quest'?[523,659,784,1047]:kind==='heart'?[880,1175]:[660,880];seq.forEach((f,i)=>tone(f,t+i*.09,.5,.07,'triangle'))}
+function musicLoop(){const c=SND.ctx;if(!c)return;const chords=[[261.6,329.6,392],[220,261.6,329.6],[174.6,220,261.6],[196,246.9,293.7]];let i=0;
+ const play=()=>{if(SND.on){const t=c.currentTime+.05;for(const f of chords[i%4]){tone(f,t,3.6,.018,'sine');tone(f*2,t+.4,2.6,.006,'triangle')}const mel=chords[i%4];[0,1,2,1].forEach((k,j)=>tone(mel[k]*2,t+j*.9,.8,.012,'sine'))}i++;setTimeout(play,3800)};play()}
+function sndSet(on){sndInit();if(!SND.ctx)return;SND.on=on;SND.ctx.resume&&SND.ctx.resume();SND.master.gain.setTargetAtTime(on?.9:0,SND.ctx.currentTime,.3);$('sndbtn').textContent=on?'Sound on':'Sound off';try{localStorage.setItem('olw3d_snd',on?'1':'0')}catch(e){}}
+$('sndbtn').addEventListener('click',()=>sndSet(!SND.on));
+addEventListener('pointerdown',()=>{let pref='1';try{pref=localStorage.getItem('olw3d_snd')??'1'}catch(e){}if(!SND.ctx&&pref==='1')sndSet(true)},{once:true});
+// ---------- Night mode ----------
+let night=false;
+function setNight(on){night=on;$('nightbtn').textContent=on?'Sunset':'Night';
+ scene.backgroundIntensity=on?.05:1;scene.environmentIntensity=on?.14:1;if(sun){sun.intensity=on?.35:3;sun.color.set(on?0x8fa8ff:0xffb27a)}
+ scene.fog.color.set(on?0x10131f:0xc9a58e);scene.fog.density=on?.0016:.0011;renderer.toneMappingExposure=on?.85:.62;bloom.strength=on?.55:.22;bloom.enabled=high||on;
+ if(MATS){for(const m of MATS.facades)m.emissiveIntensity=on?1.8:.55;MATS.shop.emissiveIntensity=on?1.6:.9}
+ hemiL&&(hemiL.intensity=on?.06:.25)}
+$('nightbtn').addEventListener('click',()=>setNight(!night));
+function openMenu(){openPanel('Menu',box=>{
+ btn(box,night?'Switch to sunset':'Switch to night','Time of day',true,()=>{setNight(!night);openMenu()});
+ btn(box,SND.on?'Turn sound off':'Turn sound on','Music and city sounds',true,()=>{sndSet(!SND.on);openMenu()});
+ btn(box,high?'Graphics: High':'Graphics: Fast',high?'Tap for smoother play on phones':'Tap for best looks',true,()=>{$('gfx').click();openMenu()});
+ head(box,`Memories (${S.memories.length})`);const mems=(GD.memories.MEMORIES||[]).filter(m=>S.memories.includes(m.id));
+ if(!mems.length){const p=document.createElement('p');p.className='pnote';p.textContent='Finish quests to collect memories.';box.append(p)}
+ for(const m of mems){const d=document.createElement('div');d.className='mem';const b=document.createElement('b');b.textContent=m.title;const t=document.createElement('span');t.textContent=m.description;d.append(b,t);box.append(d)}
+ head(box,'Quests');const done=GD.quests.filter(q=>S.done.includes(q.id)).length;const p=document.createElement('p');p.className='pnote';p.textContent=`${done} of ${GD.quests.length} finished · ${S.hearts} hearts · ${S.coins} coins`;box.append(p)})}
+$('menubtn').addEventListener('click',openMenu);
 
 // ---------- Game ----------
 const ps={vy:0,ground:true,face:0,speed:0};const cs={h:0,v:0};let driving=false,toastT=0;
@@ -540,7 +742,7 @@ function frame(){
  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
  let ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;
  let iy=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+joy.y;
- ix=Math.max(-1,Math.min(1,ix));iy=Math.max(-1,Math.min(1,iy));if(dlg){ix=iy=0}
+ ix=Math.max(-1,Math.min(1,ix));iy=Math.max(-1,Math.min(1,iy));if(dlg||document.body.classList.contains('panel')){ix=iy=0}
  const P=her.position;
  if(driving){
   prev.copy(car.position);
@@ -582,32 +784,40 @@ function frame(){
   c.position.set(sg.a[0]+(sg.b[0]-sg.a[0])*k,0,sg.a[1]+(sg.b[1]-sg.a[1])*k);c.rotation.y=Math.atan2(sg.b[0]-sg.a[0],sg.b[1]-sg.a[1]);
   if(!driving&&Math.hypot(c.position.x-P.x,c.position.z-P.z)<2.2){const a=Math.atan2(P.x-c.position.x,P.z-c.position.z);P.x+=Math.sin(a)*.3;P.z+=Math.cos(a)*.3}}
  const st=curStep();
- {let goal=null,label='';if(st&&st.type==='interact'&&markers[0]){goal=markers[0].position;label=INTERACT[st.target].label.replace(/^(Get two coffees at|Stop by) /,'')}
-  else if(st&&st.type==='talk'){const p=people.find(p=>p.userData.npc.id===st.target);if(p){goal=p.position;label=p.userData.npc.name}}
+ {let goal=null,label='';if(st&&markers[0]){goal=markers[0].position;label=markers[0].userData.label||''}
+  else if(st&&(st.type==='talk'||st.type==='giveItem')){const p=people.find(p=>p.userData.npc.id===st.target.split(':')[0]);if(p){goal=p.position;label=p.userData.npc.name}}
   else if(!S.active){const p=people.find(p=>GD.quests.some(q=>q.giver===p.userData.npc.id&&questOpen(q)&&questPlayable(q)));if(p){goal=p.position;label=p.userData.npc.name}}
   const o=$('obj');if(goal&&!dlg){const dx=goal.x-P.x,dz=goal.z-P.z,d=Math.hypot(dx,dz);const ang=Math.atan2(dx,dz)-yaw-Math.PI;o.style.display='flex';$('oarrow').style.transform=`rotate(${-ang}rad)`;$('olabel').textContent=label+' · '+Math.round(d)+' m'}else o.style.display='none'}
  for(const m of markers){m.children[1].scale.setScalar(1+Math.sin(t*4)*.08);m.children[0].material.opacity=.18+Math.sin(t*3)*.06;
-  if(Math.hypot(P.x-m.position.x,P.z-m.position.z)<(driving?4:2.6)&&st&&st.type==='interact'&&m.userData.target===st.target){const def=INTERACT[st.target];cityGroup.remove(m);markers=markers.filter(x=>x!==m);toast(def.done);advance()}}
- for(const f of pickups){f.rotation.y+=dt;if(st&&st.type==='collect'&&f.visible&&Math.hypot(P.x-f.position.x,P.z-f.position.z)<1.6){f.visible=false;S.count++;const need=COLLECT[st.target].n;toast(`Flower ${S.count} of ${need}`);refreshQuestCard();if(S.count>=need)advance()}}
+  if(!dlg&&!document.body.classList.contains('panel')&&!(mini&&mini.bags)&&Math.hypot(P.x-m.position.x,P.z-m.position.z)<(driving?4:2.6)&&st){const u=m.userData;
+   if(u.type==='interact'&&st.type==='interact'&&u.target===st.target){const def=INTERACT[st.target];cityGroup.remove(m);markers=markers.filter(x=>x!==m);if(def.give)S.inv.push(def.give);toast(def.done);advance()}
+   else if(u.type==='mini'&&st.type==='playMinigame'&&u.target===st.target){if(driving)toggleCar();startMini(u.target,()=>{toast('Done!');advance()})}
+   else if(u.type==='photo'&&st.type==='takePhoto'&&u.target===st.target){cityGroup.remove(m);markers=markers.filter(x=>x!==m);if(driving)toggleCar();takePhoto(PHOTO[u.target].caption,()=>advance(),PHOTO[u.target])}}}
+ if(mini&&mini.tick)mini.tick(dt,P);
+ for(const f of pickups){f.rotation.y+=dt;if(st&&st.type==='collect'&&f.visible&&Math.hypot(P.x-f.position.x,P.z-f.position.z)<1.6){f.visible=false;S.count++;const need=needCount(st);toast(`Flower ${S.count} of ${need}`);refreshQuestCard();if(S.count>=need)advance()}}
  for(const h of hearts){if(!h.visible)continue;h.rotation.y=t*2;h.position.y=1.4+Math.sin(t*3+h.position.x)*.2;
-  if(Math.hypot(P.x-h.position.x,P.z-h.position.z)<(driving?3.2:1.6)&&P.y<3){h.visible=false;S.got[h.userData.id]=1;S.hearts++;save();$('hc').textContent=S.hearts;toast('+1 heart')}}
+  if(Math.hypot(P.x-h.position.x,P.z-h.position.z)<(driving?3.2:1.6)&&P.y<3){h.visible=false;S.got[h.userData.id]=1;S.hearts++;S.coins+=2;save();$('hc').textContent=S.hearts;toast('+1 heart');chime('heart')}}
  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on')}
  waterTime.value=t;if(mixer)mixer.update(dt);
+ if(SND.ctx&&SND.on){SND.engG.gain.setTargetAtTime(driving?.05+Math.min(.08,Math.abs(cs.v)/300):0,SND.ctx.currentTime,.1);SND.eng.frequency.setTargetAtTime(38+Math.abs(cs.v)*2.2,SND.ctx.currentTime,.1);SND.amb.f.frequency.setTargetAtTime(night?380:700,SND.ctx.currentTime,.5)}
  const dist=driving?Math.max(11,camDist):camDist;tgt.set(P.x,P.y+(driving?2:1.45),P.z);
- camPos.set(tgt.x+Math.sin(yaw)*Math.cos(pitch)*dist,tgt.y+Math.sin(pitch)*dist+.3,tgt.z+Math.cos(yaw)*Math.cos(pitch)*dist);
+ let cd=dist;for(let k=0;k<12;k++){const cx=tgt.x+Math.sin(yaw)*Math.cos(pitch)*cd,cz=tgt.z+Math.cos(yaw)*Math.cos(pitch)*cd,cy=tgt.y+Math.sin(pitch)*cd+.3;if(!blds.some(b=>b.h>cy&&cx>b.bb[0]-.3&&cx<b.bb[2]+.3&&cz>b.bb[1]-.3&&cz<b.bb[3]+.3&&(inRing(cx,cz,b.r)||ringDist(cx,cz,b.r)<.3)))break;cd*=.8}
+ camPos.set(tgt.x+Math.sin(yaw)*Math.cos(pitch)*cd,tgt.y+Math.sin(pitch)*cd+.3,tgt.z+Math.cos(yaw)*Math.cos(pitch)*cd);
  if(camPos.y<.4)camPos.y=.4;
  camera.position.lerp(camPos,1-Math.exp(-dt*9));camera.lookAt(tgt);
  sun.position.set(P.x+sunDir.x*300,sunDir.y*300,P.z+sunDir.z*300);sun.target.position.set(P.x,0,P.z);
- composer.render();requestAnimationFrame(frame);
+ composer.render();
+ if(photoReq&&performance.now()>=photoReq.at){const r=photoReq;photoReq=null;let url='';try{url=renderer.domElement.toDataURL('image/jpeg',.85)}catch(e){}showPhoto(url,r.caption,r.done)}
+ requestAnimationFrame(frame);
 }
 async function start(hdr,herG,propsG,carG){
  GD=await fetch(AS.base+'gamedata.json').then(r=>r.json());loadSave();
  setupOnce(hdr,herG,propsG,carG);
- LOC=PLACES[S.loc]?S.loc:'dubai_oasis';
- const city=await fetch(AS.base+PLACES[LOC].file).then(r=>r.json());
- buildCity(city);spawnPeople();refreshQuestCard();spawnQuestThings();
+ LOC=PLACES[S.loc]?S.loc:'dubai_oasis';let city=null;
+ if(PLACES[LOC].interior)buildHome();else{try{city=await fetch(AS.base+PLACES[LOC].file).then(r=>{if(!r.ok)throw 0;return r.json()})}catch(e){LOC='dubai_oasis';city=await fetch(AS.base+PLACES[LOC].file).then(r=>r.json())}buildCity(city)}
+ spawnPeople();refreshQuestCard();spawnQuestThings();
  $('tag').textContent=PLACES[LOC].name+' · map data © OpenStreetMap contributors';
- const sp=city.spawn,p0=people[0];if(p0)ps.face=Math.atan2(p0.position.x-sp[0],p0.position.z-sp[1]);yaw=ps.face+Math.PI;
+ const sp=CITY.spawn,p0=people[0];if(p0)ps.face=Math.atan2(p0.position.x-sp[0],p0.position.z-sp[1]);yaw=ps.face+Math.PI;
  $('load').style.opacity=0;setTimeout(()=>$('load').remove(),700);
  camera.position.set(her.position.x+Math.sin(yaw)*6,3,her.position.z+Math.cos(yaw)*6);
  if(!S.active&&!S.done.length)setTimeout(()=>say('Moomoo',['Hi Juju. I built this whole little world for you 🤍','Come say hi, I am right here. Press E (or tap Talk) when you are close.']),900);
