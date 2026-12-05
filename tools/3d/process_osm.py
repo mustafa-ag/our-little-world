@@ -1,21 +1,39 @@
 import sys, os, json, math, urllib.request, urllib.parse, time
 D = sys.argv[1]
+NAME = sys.argv[2] if len(sys.argv) > 2 else 'marina'
 sys.path.insert(0, os.path.join(D, 'pylib'))
 from shapely.geometry import Polygon, LineString, MultiPolygon, box, Point, mapping
 from shapely.ops import unary_union, linemerge, split
 import shapely
 
 UA = {'User-Agent': 'OurLittleWorld/0.1 (personal game project)'}
-LAT0, LON0 = 25.0805, 55.1400
+LAT0, LON0 = (float(sys.argv[3]), float(sys.argv[4])) if len(sys.argv) > 4 else (25.0805, 55.1400)
+H = float(sys.argv[5]) if len(sys.argv) > 5 else 520
 KX = math.cos(math.radians(LAT0)) * 111320.0
 KZ = 110540.0
 def xz(lon, lat):
     return ((lon - LON0) * KX, -(lat - LAT0) * KZ)
 
-j = json.load(open(os.path.join(D, 'osm_marina.json')))
-cpath = os.path.join(D, 'osm_coast.json')
+dlat, dlon = (H + 80) / KZ, (H + 80) / KX
+S_, W_, N_, E_ = LAT0 - dlat, LON0 - dlon, LAT0 + dlat, LON0 + dlon
+bb = f'({S_:.5f},{W_:.5f},{N_:.5f},{E_:.5f})'
+bw = f'({LAT0-3*dlat:.5f},{LON0-3*dlon:.5f},{LAT0+3*dlat:.5f},{LON0+3*dlon:.5f})'
+def overpass(q, path):
+    if os.path.exists(path): return json.load(open(path))
+    for attempt in range(5):
+        for ep in ['https://overpass-api.de/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', 'https://overpass.private.coffee/api/interpreter']:
+            try:
+                r = urllib.request.Request(ep, data=('data=' + urllib.parse.quote(q)).encode(), headers=UA)
+                data = urllib.request.urlopen(r, timeout=150).read(); jj = json.loads(data)
+                open(path, 'wb').write(data); return jj
+            except Exception as e:
+                print('retry', ep, str(e)[:80]); time.sleep(4)
+    raise SystemExit('overpass failed')
+mpath = os.path.join(D, 'osm_marina.json') if NAME == 'marina' else os.path.join(D, f'osm_{NAME}.json')
+j = overpass(f'[out:json][timeout:120];(way["building"]{bb};relation["building"]{bb};relation["shop"="mall"]{bb};way["highway"]{bb};way["natural"="water"]{bw};relation["natural"="water"]{bw};way["leisure"]{bb};way["landuse"]{bb};way["natural"="beach"]{bw};way["natural"="sand"]{bb};);out body;>;out skel qt;', mpath)
+cpath = os.path.join(D, 'osm_coast.json') if NAME == 'marina' else os.path.join(D, f'osm_coast_{NAME}.json')
 if not os.path.exists(cpath):
-    q = '[out:json][timeout:60];way["natural"="coastline"](25.060,55.115,25.100,55.165);out body;>;out skel qt;'
+    q = f'[out:json][timeout:60];way["natural"="coastline"]{bw};out body;>;out skel qt;'
     for attempt in range(4):
         try:
             r = urllib.request.Request('https://overpass-api.de/api/interpreter', data=('data=' + urllib.parse.quote(q)).encode(), headers=UA)
@@ -23,33 +41,47 @@ if not os.path.exists(cpath):
             open(cpath, 'wb').write(data); break
         except Exception as e:
             print('retry coast', e); time.sleep(5)
-c = json.load(open(cpath))
+c = json.load(open(cpath)) if os.path.exists(cpath) else {'elements': []}
 
 nodes = {}
 for e in j['elements'] + c['elements']:
     if e['type'] == 'node': nodes[e['id']] = xz(e['lon'], e['lat'])
 ways = {e['id']: e for e in j['elements'] if e['type'] == 'way'}
+rels = [e for e in j['elements'] if e['type'] == 'relation']
 
 def coords(w):
     return [nodes[n] for n in w['nodes'] if n in nodes]
 
-H = 520
 CORE = box(-H, -H, H, H)
 
 # ---- sea from coastline ----
 coast_lines = [LineString([nodes[n] for n in e['nodes'] if n in nodes]) for e in c['elements'] if e['type'] == 'way']
-coast = linemerge(unary_union(coast_lines))
+coast = linemerge(unary_union(coast_lines)) if coast_lines else LineString()
 BIG = box(-1500, -1500, 1500, 1500)
-pieces = list(split(BIG, coast).geoms) if not coast.is_empty else [BIG]
+pieces = list(split(BIG, coast).geoms) if (not coast.is_empty and coast.intersects(BIG)) else [BIG]
 bcent = []
 for w in ways.values():
     t = w.get('tags', {})
     if 'building' in t:
         cc = coords(w)
         if len(cc) >= 3: bcent.append(Point(sum(p[0] for p in cc) / len(cc), sum(p[1] for p in cc) / len(cc)))
-def score(p): return sum(p.contains(b) for b in bcent)
-pieces.sort(key=score)
-sea = unary_union([p for p in pieces if score(p) == 0 and p.area < BIG.area * 0.95]) if len(pieces) > 1 else Polygon()
+segs_c = []
+for e in c['elements']:
+    if e['type'] == 'way':
+        pts = [nodes[n] for n in e['nodes'] if n in nodes]
+        segs_c += [(pts[i], pts[i + 1]) for i in range(len(pts) - 1)]
+def is_sea(p):
+    q = p.representative_point(); best = None
+    for a, b in segs_c:
+        dx, dz = b[0] - a[0], b[1] - a[1]; L2 = dx * dx + dz * dz or 1
+        t = max(0, min(1, ((q.x - a[0]) * dx + (q.y - a[1]) * dz) / L2)); px, pz = a[0] + dx * t, a[1] + dz * t
+        d = (q.x - px) ** 2 + (q.y - pz) ** 2
+        if best is None or d < best[0]: best = (d, a, b)
+    if best is None: return False
+    _, a, b = best
+    cross = (b[0] - a[0]) * (q.y - a[1]) - (b[1] - a[1]) * (q.x - a[0])
+    return cross > 0  # z axis is flipped vs latitude, so OSM 'land on the left' becomes cross < 0
+sea = unary_union([p for p in pieces if is_sea(p)]) if len(pieces) > 1 else Polygon()
 print('pieces', len(pieces), [round(p.area) for p in pieces], 'sea area', round(sea.area))
 
 # ---- water polygons ----
@@ -125,9 +157,30 @@ for w in ways.values():
     if h is None and t.get('building:levels'):
         try: h = float(t['building:levels']) * 3.4 + 4
         except Exception: pass
-    if h is None: h = 7 if pg.area < 250 else 16
+    if h is None: h = 7 if pg.area < 250 else (24 if pg.area > 20000 else 16)
     for p in polys(pg):
-        blds.append({'h': round(h, 1), 'n': t.get('name', ''), 'p': pj(p)})
+        blds.append({'h': round(h, 1), 'n': t.get('name:en') or t.get('name', ''), 'p': pj(p)})
+from shapely.ops import polygonize
+for e in rels:
+    t = e.get('tags', {})
+    if not ('building' in t or t.get('shop') == 'mall'): continue
+    outs = [LineString(coords(ways[m['ref']])) for m in e['members'] if m['type'] == 'way' and m.get('role') in ('outer', '') and m['ref'] in ways and len(coords(ways[m['ref']])) > 1]
+    ins = [LineString(coords(ways[m['ref']])) for m in e['members'] if m['type'] == 'way' and m.get('role') == 'inner' and m['ref'] in ways and len(coords(ways[m['ref']])) > 1]
+    if not outs: continue
+    pg = unary_union(list(polygonize(unary_union(outs))))
+    if ins: pg = pg.difference(unary_union(list(polygonize(unary_union(ins)))))
+    pg = pg.buffer(0)
+    if pg.is_empty or not pg.intersects(CORE): continue
+    h = None
+    try: h = float(t.get('height', '').split()[0])
+    except Exception: pass
+    if h is None and t.get('building:levels'):
+        try: h = float(t['building:levels']) * 3.4 + 4
+        except Exception: pass
+    if h is None: h = 24 if pg.area > 20000 else 16
+    for p in polys(pg):
+        if p.area < 30: continue
+        blds.append({'h': round(h, 1), 'n': t.get('name:en') or t.get('name', ''), 'p': pj(p)})
 
 # ---- spawn near marina edge on a footway, close to center ----
 marina = [p for p in polys(water) if not p.intersects(box(-H, -H, -H + 1, H))]
@@ -141,13 +194,38 @@ for fl in foot_lines:
         if 4 < dw < 14:
             dc = math.hypot(pt[0], pt[1])
             if best is None or dc < best[0]: best = (dc, pt)
+if best is None:
+    for fl in foot_lines + [r['p'] for r in road_lines]:
+        for pt in fl:
+            P = Point(pt)
+            if not land.contains(P) or any(Polygon(b['p'][0]).buffer(2).contains(P) for b in blds): continue
+            dc = math.hypot(pt[0], pt[1])
+            if best is None or dc < best[0]: best = (dc, pt)
 spawn = best[1] if best else [0, 0]
 
+pois = []
+for b in blds:
+    if not b['n']: continue
+    pg = Polygon(b['p'][0])
+    c0 = pg.centroid
+    ext = pg.exterior
+    door = None
+    for d in (3, 5, 8):
+        ring = pg.buffer(d).exterior
+        best_pt = None
+        for k in range(48):
+            pt = ring.interpolate(k / 48, normalized=True)
+            if land.contains(pt) and not roads.contains(pt) and not any(Polygon(o['p'][0]).contains(pt) for o in blds):
+                dd = Point(spawn).distance(pt)
+                if best_pt is None or dd < best_pt[0]: best_pt = (dd, pt)
+        if best_pt: door = [round(best_pt[1].x, 1), round(best_pt[1].y, 1)]; break
+    pois.append({'n': b['n'], 'c': [round(c0.x, 1), round(c0.y, 1)], 'h': b['h'], 'door': door})
 out = {'origin': [LAT0, LON0], 'half': H, 'land': [pj(p) for p in polys(land)], 'roads': [pj(p) for p in polys(roads)],
        'grass': [pj(p) for p in polys(grass)], 'sand': [pj(p) for p in polys(sand)], 'pools': [pj(p) for p in polys(pools)],
        'water': [pj(p) for p in polys(water.intersection(box(-1400, -1400, 1400, 1400)))], 'buildings': blds,
-       'roadLines': road_lines, 'footLines': foot_lines, 'spawn': spawn,
+       'roadLines': road_lines, 'footLines': foot_lines, 'spawn': spawn, 'pois': pois, 'name': NAME,
        'attribution': 'Map data (c) OpenStreetMap contributors, ODbL'}
-json.dump(out, open(os.path.join(D, 'city.json'), 'w'), separators=(',', ':'))
+fn = 'city.json' if NAME == 'marina' else f'city_{NAME}.json'
+json.dump(out, open(os.path.join(D, fn), 'w'), separators=(',', ':'))
 print('OK buildings', len(blds), 'roads', len(out['roads']), 'land', len(out['land']), 'water', len(out['water']), 'spawn', spawn,
-      'size', os.path.getsize(os.path.join(D, 'city.json')))
+      'size', os.path.getsize(os.path.join(D, fn)), 'pois', len(pois))

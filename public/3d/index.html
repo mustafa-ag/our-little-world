@@ -34,7 +34,27 @@ canvas{display:block}
 #right{top:max(12px,env(safe-area-inset-top));right:12px;display:flex;gap:8px;align-items:center;pointer-events:auto}
 #hearts{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:700}
 #hearts svg{width:24px;height:24px}
-#gfx{font:700 14px Fredoka,sans-serif;color:#fff;min-height:44px;cursor:pointer}
+#gfx,#mapbtn{font:700 14px Fredoka,sans-serif;color:#fff;min-height:44px;cursor:pointer}
+#dlg{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translate(-50%,20px);width:min(640px,calc(100vw - 24px));z-index:8;opacity:0;pointer-events:none;transition:.25s;cursor:pointer;padding:14px 18px}
+#dlg.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#dlg b{color:#ffd1e3;font-size:15px}#dlg p{margin:4px 0 6px;font-size:18px;line-height:1.35}#dlg small{opacity:.65;font-size:13px}
+#map{position:fixed;inset:0;z-index:12;display:none;place-items:center;background:rgba(10,10,25,.45);padding:16px}
+#map.on{display:grid}
+#map .sheet{width:min(560px,100%);max-height:min(80vh,720px);overflow:auto;padding:16px 18px}
+.mh{display:flex;justify-content:space-between;align-items:center;gap:12px}.mh h2{margin:0;font-size:26px}
+#mapclose{color:#fff;font:700 14px Fredoka;min-height:44px;cursor:pointer}
+#places h3{margin:16px 0 6px;font-size:15px;color:#ffd1e3;font-weight:500}
+.place{display:flex;flex-direction:column;align-items:flex-start;width:100%;text-align:left;margin:6px 0;padding:10px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font:500 14px Fredoka;cursor:pointer;min-height:44px}
+.place b,.place span{font-family:Fredoka,system-ui,sans-serif}.place b{font-size:17px}.place span{opacity:.75}.place:disabled{cursor:default;opacity:.45}.place.here{opacity:1;border-color:#ff4f93}
+.place:not(:disabled):hover{background:rgba(255,79,147,.25)}
+#tags{position:fixed;inset:0;pointer-events:none;z-index:4}
+.ntag{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:2px;transform-origin:50% 100%}
+.ntag span{background:rgba(16,18,40,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:4px 12px;border-radius:999px;font:700 15px Fredoka,system-ui,sans-serif;white-space:nowrap}
+.ntag i{font-style:normal;background:#ffc23f;color:#141529;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 15px Fredoka,system-ui,sans-serif}
+#obj{top:calc(max(12px,env(safe-area-inset-top)) + 84px);left:12px;display:none;align-items:center;gap:10px;font-size:15px;padding:8px 14px}
+#oarrow{display:inline-block;color:#ffc23f;font-size:18px;transition:transform .1s linear}
+body.talking #keys,body.talking #obj{display:none!important}
+#fade{position:fixed;inset:0;background:#141529;opacity:0;pointer-events:none;transition:opacity .35s;z-index:15}#fade.on{opacity:1}
 #toast{top:28%;left:50%;transform:translate(-50%,-50%) scale(.8);opacity:0;transition:.35s;font-size:clamp(22px,5vw,34px);font-weight:700;text-align:center;padding:14px 22px}
 #toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #hint{top:50%;left:50%;transform:translate(-50%,60px);font-size:15px;opacity:0;transition:.2s}
@@ -50,15 +70,19 @@ canvas{display:block}
 @media (pointer:coarse){#keys{display:none}#tag{bottom:auto;top:calc(64px + env(safe-area-inset-top))}}
 @media (pointer:fine){.btns{display:none}}
 </style>
-<div id="load"><h1>Our Little World</h1><p>Loading Dubai Marina…</p><div id="bar"><i></i></div><p id="lp" style="font-size:13px"></p></div>
-<div class="hud card" id="quest"><b>Quest</b><span id="qtext">Meet for karak at the café on Marina Walk</span></div>
-<div class="hud" id="right"><div class="card" id="hearts"><svg viewBox="0 0 24 24"><path fill="#ff4f93" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg><span id="hc">0 / 12</span></div><button class="card" id="gfx">High</button></div>
+<div id="load"><h1>Our Little World</h1><p>Loading her world…</p><div id="bar"><i></i></div><p id="lp" style="font-size:13px"></p></div>
+<div class="hud card" id="quest"><b id="qlabel">Silicon Oasis</b><span id="qtext"></span></div>
+<div class="hud" id="right"><div class="card" id="hearts"><svg viewBox="0 0 24 24"><path fill="#ff4f93" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.2 5.3 3.1 1.7-1.9 3.2-3.1 5.3-3.1 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg><span id="hc">0</span></div><button class="card" id="mapbtn">Map</button><button class="card" id="gfx">High</button></div>
 <div class="hud card" id="toast"></div>
 <div class="hud card" id="hint">Press E to drive</div>
-<div class="hud card" id="keys">WASD run · Shift walk · Space jump · E car · drag to look</div>
-<div class="hud" id="tag">Dubai Marina · map data © OpenStreetMap contributors</div>
+<div class="hud card" id="keys">WASD run · Shift walk · Space jump · E talk / car · drag to look</div>
+<div class="hud" id="tag">Map data © OpenStreetMap contributors</div>
 <div class="btns"><button id="car">Car</button><button id="jump">Jump</button></div>
 <div id="joy"><div id="knob"></div></div>
+<div id="dlg" class="card"><b id="dname"></b><p id="dtext"></p><small>Tap or press E to continue</small></div>
+<div id="map"><div class="card sheet"><div class="mh"><h2>Where to?</h2><button id="mapclose" class="card">Close</button></div><div id="places"></div></div></div>
+<div id="fade"></div>
+<div class="hud card" id="obj"><b id="oarrow">▲</b><span id="olabel"></span></div>
 
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module">
@@ -72,7 +96,7 @@ import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 {
-const AS={sky:'sky.json',her:'models/her.glb',props:'models/props.glb',car:'models/car.glb',city:'city.json',tex:'tex/'};
+const AS={sky:'sky.json',her:'models/her.glb',props:'models/props.glb',car:'models/car.glb',tex:'tex/',base:''};
 const $=id=>document.getElementById(id);
 const mobile=matchMedia('(pointer:coarse)').matches;
 let high=!mobile;
@@ -96,9 +120,8 @@ const tex={};
 function loadTex(name,kind){return new Promise(res=>tl.load(AS.tex+name+'_'+kind+'.jpg',t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(kind==='diff')t.colorSpace=THREE.SRGBColorSpace;res(t)},undefined,()=>res(null)))}
 Promise.all([
  fetch(AS.sky).then(r=>r.json()).then(j=>{const bin=atob(j.hdr),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);prog.sky=[u.length,u.length];showProg();const d=new RGBELoader().parse(u.buffer);const t=new THREE.DataTexture(d.data,d.width,d.height,THREE.RGBAFormat,d.type);t.colorSpace=THREE.LinearSRGBColorSpace;t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;t.flipY=true;t.needsUpdate=true;return t}),L(gl,AS.her,'her'),L(gl,AS.props,'props'),L(gl,AS.car,'car'),
- fetch(AS.city).then(r=>r.json()),
  ...TEX.flatMap(n=>['diff','nor','rough'].map(k=>loadTex(n,k).then(t=>{(tex[n]||(tex[n]={}))[k]=t})))
-]).then(([hdr,herG,propsG,carG,city])=>build(hdr,herG,propsG,carG,city)).catch(e=>{console.error(e);$('lp').textContent='Something failed to load. Try reloading.'});
+]).then(([hdr,herG,propsG,carG])=>start(hdr,herG,propsG,carG)).catch(e=>{console.error(e);$('lp').textContent='Something failed to load. Try reloading.'});
 
 // ---------- helpers ----------
 const UP=new THREE.Vector3(0,1,0);
@@ -109,7 +132,7 @@ function bboxOf(r){let a=1e9,b=1e9,c=-1e9,d=-1e9;for(const p of r){a=Math.min(a,
 function mat(name,rep,o={}){const t=tex[name]||{};for(const k of ['diff','nor','rough'])if(t[k]){t[k]=t[k].clone();t[k].repeat.set(rep,rep);t[k].needsUpdate=true}
  return new THREE.MeshStandardMaterial({map:t.diff||null,normalMap:t.nor||null,roughnessMap:t.rough||null,roughness:1,metalness:0,...o})}
 function shapeOf(p){const s=new THREE.Shape(p[0].map(q=>new THREE.Vector2(q[0],-q[1])));for(let i=1;i<p.length;i++)s.holes.push(new THREE.Path(p[i].map(q=>new THREE.Vector2(q[0],-q[1]))));return s}
-function flat(polys,y,m,shadow=false){if(!polys.length)return;const g=new THREE.ShapeGeometry(polys.map(shapeOf));g.rotateX(-Math.PI/2);g.translate(0,y,0);const me=new THREE.Mesh(g,m);me.receiveShadow=true;me.castShadow=shadow;scene.add(me);return me}
+function flat(polys,y,m,shadow=false){if(!polys.length)return;const g=new THREE.ShapeGeometry(polys.map(shapeOf));g.rotateX(-Math.PI/2);g.translate(0,y,0);const me=new THREE.Mesh(g,m);me.receiveShadow=true;me.castShadow=shadow;cityGroup.add(me);return me}
 
 
 // ---------- anti-tiling + noise ----------
@@ -205,62 +228,84 @@ function palmParts(){
 function mergeGeos(list){let n=0;for(const g of list)n+=g.attributes.position.count;const pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2),idx=[];let o=0;
  for(const g of list){const gg=g.index?g:g;pos.set(gg.attributes.position.array,o*3);gg.computeVertexNormals();nor.set(gg.attributes.normal.array,o*3);uv.set(gg.attributes.uv.array,o*2);for(const i of gg.index.array)idx.push(i+o);o+=gg.attributes.position.count}
  const m=new THREE.BufferGeometry();m.setAttribute('position',new THREE.BufferAttribute(pos,3));m.setAttribute('normal',new THREE.BufferAttribute(nor,3));m.setAttribute('uv',new THREE.BufferAttribute(uv,2));m.setIndex(idx);return m}
-function instances(geo,material,mats,shadow=true){const im=new THREE.InstancedMesh(geo,material,mats.length);mats.forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=shadow;im.receiveShadow=true;scene.add(im);return im}
+function instances(geo,material,mats,shadow=true){const im=new THREE.InstancedMesh(geo,material,mats.length);mats.forEach((m,i)=>im.setMatrixAt(i,m));im.castShadow=shadow;im.receiveShadow=true;cityGroup.add(im);return im}
 function instanceGLTF(root,list,scale=1){root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert();
  root.traverse(o=>{if(!o.isMesh)return;const local=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld);
-  instances(o.geometry,o.material,list.map(m=>new THREE.Matrix4().multiplyMatrices(m,new THREE.Matrix4().makeScale(scale,scale,scale)).multiply(local)))})}
+  keepGeo(instances(o.geometry,o.material,list.map(m=>new THREE.Matrix4().multiplyMatrices(m,new THREE.Matrix4().makeScale(scale,scale,scale)).multiply(local))))})}
 const place=(x,z,yaw,s=1,y=0)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromAxisAngle(UP,yaw),new THREE.Vector3(s,s,s));
 
 // ---------- world state ----------
-let her,mixer,A={},car,npcs=[],hearts=[],beam,ring,cafePos,sun,water;
+let her,mixer,A={},car,traffic=[],hearts=[],people=[],pickups=[],markers=[],sun,water,cityGroup=new THREE.Group(),ASSET={},MATS=null,CITY=null;
 const anim={jump:0,nod:0,nodT:0};
 let blds=[],lands=[],roadPolys=[];
+scene.add(cityGroup);
 
-function build(hdr,herG,propsG,carG,city){
- // sky + light from the real HDRI
+function setupOnce(hdr,herG,propsG,carG){
  hdr.mapping=THREE.EquirectangularReflectionMapping;
- scene.background=hdr;scene.backgroundIntensity=1;scene.backgroundBlurriness=0;
+ scene.background=hdr;scene.backgroundIntensity=1;
  const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromEquirectangular(hdr).texture;scene.environmentIntensity=1;
  const phi=(0.6047-0.5)*Math.PI*2,el=THREE.MathUtils.degToRad(14);
  sunDir.set(Math.cos(phi)*Math.cos(el),Math.sin(el),Math.sin(phi)*Math.cos(el)).normalize();
  sun=new THREE.DirectionalLight(0xffb27a,3.0);sun.castShadow=true;sun.shadow.bias=-.0004;sun.shadow.normalBias=.05;
  Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:1,far:900});shadowSize(high?4096:1536);scene.add(sun,sun.target);
  scene.add(new THREE.HemisphereLight(0x9fb4e0,0x8a6a50,.25));
-
- // ground
- const paving=antiTile(mat('large_floor_tiles_02',1/2,{color:0xf3e3cc}),{macro:45,amt:.2}),quay=antiTile(mat('concrete_floor_02',1/3,{color:0xbdb3a6}),{macro:20,amt:.25});
- lands=city.land.map(p=>({p,bb:bboxOf(p[0])}));
- for(const p of city.land){const g=new THREE.ExtrudeGeometry(shapeOf(p),{depth:1.6,bevelEnabled:false,curveSegments:1});g.rotateX(-Math.PI/2);g.translate(0,-1.6,0);
-  const m=new THREE.Mesh(g,[paving,quay]);m.receiveShadow=true;scene.add(m)}
- const asphalt=mat('asphalt_02',1/7,{color:0x8a8a8a,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
- antiTile(asphalt,{macro:35,amt:.22});flat(city.roads,.02,asphalt);roadPolys=city.roads.map(p=>({p,bb:bboxOf(p[0])}));
- flat(city.grass,.03,antiTile(mat('leafy_grass',1/4,{color:0xb8c79a,polygonOffset:true,polygonOffsetFactor:-3}),{macro:25,amt:.3}));
- flat(city.sand,.015,antiTile(mat('coast_sand_01',1/5,{color:0xf2dcc0,polygonOffset:true,polygonOffsetFactor:-1}),{macro:40,amt:.2}));
- flat(city.pools,.05,new THREE.MeshStandardMaterial({color:0x2fb6d6,roughness:.05,metalness:.1,polygonOffset:true,polygonOffsetFactor:-4}));
- // lane dashes on main roads
- const dashes=[];for(const r of city.roadLines){if(r.w<8)continue;const pts=r.p;for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),yaw=Math.atan2(dx,dz);
-  for(let s=2;s<L-2;s+=9){const t=s/L;dashes.push(place(a[0]+dx*t,a[1]+dz*t,yaw,1,.035))}}}
- instances(new THREE.BoxGeometry(.15,.01,3),new THREE.MeshStandardMaterial({color:0xf0f0f0,roughness:.6}),dashes,false);
- // water with real reflections
- water=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000).rotateX(-Math.PI/2),waterMat());
- water.position.y=-.75;scene.add(water);
-
- // buildings from the real map
+ water=new THREE.Mesh(new THREE.PlaneGeometry(9000,9000).rotateX(-Math.PI/2),waterMat());water.position.y=-.75;scene.add(water);
  const plaster=tex.white_plaster_02&&tex.white_plaster_02.diff?tex.white_plaster_02.diff.image:null;
  const V=[
   {wall:'#dfe4e8',frame:'#d5dbe0',glass:'#2c4a63',glassTop:'#7d9bb3',metal:'#c8c8c8',winW:.94,winH:.84,slab:'#e9edf0'},
   {wall:'#d8c2a0',frame:'#efe6d6',glass:'#26323d',glassTop:'#4d5d6b',metal:'#8a8a8a',winW:.5,winH:.58,tex:1,balcony:1},
   {wall:'#ecebe6',frame:'#f4f4f2',glass:'#2b3946',glassTop:'#6d8496',metal:'#b0b0b0',winW:1,winH:.55,tex:1,slab:'#f8f8f6'},
   {wall:'#c7ad86',frame:'#b79a70',glass:'#3f3326',glassTop:'#8a755c',metal:'#c0c0c0',winW:.9,winH:.8,tex:1},
-  {wall:'#e6d5bd',frame:'#f1e8da',glass:'#2a3540',glassTop:'#55697a',metal:'#909090',winW:.6,winH:.62,tex:1,balcony:1}];
- const facades=V.map(v=>facade(v,plaster)),shop=shopfront(),roof=antiTile(mat('concrete_floor_02',1/6,{color:0xb9b4ac}),{macro:30,amt:.25});
- const G=[...facades,shop,roof].map(()=>({p:[],n:[],u:[],c:[]}));let TC=[1,1,1];shop.vertexColors=true;roof.vertexColors=true;const SHOP=V.length,ROOF=V.length+1;
+  {wall:'#e6d5bd',frame:'#f1e8da',glass:'#2a3540',glassTop:'#55697a',metal:'#909090',winW:.6,winH:.62,tex:1,balcony:1},
+  {wall:'#f7f5f0',frame:'#2f6fb5',glass:'#1f2a36',glassTop:'#4a6a8a',metal:'#a0a0a0',winW:.42,winH:.56,tex:1,slab:'#e9eef5'}];
+ const facades=V.map(v=>facade(v,plaster)),shop=shopfront();shop.vertexColors=true;
+ const roof=antiTile(mat('concrete_floor_02',1/6,{color:0xb9b4ac,vertexColors:true}),{macro:30,amt:.25});
+ MATS={facades,shop,roof,nV:V.length,
+  paving:antiTile(mat('large_floor_tiles_02',1/2,{color:0xf3e3cc}),{macro:45,amt:.2}),
+  quay:antiTile(mat('concrete_floor_02',1/3,{color:0xbdb3a6}),{macro:20,amt:.25}),
+  asphalt:antiTile(mat('asphalt_02',1/7,{color:0x8a8a8a,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),{macro:35,amt:.22}),
+  grass:antiTile(mat('leafy_grass',1/4,{color:0xb8c79a,polygonOffset:true,polygonOffsetFactor:-3}),{macro:25,amt:.3}),
+  sand:antiTile(mat('coast_sand_01',1/5,{color:0xf2dcc0,polygonOffset:true,polygonOffsetFactor:-1}),{macro:40,amt:.2}),
+  pool:new THREE.MeshStandardMaterial({color:0x2fb6d6,roughness:.05,metalness:.1,polygonOffset:true,polygonOffsetFactor:-4}),
+  dash:new THREE.MeshStandardMaterial({color:0xf0f0f0,roughness:.6}),palm:palmParts()};
+ const lampG=propsG.scene.getObjectByName('street_lamp_01')||propsG.scene.children.find(o=>/lamp/i.test(o.name));
+ lampG.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();if(/glass|light|bulb/i.test(o.material.name)){o.material.emissive=new THREE.Color(0xffd9a0);o.material.emissiveIntensity=2}}});
+ ASSET={lamp:lampG,table:propsG.scene.getObjectByName('outdoor_table_chair_set_01'),plant:propsG.scene.getObjectByName('potted_plant_02'),car:carG.scene.getObjectByName('car')||carG.scene.children[0]};
+ her=herG.scene;scene.add(her);
+ her.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.frustumCulled=false;const m=o.material;m.metalness=0;m.envMapIntensity=.6;m.side=THREE.DoubleSide}});
+ mixer=new THREE.AnimationMixer(her);
+ for(const c of herG.animations){const k=['Idle','Walk','Run','Jump','Nod'].find(n=>c.name.toLowerCase().includes(n.toLowerCase()));if(k){const a=mixer.clipAction(c);a.play();a.setEffectiveWeight(k==='Idle'?1:0);A[k]=a}}
+ if(A.Jump){A.Jump.setLoop(THREE.LoopOnce,1);A.Jump.clampWhenFinished=true}
+ car=mkCar(0xf4f4f2);scene.add(car);
+}
+function mkCar(c){const k=ASSET.car.clone(true);k.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const n=o.material.name;
+ if(n==='CarPaint')o.material=new THREE.MeshPhysicalMaterial({color:c,metalness:.6,roughness:.32,clearcoat:1,clearcoatRoughness:.06});
+ else if(n==='CarGlass')o.material=new THREE.MeshPhysicalMaterial({color:0x0b0e14,metalness:.2,roughness:.03,clearcoat:1});
+ else if(n==='Rim')o.material=new THREE.MeshStandardMaterial({color:0xc8ccd2,metalness:1,roughness:.25})});return k}
+
+function clearCity(){for(const p of people)p.userData.dom&&p.userData.dom.remove();scene.remove(cityGroup);cityGroup.traverse(o=>{if(o.geometry&&!o.userData.keepGeo)o.geometry.dispose()});cityGroup=new THREE.Group();scene.add(cityGroup);
+ blds=[];lands=[];roadPolys=[];traffic=[];hearts=[];people=[];pickups=[];markers=[]}
+
+function buildCity(city){
+ clearCity();CITY=city;seed=7;
+ if(PLACES[LOC]&&PLACES[LOC].townhouses&&!city._gen){city._gen=1;genTownhouses(city)}
+ lands=city.land.map(p=>({p,bb:bboxOf(p[0])}));
+ for(const p of city.land){const g=new THREE.ExtrudeGeometry(shapeOf(p),{depth:1.6,bevelEnabled:false,curveSegments:1});g.rotateX(-Math.PI/2);g.translate(0,-1.6,0);
+  const m=new THREE.Mesh(g,[MATS.paving,MATS.quay]);m.receiveShadow=true;cityGroup.add(m)}
+ flat(city.roads,.02,MATS.asphalt);roadPolys=city.roads.map(p=>({p,bb:bboxOf(p[0])}));
+ flat(city.grass,.03,MATS.grass);flat(city.sand,.015,MATS.sand);flat(city.pools,.05,MATS.pool);
+ const dashes=[];for(const r of city.roadLines){if(r.w<8)continue;const pts=r.p;for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz),yw=Math.atan2(dx,dz);
+  for(let s=2;s<L-2;s+=9){const t=s/L;dashes.push(place(a[0]+dx*t,a[1]+dz*t,yw,1,.035))}}}
+ if(dashes.length)instances(new THREE.BoxGeometry(.15,.01,3),MATS.dash,dashes,false);
+ // buildings
+ const {facades,shop,roof,nV}=MATS;const SHOP=nV,ROOF=nV+1;
+ const G=[...facades,shop,roof].map(()=>({p:[],n:[],u:[],c:[]}));let TC=[1,1,1];
  const tri=(g,a,b,c,n,ua,ub,uc)=>{g.p.push(...a,...b,...c);g.n.push(...n,...n,...n);g.u.push(...ua,...ub,...uc);g.c.push(...TC,...TC,...TC)};
  const JBR=/rimal|sadaf|murjan|bahar|amwaj|shams/i;
  city.buildings.forEach((b,bi)=>{
   const h=Math.max(4,b.h),hv=(bi*2654435761>>>0)%997/997;
-  const vi=JBR.test(b.n)?(hv<.5?1:4):h>60?[0,0,3,2][Math.floor(hv*4)]:[1,2,4,3,2][Math.floor(hv*5)];
-  const base=h>9?5:0;const hv2=(bi*40503+17)%1009/1009,hv3=(bi*9301+49297)%233280/233280,su=hv2*12.8,sv=Math.floor(hv3*4)*.25;const tn=.86+hv3*.2;TC=[tn*(1+(hv2-.5)*.06),tn,tn*(1-(hv2-.5)*.06)];
+  const vi=b.v!=null?b.v:JBR.test(b.n)?(hv<.5?1:4):h>60?[0,0,3,2][Math.floor(hv*4)]:[1,2,4,3,2][Math.floor(hv*5)];
+  const base=h>9&&b.v!==5?5:0;const hv2=(bi*40503+17)%1009/1009,hv3=(bi*9301+49297)%233280/233280,su=hv2*12.8,sv=Math.floor(hv3*4)*.25;const tn=.86+hv3*.2;TC=[tn*(1+(hv2-.5)*.06),tn,tn*(1-(hv2-.5)*.06)];
   b.p.forEach((ring,ri)=>{let A2=0;for(let i=0;i<ring.length;i++){const a=ring[i],c=ring[(i+1)%ring.length];A2+=a[0]*c[1]-c[0]*a[1]}
    let s=0;for(let i=0;i<ring.length;i++){const a=ring[i],c=ring[(i+1)%ring.length],dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);if(L<.05)continue;
     let nx=dz/L,nz=-dx/L;if(A2<0){nx=-nx;nz=-nz}if(ri>0){nx=-nx;nz=-nz}
@@ -273,14 +318,13 @@ function build(hdr,herG,propsG,carG,city){
     s+=L}});
   const rg=new THREE.ShapeGeometry(shapeOf(b.p));rg.rotateX(-Math.PI/2);rg.translate(0,h,0);const ng=rg.toNonIndexed(),pp=ng.attributes.position.array;
   for(let i=0;i<pp.length;i+=3){G[ROOF].p.push(pp[i],pp[i+1],pp[i+2]);G[ROOF].n.push(0,1,0);G[ROOF].u.push(pp[i]/6,pp[i+2]/6);G[ROOF].c.push(1,1,1)}
+  rg.dispose();ng.dispose();
   blds.push({r:b.p[0],bb:bboxOf(b.p[0]),h});
  });
  const allMats=[...facades,shop,roof];
  G.forEach((g,i)=>{if(!g.p.length)return;const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(g.p,3));geo.setAttribute('normal',new THREE.Float32BufferAttribute(g.n,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(g.u,2));geo.setAttribute('color',new THREE.Float32BufferAttribute(g.c,3));
-  const m=new THREE.Mesh(geo,allMats[i]);m.castShadow=m.receiveShadow=true;scene.add(m)});
-
- // props: palms, lamps, café
- const okSpot=(x,z,clear=1.5)=>onLand(x,z)&&!inRoad(x,z)&&!inBuilding(x,z,clear);
+  const m=new THREE.Mesh(geo,allMats[i]);m.castShadow=m.receiveShadow=true;cityGroup.add(m)});
+ // street props
  const palms=[],lamps=[];
  for(const r of city.roadLines){if(r.w<8)continue;const pts=r.p;let acc=0;
   for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<.1)continue;const nx=dz/L,nz=-dx/L;
@@ -289,56 +333,43 @@ function build(hdr,herG,propsG,carG,city){
      const lo=r.w/2+1.2,lx=x+nx*lo*side,lz=z+nz*lo*side;if(Math.round(s/16)%2===0&&okSpot(lx,lz,1))lamps.push(place(lx,lz,0,1.25))}}
    acc+=L}}
  for(const fl of city.footLines)for(let i=0;i<fl.length;i+=2){const [x,z]=fl[i];if(waterDist(x,z)<9&&okSpot(x+2,z,2)&&rnd()<.6)palms.push(place(x+2,z,rnd()*6.28,.9+rnd()*.3));if(waterDist(x,z)<9&&rnd()<.25&&okSpot(x-1.5,z))lamps.push(place(x-1.5,z,0,1.25))}
- const pp2=palmParts();instances(pp2.trunk,pp2.trunkMat,palms);instances(pp2.crown,pp2.crownMat,palms);
- for(const p of palms){const e=new THREE.Vector3().setFromMatrixPosition(p);blds.push({r:[[e.x-.35,e.z-.35],[e.x+.35,e.z-.35],[e.x+.35,e.z+.35],[e.x-.35,e.z+.35]],bb:[e.x-.35,e.z-.35,e.x+.35,e.z+.35],h:8,palm:1})}
- const lampG=propsG.scene.getObjectByName('street_lamp_01')||propsG.scene.children.find(o=>/lamp/i.test(o.name));
- lampG.traverse(o=>{if(o.isMesh&&o.material){o.material=o.material.clone();if(/glass|light|bulb/i.test(o.material.name)){o.material.emissive=new THREE.Color(0xffd9a0);o.material.emissiveIntensity=2}}});
- instanceGLTF(lampG,lamps);
- // café on Marina Walk
- const sp=city.spawn;let cafe=null;
- for(const fl of city.footLines)for(const [x,z] of fl){const d=Math.hypot(x-sp[0],z-sp[1]);if(d>25&&d<70&&waterDist(x,z)<16&&okSpot(x,z,3)){cafe=[x,z];break}}
- cafe=cafe||[sp[0]+20,sp[1]];cafePos=new THREE.Vector3(cafe[0],0,cafe[1]);
- const tables=[],plants=[];for(let i=0;i<6;i++){const a=i/6*Math.PI*2,x=cafe[0]+Math.cos(a)*5,z=cafe[1]+Math.sin(a)*5;if(okSpot(x,z,1))tables.push(place(x,z,rnd()*6.28))}
- for(let i=0;i<8;i++){const a=i/8*Math.PI*2+.2,x=cafe[0]+Math.cos(a)*8.5,z=cafe[1]+Math.sin(a)*8.5;if(okSpot(x,z,1))plants.push(place(x,z,rnd()*6.28,1.4))}
- const tG=propsG.scene.getObjectByName('outdoor_table_chair_set_01'),plG=propsG.scene.getObjectByName('potted_plant_02');
- if(tG)instanceGLTF(tG,tables);if(plG)instanceGLTF(plG,plants);
- beam=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,80,32,1,true),new THREE.MeshBasicMaterial({color:0xffc23f,transparent:true,opacity:.25,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,fog:false}));
- beam.position.set(cafe[0],40,cafe[1]);scene.add(beam);
- ring=new THREE.Mesh(new THREE.TorusGeometry(1.5,.08,10,48).rotateX(Math.PI/2),new THREE.MeshStandardMaterial({color:0xffc23f,emissive:0xffb000,emissiveIntensity:3}));ring.position.set(cafe[0],.15,cafe[1]);scene.add(ring);
-
- // her
- her=herG.scene;scene.add(her);her.position.set(sp[0],0,sp[1]);
- her.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.frustumCulled=false;const m=o.material;m.metalness=0;m.envMapIntensity=.6;m.side=THREE.DoubleSide}});
- mixer=new THREE.AnimationMixer(her);
- for(const c of herG.animations){const k=['Idle','Walk','Run','Jump','Nod'].find(n=>c.name.toLowerCase().includes(n.toLowerCase()));if(k){const a=mixer.clipAction(c);a.play();a.setEffectiveWeight(k==='Idle'?1:0);A[k]=a}}
- if(A.Jump){A.Jump.setLoop(THREE.LoopOnce,1);A.Jump.clampWhenFinished=true}
- ps.face=Math.atan2(cafe[0]-sp[0],cafe[1]-sp[1]);yaw=ps.face+Math.PI;
-
- // cars with real-looking paint
+ const pp2=MATS.palm;if(palms.length){keepGeo(instances(pp2.trunk,pp2.trunkMat,palms));keepGeo(instances(pp2.crown,pp2.crownMat,palms))}
+ for(const p of palms){const e=new THREE.Vector3().setFromMatrixPosition(p);blds.push({r:[[e.x-.35,e.z-.35],[e.x+.35,e.z-.35],[e.x+.35,e.z+.35],[e.x-.35,e.z+.35]],bb:[e.x-.35,e.z-.35,e.x+.35,e.z+.35],h:8})}
+ if(lamps.length)instanceGLTF(ASSET.lamp,lamps);
+ // traffic
  const paints=[0xf4f4f2,0x111214,0x8c9096,0x1f2f4f,0x7a1020,0xd9d4c8,0x2c2c30];
- const baseCar=carG.scene.getObjectByName('car')||carG.scene.children[0];
- const mkCar=c=>{const k=baseCar.clone(true);k.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;const n=o.material.name;
-  if(n==='CarPaint')o.material=new THREE.MeshPhysicalMaterial({color:c,metalness:.6,roughness:.32,clearcoat:1,clearcoatRoughness:.06});
-  else if(n==='CarGlass')o.material=new THREE.MeshPhysicalMaterial({color:0x0b0e14,metalness:.2,roughness:.03,clearcoat:1});
-  else if(n==='Rim')o.material=new THREE.MeshStandardMaterial({color:0xc8ccd2,metalness:1,roughness:.25})});scene.add(k);return k};
- car=mkCar(0xf4f4f2);
- let best=null;for(const r of city.roadLines)for(let i=0;i<r.p.length-1;i++){const a=r.p[i],b=r.p[i+1],d=Math.hypot(a[0]-sp[0],a[1]-sp[1]);if(r.w<12&&(!best||d<best.d))best={d,a,b,w:r.w}}
- if(best){const dx=best.b[0]-best.a[0],dz=best.b[1]-best.a[1],L=Math.hypot(dx,dz)||1;car.position.set(best.a[0]+dz/L*(best.w/2-1.5),0,best.a[1]-dx/L*(best.w/2-1.5));car.rotation.y=Math.atan2(dx,dz)}
  const routes=city.roadLines.filter(r=>r.w>=10).map(r=>{let L=0;const segs=[];for(let i=0;i<r.p.length-1;i++){const a=r.p[i],b=r.p[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);segs.push({a,b,l,s:L});L+=l}return{segs,L}}).filter(r=>r.L>120);
- for(let i=0;i<14&&routes.length;i++){const k=mkCar(paints[i%paints.length]);k.userData={r:routes[i%routes.length],t:rnd()*500,v:9+rnd()*6};npcs.push(k)}
-
- // hearts spread along walkways
- const cands=[];for(const fl of city.footLines)for(const [x,z] of fl)if(Math.hypot(x-sp[0],z-sp[1])<320&&okSpot(x,z,2))cands.push([x,z]);
- const chosen=[];if(cands.length){chosen.push(cands[0]);while(chosen.length<12&&chosen.length<cands.length){let bi=0,bd=-1;for(let i=0;i<cands.length;i++){let m=1e9;for(const c of chosen)m=Math.min(m,Math.hypot(c[0]-cands[i][0],c[1]-cands[i][1]));if(m>bd){bd=m;bi=i}}chosen.push(cands[bi])}}
- const hs=new THREE.Shape();hs.moveTo(0,-.6);hs.bezierCurveTo(-1.2,.2,-.6,1,0,.45);hs.bezierCurveTo(.6,1,1.2,.2,0,-.6);
- const hg=new THREE.ExtrudeGeometry(hs,{depth:.25,bevelEnabled:true,bevelSize:.08,bevelThickness:.08,bevelSegments:4});hg.center();hg.scale(.7,.7,.7);
- const hm=new THREE.MeshPhysicalMaterial({color:0xff3f86,emissive:0xff1f6a,emissiveIntensity:1.6,roughness:.15,clearcoat:1});
- for(const [x,z] of chosen){const h=new THREE.Mesh(hg,hm);h.position.set(x,1.4,z);h.castShadow=true;scene.add(h);hearts.push(h)}
-
- $('load').style.opacity=0;setTimeout(()=>$('load').remove(),700);
- camera.position.set(her.position.x+Math.sin(yaw)*6,3,her.position.z+Math.cos(yaw)*6);
- requestAnimationFrame(frame);
+ for(let i=0;i<12&&routes.length;i++){const k=mkCar(paints[i%paints.length]);k.traverse(o=>o.userData.keepGeo=true);k.userData={r:routes[i%routes.length],t:rnd()*500,v:9+rnd()*6};cityGroup.add(k);traffic.push(k)}
+ // player + car placement
+ const sp=city.spawn;her.position.set(sp[0],0,sp[1]);her.visible=true;driving=false;
+ let best=null;for(const r of city.roadLines)for(let i=0;i<r.p.length-1;i++){const a=r.p[i],b=r.p[i+1],d=Math.hypot(a[0]-sp[0],a[1]-sp[1]);if(r.w<12&&(!best||d<best.d))best={d,a,b,w:r.w}}
+ if(best){const dx=best.b[0]-best.a[0],dz=best.b[1]-best.a[1],L=Math.hypot(dx,dz)||1;car.position.set(best.a[0]+dz/L*(best.w/2-1.5),0,best.a[1]-dx/L*(best.w/2-1.5));car.rotation.y=Math.atan2(dx,dz)}else car.position.set(sp[0]+6,0,sp[1]);
+ cs.v=0;
+ // collectible hearts (6 per place, remembered)
+ const cands=[];for(const fl of city.footLines)for(const [x,z] of fl)if(Math.hypot(x-sp[0],z-sp[1])<300&&okSpot(x,z,2))cands.push([x,z]);
+ const chosen=spread(cands,6);
+ chosen.forEach(([x,z],i)=>{const id=LOC+':h'+i;if(S.got[id])return;const h=new THREE.Mesh(HEART.g,HEART.m);h.userData={id};h.position.set(x,1.4,z);h.castShadow=true;h.userData.keepGeo=true;cityGroup.add(h);hearts.push(h)});
 }
+function genTownhouses(city){
+ lands=city.land.map(p=>({p,bb:bboxOf(p[0])}));roadPolys=city.roads.map(p=>({p,bb:bboxOf(p[0])}));blds=[];
+ const W=8,D=11,H=9.5,sp=city.spawn;let n=0;
+ for(const r of city.roadLines){const pts=r.p;for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<W)continue;const ux=dx/L,uz=dz/L,nx=uz,nz=-ux;
+  for(let s=W/2;s<L-W/2;s+=W+.6)for(const side of[-1,1]){const off=r.w/2+3.5+D/2,cx=a[0]+ux*s+nx*off*side,cz=a[1]+uz*s+nz*off*side;
+   const corner=(p,q)=>[cx+ux*p*W/2+nx*q*D/2,cz+uz*p*W/2+nz*q*D/2],ring=[corner(-1,-1),corner(1,-1),corner(1,1),corner(-1,1)];
+   if(!ring.every(([x,z])=>onLand(x,z)&&!inRoad(x,z))||!onLand(cx,cz))continue;
+   if(blds.some(o=>Math.hypot(o.c[0]-cx,o.c[1]-cz)<W*.95))continue;
+   blds.push({c:[cx,cz]});city.buildings.push({h:H+((n++*7)%3)*.6,n:'',v:5,p:[ring]})}}}
+ if(city.buildings.length){let bi=0,bd=1e9;city.buildings.forEach((b,i)=>{const c=b.p[0].reduce((s,q)=>[s[0]+q[0]/4,s[1]+q[1]/4],[0,0]),d=Math.hypot(c[0]-sp[0],c[1]-sp[1]);if(d<bd){bd=d;bi=i}});
+  const mb=city.buildings[bi];mb.n="Mama's townhouse";const c=mb.p[0].reduce((s,q)=>[s[0]+q[0]/4,s[1]+q[1]/4],[0,0]);city.pois=[{n:mb.n,c,h:mb.h,door:null}]}
+ blds=[]}
+function keepGeo(o){o.userData.keepGeo=true;return o}
+function spread(cands,n){const chosen=[];if(!cands.length)return chosen;chosen.push(cands[(cands.length*0.37)|0]);while(chosen.length<n&&chosen.length<cands.length){let bi=0,bd=-1;for(let i=0;i<cands.length;i++){let m=1e9;for(const c of chosen)m=Math.min(m,Math.hypot(c[0]-cands[i][0],c[1]-cands[i][1]));if(m>bd){bd=m;bi=i}}chosen.push(cands[bi])}return chosen}
+function okSpot(x,z,clear=1.5){return onLand(x,z)&&!inRoad(x,z)&&!inBuilding(x,z,clear)}
+function freeSpotNear(x,z,rMin=4,rMax=14){for(let r=rMin;r<=rMax;r+=1.5)for(let k=0;k<12;k++){const a=k/12*Math.PI*2+r,px=x+Math.cos(a)*r,pz=z+Math.sin(a)*r;if(okSpot(px,pz,1.5)&&!people.some(p=>p.position.distanceTo(new THREE.Vector3(px,0,pz))<3))return[px,pz]}return[x+rMin,z]}
+const HEART=(()=>{const hs=new THREE.Shape();hs.moveTo(0,-.6);hs.bezierCurveTo(-1.2,.2,-.6,1,0,.45);hs.bezierCurveTo(.6,1,1.2,.2,0,-.6);
+ const g=new THREE.ExtrudeGeometry(hs,{depth:.25,bevelEnabled:true,bevelSize:.08,bevelThickness:.08,bevelSegments:4});g.center();g.scale(.7,.7,.7);
+ return{g,m:new THREE.MeshPhysicalMaterial({color:0xff3f86,emissive:0xff1f6a,emissiveIntensity:1.6,roughness:.15,clearcoat:1})}})();
+
 const sunDir=new THREE.Vector3();
 function waterNormals(){const S=512,h=fbm(S,6,5,333),h2=fbm(S,16,3,555);for(let i=0;i<h.length;i++)h[i]=h[i]*.75+h2[i]*.25;
  const d=new Uint8Array(S*S*4);for(let y=0;y<S;y++)for(let x=0;x<S;x++){const H=(i,j)=>h[((j+S)%S)*S+((i+S)%S)];const dx=(H(x+1,y)-H(x-1,y))*9,dy=(H(x,y+1)-H(x,y-1))*9,l=Math.hypot(dx,dy,1),k=(y*S+x)*4;
@@ -370,7 +401,7 @@ $('gfx').textContent=high?'High':'Fast';
 $('gfx').addEventListener('click',()=>{high=!high;$('gfx').textContent=high?'High':'Fast';renderer.setPixelRatio(Math.min(devicePixelRatio,high?1.5:1));if(gtao)gtao.enabled=high;shadowSize(high?4096:1536);resize()});
 
 // ---------- Input ----------
-const keys={};addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='KeyE')toggleCar();if(e.code==='Space'){e.preventDefault();jump()}});addEventListener('keyup',e=>keys[e.code]=0);
+const keys={};addEventListener('keydown',e=>{if(e.repeat)return;keys[e.code]=1;if(e.code==='KeyE'||e.code==='Enter')action();if(e.code==='Space'){e.preventDefault();if(dlg)dlgNext();else jump()}if(e.code==='KeyM')openMap();if(e.code==='Escape')closeMap()});addEventListener('keyup',e=>keys[e.code]=0);
 const joy={x:0,y:0,id:null,ox:0,oy:0},look={id:null,x:0,y:0};
 let yaw=0,pitch=.22,camDist=4.6;
 addEventListener('wheel',e=>{camDist=Math.min(16,Math.max(2.5,camDist*(e.deltaY>0?1.1:.9)))},{passive:true});
@@ -385,11 +416,119 @@ addEventListener('pointermove',e=>{
 const up=e=>{if(e.pointerId===joy.id){joy.id=null;joy.x=joy.y=0;jEl.style.display='none';knob.style.transform=''}if(e.pointerId===look.id)look.id=null};
 addEventListener('pointerup',up);addEventListener('pointercancel',up);
 $('jump').addEventListener('pointerdown',e=>{e.stopPropagation();jump()});
-$('car').addEventListener('pointerdown',e=>{e.stopPropagation();toggleCar()});
+$('car').addEventListener('pointerdown',e=>{e.stopPropagation();action()});
+
+// ---------- Story: people, quests, places (from the 2D game's data) ----------
+let GD=null,LOC='dubai_oasis';
+const PLACES={
+ dubai_oasis:{file:'city_oasis.json',name:'Silicon Oasis'},
+ dubai_downtown:{file:'city_downtown.json',name:'Downtown Dubai'},
+ dubai_damac:{file:'city_damac.json',name:'Damac Lagoons',townhouses:1},
+ dubai_marina:{file:'city.json',name:'Dubai Marina',extra:1}};
+const INTERACT={dubai_mall:{loc:'dubai_downtown',poi:/dubai mall|دبي مول/i,label:'Get two coffees at Dubai Mall',done:'Two coffees, extra hot.'},
+ cafe:{loc:'dubai_downtown',poi:/dubai mall|دبي مول/i,label:'Stop by Dubai Mall',done:'A little treat from Dubai Mall.'}};
+const COLLECT={flower:{loc:'dubai_damac',n:5}};
+const S={loc:'dubai_oasis',done:[],active:null,step:0,count:0,hearts:0,got:{},memories:[]};
+function save(){try{localStorage.setItem('olw3d',JSON.stringify(S))}catch(e){}}
+function loadSave(){try{const j=JSON.parse(localStorage.getItem('olw3d')||'null');if(j)Object.assign(S,j)}catch(e){}}
+const npcById=id=>GD.npcs.find(n=>n.id===id);
+const placeOf=id=>{const L=GD.locations.LOCATIONS[id];return L?L.name:(PLACES[id]?PLACES[id].name:id)};
+const cityOf=id=>{const L=GD.locations.LOCATIONS[id];return L?L.cityId:null};
+function stepOk(st){
+ if(st.type==='talk'){const n=npcById(st.target);return n&&PLACES[n.location]}
+ if(st.type==='visit')return PLACES[st.target]||Object.keys(PLACES).some(k=>cityOf(k)===st.target);
+ if(st.type==='interact')return !!INTERACT[st.target];
+ if(st.type==='collect')return !!COLLECT[st.target];
+ return false}
+const questPlayable=q=>q.steps.every(stepOk);
+const questOpen=q=>!S.done.includes(q.id)&&(q.requiresQuests||[]).every(r=>S.done.includes(r));
+const activeQ=()=>S.active?GD.quests.find(q=>q.id===S.active):null;
+const curStep=()=>{const q=activeQ();return q?q.steps[S.step]:null};
+function refreshQuestCard(){const q=activeQ();
+ if(q){const st=curStep();$('qlabel').textContent=q.title;$('qtext').textContent=st?st.hint+(st.type==='collect'?` (${S.count}/${COLLECT[st.target].n})`:''):''}
+ else{const here=GD.npcs.filter(n=>n.location===LOC&&GD.quests.some(q=>q.giver===n.id&&questOpen(q)&&questPlayable(q)));
+  $('qlabel').textContent=placeOf(LOC);
+  $('qtext').textContent=here.length?`Talk to ${here.map(n=>n.name).join(', ')}`:'Open the map to travel'}
+ $('hc').textContent=S.hearts;refreshMarkers()}
+function advance(){const q=activeQ();if(!q)return;S.step++;S.count=0;
+ if(S.step>=q.steps.length){S.done.push(q.id);S.active=null;S.step=0;S.hearts+=q.rewardHearts||0;
+  const mem=q.rewardMemory&&(GD.memories.MEMORIES||[]).find(m=>m.id===q.rewardMemory);if(mem&&!S.memories.includes(mem.id))S.memories.push(mem.id);
+  say(npcById(q.giver)?.name||'',[q.complete,mem?`New memory: ${mem.title}. ${mem.description}`:null].filter(Boolean));
+  if(A.Nod&&!driving){A.Nod.reset().play();anim.nodT=2.8}}
+ else{const st=curStep();toast(st.hint);autoSteps()}
+ save();refreshQuestCard();spawnQuestThings()}
+function autoSteps(){const st=curStep();if(!st)return;
+ if(st.type==='visit'&&(st.target===LOC||cityOf(LOC)===st.target))advance()}
+
+// ---------- People (placeholders until Meshy models) ----------
+const tagLayer=document.createElement('div');tagLayer.id='tags';document.body.append(tagLayer);
+function domTag(text,sub){const d=document.createElement('div');d.className='ntag';const n=document.createElement('span');n.textContent=text;d.append(n);if(sub){const m=document.createElement('i');m.textContent=sub;d.prepend(m)}tagLayer.append(d);return d}
+function nameTag(text,sub){const c=document.createElement('canvas');c.width=512;c.height=160;const x=c.getContext('2d');
+ x.fillStyle='rgba(16,18,40,.62)';x.beginPath();x.roundRect(16,40,480,84,40);x.fill();x.fillStyle='#fff';x.font='700 46px Fredoka,sans-serif';x.textAlign='center';x.fillText(text,256,98);
+ if(sub){x.fillStyle='#ffc23f';x.beginPath();x.arc(256,20,18,0,7);x.fill();x.fillStyle='#141529';x.font='700 28px Fredoka';x.fillText(sub,256,30)}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthTest:false,transparent:true}));s.scale.set(2.4,.75,1);s.renderOrder=10;return s}
+function personMesh(n){const g=new THREE.Group(),col=n.colors||{};
+ const top=new THREE.MeshStandardMaterial({color:col.top||'#8899aa',roughness:.7}),bot=new THREE.MeshStandardMaterial({color:col.bottom||'#333',roughness:.8}),skin=new THREE.MeshStandardMaterial({color:col.skin||'#e0b090',roughness:.6}),hair=new THREE.MeshStandardMaterial({color:col.hair||'#222',roughness:.5});
+ const add=(geo,m,y,sx=1,sy=1,sz=1)=>{const k=new THREE.Mesh(geo,m);k.position.y=y;k.scale.set(sx,sy,sz);k.castShadow=true;g.add(k);return k};
+ add(new THREE.CapsuleGeometry(.12,.7,4,8),bot,.45,1.5,1,1.1);add(new THREE.CapsuleGeometry(.24,.42,4,12),top,1.18,1,1,.75);
+ add(new THREE.SphereGeometry(.13,16,12),skin,1.58);const hr=add(new THREE.SphereGeometry(.14,16,12,0,Math.PI*2,0,Math.PI*.55),hair,1.6);hr.position.z=-.01;
+  g.userData.dom=domTag(n.name);return g}
+function spawnPeople(){for(const p of people){cityGroup.remove(p);p.userData.dom&&p.userData.dom.remove()}people=[];
+ const sp=CITY.spawn;for(const n of GD.npcs.filter(n=>n.location===LOC)){const [x,z]=freeSpotNear(sp[0],sp[1],5,16);const m=personMesh(n);m.position.set(x,0,z);m.lookAt(sp[0],0,sp[1]);m.userData.npc=n;cityGroup.add(m);people.push(m)}}
+function refreshMarkers(){for(const p of people){const n=p.userData.npc;const st=curStep();
+ const offers=!S.active&&GD.quests.some(q=>q.giver===n.id&&questOpen(q)&&questPlayable(q));const target=st&&st.type==='talk'&&st.target===n.id;
+ p.userData.dom.remove();p.userData.dom=domTag(n.name,offers?'!':target?'★':null)}}
+function spawnQuestThings(){for(const m of markers)cityGroup.remove(m);for(const p of pickups)cityGroup.remove(p);markers=[];pickups=[];
+ const st=curStep();if(!st||!CITY)return;
+ if(st.type==='interact'&&INTERACT[st.target].loc===LOC){const def=INTERACT[st.target];const poi=(CITY.pois||[]).find(p=>def.poi.test(p.n)&&p.door);
+  const at=poi?poi.door:CITY.spawn;markers.push(beamAt(at[0],at[1],{type:'interact',target:st.target}))}
+ if(st.type==='collect'&&COLLECT[st.target].loc===LOC){const need=COLLECT[st.target].n;const sp=CITY.spawn;const cands=[];
+  for(let r=6;r<60;r+=3)for(let k=0;k<10;k++){const a=k/10*6.283+r*.7,x=sp[0]+Math.cos(a)*r,z=sp[1]+Math.sin(a)*r;if(okSpot(x,z,1))cands.push([x,z])}
+  for(const [x,z] of spread(cands,need)){const f=flowerMesh();f.position.set(x,0,z);cityGroup.add(f);pickups.push(f)}}
+ if(st.type==='talk'){const n=npcById(st.target);if(n&&n.location!==LOC)toast(`${n.name} is at ${placeOf(n.location)}. Open the map.`)}
+ if(st.type==='visit'&&!(st.target===LOC||cityOf(LOC)===st.target))toast('Open the map to travel')}
+function beamAt(x,z,data){const g=new THREE.Group();
+ const b=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,80,32,1,true),new THREE.MeshBasicMaterial({color:0xffc23f,transparent:true,opacity:.25,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,fog:false}));b.position.y=40;
+ const r=new THREE.Mesh(new THREE.TorusGeometry(1.5,.08,10,48).rotateX(Math.PI/2),new THREE.MeshStandardMaterial({color:0xffc23f,emissive:0xffb000,emissiveIntensity:3}));r.position.y=.15;
+ g.add(b,r);g.position.set(x,0,z);g.userData=data;cityGroup.add(g);return g}
+function flowerMesh(){const g=new THREE.Group();const stem=new THREE.Mesh(new THREE.CylinderGeometry(.02,.02,.5),new THREE.MeshStandardMaterial({color:0x3e8e41}));stem.position.y=.25;g.add(stem);
+ const pm=new THREE.MeshStandardMaterial({color:[0xff6fa5,0xffd23f,0xffffff,0xc77dff][(Math.random()*4)|0],roughness:.5,emissive:0x331020});
+ for(let i=0;i<6;i++){const p=new THREE.Mesh(new THREE.SphereGeometry(.07,8,6),pm);p.scale.set(1,.4,1.6);const a=i/6*6.283;p.position.set(Math.cos(a)*.09,.52,Math.sin(a)*.09);p.rotation.y=-a;g.add(p)}
+ const c=new THREE.Mesh(new THREE.SphereGeometry(.05,8,6),new THREE.MeshStandardMaterial({color:0xffc23f}));c.position.y=.53;g.add(c);g.scale.setScalar(1.6);return g}
+
+// ---------- Dialogue ----------
+let dlg=null;
+function say(name,lines,after){dlg={name,lines:lines.slice(),after};$('dname').textContent=name;$('dtext').textContent=dlg.lines.shift();$('dlg').classList.add('on');document.body.classList.add('talking')}
+function dlgNext(){if(!dlg)return;if(dlg.lines.length){$('dtext').textContent=dlg.lines.shift();return}const a=dlg.after;dlg=null;$('dlg').classList.remove('on');document.body.classList.remove('talking');if(a)a()}
+$('dlg').addEventListener('pointerdown',e=>{e.stopPropagation();dlgNext()});
+function talkTo(n){const st=curStep();
+ if(st&&st.type==='talk'&&st.target===n.id){say(n.name,[n.dialogue[0]],()=>advance());return}
+ const q=!S.active&&GD.quests.find(q=>q.giver===n.id&&questOpen(q)&&questPlayable(q));
+ if(q){say(n.name,[q.intro],()=>{S.active=q.id;S.step=0;S.count=0;save();refreshQuestCard();spawnQuestThings();toast('New quest: '+q.title);autoSteps()});return}
+ const soon=!S.active&&GD.quests.find(q=>q.giver===n.id&&questOpen(q)&&!questPlayable(q));
+ say(n.name,[n.dialogue[(Math.random()*n.dialogue.length)|0]].concat(soon?[`(Her quest "${soon.title}" needs places that aren't built in 3D yet.)`]:[]))}
+function nearestPerson(){let best=null,bd=2.6;for(const p of people){const d=Math.hypot(p.position.x-her.position.x,p.position.z-her.position.z);if(d<bd){bd=d;best=p}}return best}
+function action(){if(dlg){dlgNext();return}const p=!driving&&nearestPerson();if(p){her.rotation.y=ps.face=Math.atan2(p.position.x-her.position.x,p.position.z-her.position.z);talkTo(p.userData.npc);return}toggleCar()}
+
+// ---------- Travel ----------
+function openMap(){const box=$('places');box.innerHTML='';const cities=GD.locations.CITIES||[];
+ const add=(id,name,sub,ok)=>{const b=document.createElement('button');b.className='place'+(id===LOC?' here':'');b.disabled=!ok||id===LOC;const t=document.createElement('b');t.textContent=name;const s=document.createElement('span');s.textContent=id===LOC?'You are here':ok?sub:'Coming soon in 3D';b.append(t,s);if(ok)b.addEventListener('click',()=>{closeMap();travel(id)});box.append(b)};
+ const L=GD.locations.LOCATIONS;
+ for(const c of [...cities].sort((a,b)=>(b.id==='dubai')-(a.id==='dubai'))){const h=document.createElement('h3');h.textContent=c.name;box.append(h);
+  for(const id of Object.keys(L).filter(k=>L[k].cityId===c.id))add(id,L[id].name,L[id].subtitle||'',!!PLACES[id]);
+  if(c.id==='dubai')add('dubai_marina','Dubai Marina','Bonus: free roam by the water',true)}
+ $('map').classList.add('on')}
+function closeMap(){$('map').classList.remove('on')}
+$('mapbtn').addEventListener('click',openMap);$('mapclose').addEventListener('click',closeMap);
+async function travel(id){if(dlg){dlg=null;$('dlg').classList.remove('on');document.body.classList.remove('talking')}$('fade').classList.add('on');await new Promise(r=>setTimeout(r,350));
+ try{const city=await fetch(AS.base+PLACES[id].file).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()});LOC=S.loc=id;buildCity(city);spawnPeople();save();refreshQuestCard();spawnQuestThings();autoSteps();
+  $('tag').textContent=PLACES[id].name+' · map data © OpenStreetMap contributors';yaw=ps.face+Math.PI;toast(PLACES[id].name)}
+ catch(e){console.error(e);toast('Could not load that place')}
+ $('fade').classList.remove('on')}
 
 // ---------- Game ----------
-const ps={vy:0,ground:true,face:0,speed:0};const cs={h:0,v:0};let driving=false,quest=0,got=0,toastT=0;
-function jump(){if(!driving&&ps.ground){ps.vy=7.2;ps.ground=false;if(A.Jump){A.Jump.reset();A.Jump.timeScale=A.Jump.getClip().duration/1.0;A.Jump.play()}}}
+const ps={vy:0,ground:true,face:0,speed:0};const cs={h:0,v:0};let driving=false,toastT=0;
+function jump(){if(dlg)return;if(!driving&&ps.ground){ps.vy=7.2;ps.ground=false;if(A.Jump){A.Jump.reset();A.Jump.timeScale=A.Jump.getClip().duration/1.0;A.Jump.play()}}}
 function nearCar(){return her&&car&&her.position.distanceTo(car.position)<4.2}
 function toggleCar(){if(!car)return;
  if(driving){const x=car.position.x+Math.cos(cs.h)*2.4,z=car.position.z-Math.sin(cs.h)*2.4;driving=false;her.visible=true;her.position.set(x,0,z);if(!walkable(x,z))her.position.set(car.position.x,0,car.position.z);cs.v=0}
@@ -401,7 +540,7 @@ function frame(){
  const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
  let ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x;
  let iy=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+joy.y;
- ix=Math.max(-1,Math.min(1,ix));iy=Math.max(-1,Math.min(1,iy));
+ ix=Math.max(-1,Math.min(1,ix));iy=Math.max(-1,Math.min(1,iy));if(dlg){ix=iy=0}
  const P=her.position;
  if(driving){
   prev.copy(car.position);
@@ -419,7 +558,8 @@ function frame(){
   if(ml>.05&&anim.nodT<=0)ps.face=angLerp(ps.face,Math.atan2(mx,mz),dt*10);
   P.x+=Math.sin(ps.face)*ps.speed*dt;P.z+=Math.cos(ps.face)*ps.speed*dt;
   ps.vy-=22*dt;P.y+=ps.vy*dt;if(P.y<=0){P.y=0;if(ps.vy<=0){ps.vy=0;ps.ground=true}}
-  pushOut(P,.4);if(!walkable(P.x,P.z)){P.x=prev.x;P.z=prev.z}
+  pushOut(P,.4);for(const p of people){const dx=P.x-p.position.x,dz=P.z-p.position.z,d=Math.hypot(dx,dz);if(d<.6&&d>0){P.x=p.position.x+dx/d*.6;P.z=p.position.z+dz/d*.6}}
+  if(!walkable(P.x,P.z)){P.x=prev.x;P.z=prev.z}
   her.rotation.y=ps.face;
   const s=ps.speed,runW=Math.min(1,Math.max(0,(s-2.2)/2.6)),walkW=s<2.2?Math.min(1,s/1.2):1-runW;
   anim.jump+=((ps.ground?0:1)-anim.jump)*Math.min(1,dt*(ps.ground?8:14));
@@ -431,17 +571,28 @@ function frame(){
   if(A.Jump)A.Jump.setEffectiveWeight(anim.jump*(1-anim.nod));
   if(A.Nod)A.Nod.setEffectiveWeight(anim.nod);
  }
- const near=!driving&&nearCar();$('hint').classList.toggle('on',near);$('car').style.display=near||driving?'block':'none';$('car').textContent=driving?'Exit':'Car';
- for(const c of npcs){const u=c.userData,r=u.r;u.t=(u.t+u.v*dt)%r.L;let sg=r.segs[0];for(const q of r.segs)if(u.t>=q.s)sg=q;const k=(u.t-sg.s)/(sg.l||1);
+ const np=!driving&&!dlg&&nearestPerson(),nc=!driving&&nearCar();
+ $('hint').textContent=np?(mobile?'Tap Talk':'Press E to talk to ')+(mobile?'':np.userData.npc.name):'Press E to drive';
+ $('hint').classList.toggle('on',!!(np||nc)&&!dlg);$('car').style.display=np||nc||driving?'block':'none';$('car').textContent=np?'Talk':driving?'Exit':'Car';
+ const v3=new THREE.Vector3();
+ for(const p of people){const d=p.userData.dom;v3.set(p.position.x,2.1,p.position.z).project(camera);const dist=camera.position.distanceTo(p.position);
+  if(v3.z<1&&dist<60){d.style.display='flex';d.style.transform=`translate(${(v3.x*.5+.5)*innerWidth}px,${(-v3.y*.5+.5)*innerHeight}px) translate(-50%,-100%) scale(${Math.max(.6,Math.min(1,8/dist))})`}else d.style.display='none'}
+ for(const p of people){p.position.y=Math.sin(t*1.6+p.position.x)*.01;const d=Math.hypot(p.position.x-P.x,p.position.z-P.z);if(d<8)p.rotation.y=angLerp(p.rotation.y,Math.atan2(P.x-p.position.x,P.z-p.position.z),dt*3)}
+ for(const c of traffic){const u=c.userData,r=u.r;u.t=(u.t+u.v*dt)%r.L;let sg=r.segs[0];for(const q of r.segs)if(u.t>=q.s)sg=q;const k=(u.t-sg.s)/(sg.l||1);
   c.position.set(sg.a[0]+(sg.b[0]-sg.a[0])*k,0,sg.a[1]+(sg.b[1]-sg.a[1])*k);c.rotation.y=Math.atan2(sg.b[0]-sg.a[0],sg.b[1]-sg.a[1]);
   if(!driving&&Math.hypot(c.position.x-P.x,c.position.z-P.z)<2.2){const a=Math.atan2(P.x-c.position.x,P.z-c.position.z);P.x+=Math.sin(a)*.3;P.z+=Math.cos(a)*.3}}
- if(quest===0&&Math.hypot(P.x-cafePos.x,P.z-cafePos.z)<2.6){quest=1;toast('Karak acquired!');if(A.Nod&&!driving){A.Nod.reset().play();anim.nodT=2.8}$('qtext').textContent='Find 12 hearts along the Marina';beam.visible=ring.visible=false}
+ const st=curStep();
+ {let goal=null,label='';if(st&&st.type==='interact'&&markers[0]){goal=markers[0].position;label=INTERACT[st.target].label.replace(/^(Get two coffees at|Stop by) /,'')}
+  else if(st&&st.type==='talk'){const p=people.find(p=>p.userData.npc.id===st.target);if(p){goal=p.position;label=p.userData.npc.name}}
+  else if(!S.active){const p=people.find(p=>GD.quests.some(q=>q.giver===p.userData.npc.id&&questOpen(q)&&questPlayable(q)));if(p){goal=p.position;label=p.userData.npc.name}}
+  const o=$('obj');if(goal&&!dlg){const dx=goal.x-P.x,dz=goal.z-P.z,d=Math.hypot(dx,dz);const ang=Math.atan2(dx,dz)-yaw-Math.PI;o.style.display='flex';$('oarrow').style.transform=`rotate(${-ang}rad)`;$('olabel').textContent=label+' · '+Math.round(d)+' m'}else o.style.display='none'}
+ for(const m of markers){m.children[1].scale.setScalar(1+Math.sin(t*4)*.08);m.children[0].material.opacity=.18+Math.sin(t*3)*.06;
+  if(Math.hypot(P.x-m.position.x,P.z-m.position.z)<(driving?4:2.6)&&st&&st.type==='interact'&&m.userData.target===st.target){const def=INTERACT[st.target];cityGroup.remove(m);markers=markers.filter(x=>x!==m);toast(def.done);advance()}}
+ for(const f of pickups){f.rotation.y+=dt;if(st&&st.type==='collect'&&f.visible&&Math.hypot(P.x-f.position.x,P.z-f.position.z)<1.6){f.visible=false;S.count++;const need=COLLECT[st.target].n;toast(`Flower ${S.count} of ${need}`);refreshQuestCard();if(S.count>=need)advance()}}
  for(const h of hearts){if(!h.visible)continue;h.rotation.y=t*2;h.position.y=1.4+Math.sin(t*3+h.position.x)*.2;
-  if(Math.hypot(P.x-h.position.x,P.z-h.position.z)<(driving?3.2:1.6)&&P.y<3){h.visible=false;got++;$('hc').textContent=got+' / 12';toast(got===12?'All hearts found!':'Heart '+got+' of 12');if(got===12)$('qtext').textContent='Free roam. Enjoy the sunset'}}
- ring.scale.setScalar(1+Math.sin(t*4)*.08);beam.material.opacity=.18+Math.sin(t*3)*.06;
+  if(Math.hypot(P.x-h.position.x,P.z-h.position.z)<(driving?3.2:1.6)&&P.y<3){h.visible=false;S.got[h.userData.id]=1;S.hearts++;save();$('hc').textContent=S.hearts;toast('+1 heart')}}
  if(toastT>0){toastT-=dt;if(toastT<=0)$('toast').classList.remove('on')}
- waterTime.value=t;
- if(mixer)mixer.update(dt);
+ waterTime.value=t;if(mixer)mixer.update(dt);
  const dist=driving?Math.max(11,camDist):camDist;tgt.set(P.x,P.y+(driving?2:1.45),P.z);
  camPos.set(tgt.x+Math.sin(yaw)*Math.cos(pitch)*dist,tgt.y+Math.sin(pitch)*dist+.3,tgt.z+Math.cos(yaw)*Math.cos(pitch)*dist);
  if(camPos.y<.4)camPos.y=.4;
@@ -449,6 +600,20 @@ function frame(){
  sun.position.set(P.x+sunDir.x*300,sunDir.y*300,P.z+sunDir.z*300);sun.target.position.set(P.x,0,P.z);
  composer.render();requestAnimationFrame(frame);
 }
+async function start(hdr,herG,propsG,carG){
+ GD=await fetch(AS.base+'gamedata.json').then(r=>r.json());loadSave();
+ setupOnce(hdr,herG,propsG,carG);
+ LOC=PLACES[S.loc]?S.loc:'dubai_oasis';
+ const city=await fetch(AS.base+PLACES[LOC].file).then(r=>r.json());
+ buildCity(city);spawnPeople();refreshQuestCard();spawnQuestThings();
+ $('tag').textContent=PLACES[LOC].name+' · map data © OpenStreetMap contributors';
+ const sp=city.spawn,p0=people[0];if(p0)ps.face=Math.atan2(p0.position.x-sp[0],p0.position.z-sp[1]);yaw=ps.face+Math.PI;
+ $('load').style.opacity=0;setTimeout(()=>$('load').remove(),700);
+ camera.position.set(her.position.x+Math.sin(yaw)*6,3,her.position.z+Math.cos(yaw)*6);
+ if(!S.active&&!S.done.length)setTimeout(()=>say('Moomoo',['Hi Juju. I built this whole little world for you 🤍','Come say hi, I am right here. Press E (or tap Talk) when you are close.']),900);
+ requestAnimationFrame(frame);
+}
+
 }
 </script>
 </body>
