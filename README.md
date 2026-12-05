@@ -60,3 +60,15 @@ All the pixel art (characters, tiles, buildings, landmarks, cars, furniture,
 icons) is generated procedurally in code, so there are no external art assets to
 manage. Swap in custom sprite sheets later if you want it to look exactly like
 you two.
+
+## 3D version (work in progress)
+
+A realistic 3D take on the game lives in `public/3d/` (served at `/3d/` by `npm run dev`).
+
+- Three.js, loaded from a CDN; no build step needed for this page.
+- `models/her.glb`: her character (made in Meshy, rigged, with Idle/Walk/Run/Jump/Nod animations).
+- `city.json`: Dubai Marina built from OpenStreetMap data (© OpenStreetMap contributors, ODbL).
+- `sky.json` and `tex/`: the sunset sky and surface textures from Poly Haven (CC0).
+- `tools/3d/`: the Blender and map-processing scripts used to make the assets.
+
+Controls: WASD to run, Shift to walk, Space to jump, E to get in or out of the car, drag to look, scroll to zoom. On a phone, the left thumb moves and the right side looks around.
