@@ -53,42 +53,47 @@ white = mat('BABA_White', '#f3f1ec', 0.6); grey = mat('BABA_Grey', '#3a3d42', 0.
 glass = mat('BABA_Glass', '#26313b', 0.08, 0.4); lit = mat('BABA_Lit', '#f2d8b0', 0.3, emit='#ffd49a', es=1.5)
 stone = mat('BABA_Stone', '#cfc3b0', 0.8); lawn = mat('BABA_Lawn', '#6e9b48', 0.95); led = mat('BABA_LED', '#ffffff', 0.3, emit='#fff1dc', es=5)
 olive = mat('BABA_Olive', '#7d8f62', 0.8); bark = mat('BABA_Bark', '#5a4634', 0.9); plaque = mat('BABA_Plaque', '#f4e2b8', 0.3, emit='#ffd9a0', es=1.5)
-o = []
+def villa(name, baba):
+    o = []
+    W, D = 14.0, 12.0
+    o.append(box((W, D, 3.8), (0, 0, 1.9), white)); o.append(box((W + 0.2, D + 0.2, 0.3), (0, 0, 3.85), white))
+    o.append(box((11.0, 10.0, 3.4), (-1.2, 0.6, 3.8 + 1.7), white)); o.append(box((11.3, 10.3, 0.35), (-1.2, 0.6, 7.3), white))
+    o.append(box((W + 0.3, D + 0.3, 0.12), (0, 0, 0.06), stone))
+    # ground floor front: big glazing left (warm interior), entrance right
+    o.append(box((6.4, 0.1, 3.0), (-3.4, -D/2 - 0.02, 1.6), lit)); o.append(box((6.4, 0.12, 3.0), (-3.4, -D/2 - 0.08, 1.6), glass))
+    for k in range(5): o.append(box((0.08, 0.2, 3.0), (-6.6 + k * 1.6, -D/2 - 0.1, 1.6), grey))
+    o.append(box((1.5, 0.14, 3.0), (2.6, -D/2 - 0.03, 1.5), wood)); o.append(box((0.06, 0.06, 1.2), (2.05, -D/2 - 0.12, 1.4), grey))
+    o.append(box((0.5, 0.1, 3.0), (3.7, -D/2 - 0.03, 1.5), lit))
+    o.append(box((4.6, 2.8, 0.25), (3.0, -D/2 - 1.4, 3.3), white)); o.append(box((4.4, 0.05, 0.05), (3.0, -D/2 - 2.78, 3.15), led))
+    o.append(box((3.6, 0.1, 2.4), (5.2, -D/2 - 0.02, 1.4), glass))
+    # upper floor: glass + timber slats + glass balcony on the ground-floor roof
+    o.append(box((5.0, 0.1, 2.6), (-4.2, 0.6 - 5 - 0.02, 5.2), lit)); o.append(box((5.0, 0.12, 2.6), (-4.2, 0.6 - 5 - 0.08, 5.2), glass))
+    o.append(box((5.4, 0.2, 3.2), (1.8, 0.6 - 5 - 0.1, 5.4), wood))
+    for k in range(22): o.append(box((0.08, 0.14, 3.2), (-0.8 + k * 0.25, 0.6 - 5 - 0.24, 5.4), mat('BABA_Slat', '#b07c4a', 0.5)))
+    o.append(box((W - 0.2, 0.04, 1.0), (0, -D/2 + 0.05, 4.5), glass)); o.append(box((W - 0.2, 0.08, 0.06), (0, -D/2 + 0.05, 5.0), grey))
+    # carport on the right
+    o.append(box((5.6, 7.0, 0.3), (W/2 + 2.8, -1.5, 3.0), white))
+    for y in (-4.6, 1.6): o.append(box((0.25, 0.25, 2.9), (W/2 + 5.3, y, 1.45), grey))
+    o.append(box((5.2, 6.6, 0.04), (W/2 + 2.8, -1.5, 2.83), led)) if False else None
+    o.append(box((5.4, 7.6, 0.08), (W/2 + 2.8, -2.0, 0.04), stone))
+    # front garden, wall and gate
+    o.append(box((W, 5.6, 0.06), (0, -D/2 - 3.0, 0.03), lawn)); o.append(box((1.6, 5.8, 0.08), (2.6, -D/2 - 3.0, 0.04), stone))
+    GY = -D/2 - 5.9
+    o.append(box((9.4, 0.3, 1.3), (-2.6 - 2.7 + 0.2, GY, 0.65), white)); o.append(box((3.0, 0.3, 1.3), (5.6, GY, 0.65), white))
+    o.append(box((0.3, 5.9, 1.3), (-W/2, -D/2 - 2.95, 0.65), white))
+    for x in (1.65, 3.55): o.append(box((0.4, 0.4, 1.6), (x, GY, 0.8), grey))
+    for k in range(8): o.append(box((0.1, 0.06, 1.2), (1.95 + k * 0.2, GY, 0.7), wood))
+    if baba: o.append(box((0.9, 0.05, 0.3), (-0.5, GY - 0.17, 1.0), plaque)); o.append(text('Baba', 0.18, (-0.5, GY - 0.2, 1.0), grey, 0.01))
+    for x in (-6.4, -3.2): o.append(box((0.12, 0.12, 0.5), (x, GY + 0.3, 0.25), grey)); o.append(box((0.14, 0.14, 0.06), (x, GY + 0.3, 0.52), led))
+    # olive tree in the garden
+    if baba: o.append(cyl(0.16, 2.0, (-4.5, -D/2 - 3.0, 1.0), bark, 8))
+    for k in (range(9) if baba else []):
+        a = k * 0.7; o.append(sphere(0.7 + 0.15 * (k % 3), (-4.5 + 1.1 * math.cos(a) * (0.4 + 0.1 * (k % 4)), -D/2 - 3.0 + 1.1 * math.sin(a) * (0.4 + 0.1 * (k % 4)), 2.4 + 0.35 * ((k * 5) % 3)), olive, (8, 6)))
+    merge(o, name)
+villa('baba_villa', True)
 W, D = 14.0, 12.0
-o.append(box((W, D, 3.8), (0, 0, 1.9), white)); o.append(box((W + 0.2, D + 0.2, 0.3), (0, 0, 3.85), white))
-o.append(box((11.0, 10.0, 3.4), (-1.2, 0.6, 3.8 + 1.7), white)); o.append(box((11.3, 10.3, 0.35), (-1.2, 0.6, 7.3), white))
-o.append(box((W + 0.3, D + 0.3, 0.12), (0, 0, 0.06), stone))
-# ground floor front: big glazing left (warm interior), entrance right
-o.append(box((6.4, 0.1, 3.0), (-3.4, -D/2 - 0.02, 1.6), lit)); o.append(box((6.4, 0.12, 3.0), (-3.4, -D/2 - 0.08, 1.6), glass))
-for k in range(5): o.append(box((0.08, 0.2, 3.0), (-6.6 + k * 1.6, -D/2 - 0.1, 1.6), grey))
-o.append(box((1.5, 0.14, 3.0), (2.6, -D/2 - 0.03, 1.5), wood)); o.append(box((0.06, 0.06, 1.2), (2.05, -D/2 - 0.12, 1.4), grey))
-o.append(box((0.5, 0.1, 3.0), (3.7, -D/2 - 0.03, 1.5), lit))
-o.append(box((4.6, 2.8, 0.25), (3.0, -D/2 - 1.4, 3.3), white)); o.append(box((4.4, 0.05, 0.05), (3.0, -D/2 - 2.78, 3.15), led))
-o.append(box((3.6, 0.1, 2.4), (5.2, -D/2 - 0.02, 1.4), glass))
-# upper floor: glass + timber slats + glass balcony on the ground-floor roof
-o.append(box((5.0, 0.1, 2.6), (-4.2, 0.6 - 5 - 0.02, 5.2), lit)); o.append(box((5.0, 0.12, 2.6), (-4.2, 0.6 - 5 - 0.08, 5.2), glass))
-o.append(box((5.4, 0.2, 3.2), (1.8, 0.6 - 5 - 0.1, 5.4), wood))
-for k in range(22): o.append(box((0.08, 0.14, 3.2), (-0.8 + k * 0.25, 0.6 - 5 - 0.24, 5.4), mat('BABA_Slat', '#b07c4a', 0.5)))
-o.append(box((W - 0.2, 0.04, 1.0), (0, -D/2 + 0.05, 4.5), glass)); o.append(box((W - 0.2, 0.08, 0.06), (0, -D/2 + 0.05, 5.0), grey))
-# carport on the right
-o.append(box((5.6, 7.0, 0.3), (W/2 + 2.8, -1.5, 3.0), white))
-for y in (-4.6, 1.6): o.append(box((0.25, 0.25, 2.9), (W/2 + 5.3, y, 1.45), grey))
-o.append(box((5.2, 6.6, 0.04), (W/2 + 2.8, -1.5, 2.83), led)) if False else None
-o.append(box((5.4, 7.6, 0.08), (W/2 + 2.8, -2.0, 0.04), stone))
-# front garden, wall and gate
-o.append(box((W, 5.6, 0.06), (0, -D/2 - 3.0, 0.03), lawn)); o.append(box((1.6, 5.8, 0.08), (2.6, -D/2 - 3.0, 0.04), stone))
-GY = -D/2 - 5.9
-o.append(box((9.4, 0.3, 1.3), (-2.6 - 2.7 + 0.2, GY, 0.65), white)); o.append(box((3.0, 0.3, 1.3), (5.6, GY, 0.65), white))
-o.append(box((0.3, 5.9, 1.3), (-W/2, -D/2 - 2.95, 0.65), white))
-for x in (1.65, 3.55): o.append(box((0.4, 0.4, 1.6), (x, GY, 0.8), grey))
-for k in range(8): o.append(box((0.1, 0.06, 1.2), (1.95 + k * 0.2, GY, 0.7), wood))
-o.append(box((0.9, 0.05, 0.3), (-0.5, GY - 0.17, 1.0), plaque)); o.append(text('Baba', 0.18, (-0.5, GY - 0.2, 1.0), grey, 0.01))
-for x in (-6.4, -3.2): o.append(box((0.12, 0.12, 0.5), (x, GY + 0.3, 0.25), grey)); o.append(box((0.14, 0.14, 0.06), (x, GY + 0.3, 0.52), led))
-# olive tree in the garden
-o.append(cyl(0.16, 2.0, (-4.5, -D/2 - 3.0, 1.0), bark, 8))
-for k in range(9):
-    a = k * 0.7; o.append(sphere(0.7 + 0.15 * (k % 3), (-4.5 + 1.1 * math.cos(a) * (0.4 + 0.1 * (k % 4)), -D/2 - 3.0 + 1.1 * math.sin(a) * (0.4 + 0.1 * (k % 4)), 2.4 + 0.35 * ((k * 5) % 3)), olive, (8, 6)))
-merge(o, 'baba_villa')
+villa('villa', False)
+W, D = 14.0, 12.0
 # golf flag
 f = [cyl(0.03, 2.4, (0, 0, 1.2), white, 8), cyl(0.12, 0.02, (0, 0, 0.01), grey, 16)]
 bm = bmesh.new(); vs = [bm.verts.new(p) for p in [(0, 0, 2.38), (0.7, 0, 2.18), (0, 0, 1.98)]]; bm.faces.new(vs); f.append(obj(bm, mat('FLAG_Red', '#d8262c', 0.6)))

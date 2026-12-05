@@ -30,7 +30,7 @@ def overpass(q, path):
                 print('retry', ep, str(e)[:80]); time.sleep(4)
     raise SystemExit('overpass failed')
 mpath = os.path.join(D, 'osm_marina.json') if NAME == 'marina' else os.path.join(D, f'osm_{NAME}.json')
-j = overpass(f'[out:json][timeout:120];(way["building"]{bb};relation["building"]{bb};relation["shop"="mall"]{bb};way["highway"]{bb};way["natural"="water"]{bw};relation["natural"="water"]{bw};way["leisure"]{bb};way["landuse"]{bb};way["natural"="beach"]{bw};way["natural"="sand"]{bb};);out body;>;out skel qt;', mpath)
+j = overpass(f'[out:json][timeout:120];(way["building"]{bb};relation["building"]{bb};relation["shop"="mall"]{bb};way["highway"]{bb};way["natural"="water"]{bw};relation["natural"="water"]{bw};way["leisure"]{bb};way["landuse"]{bb};way["natural"="beach"]{bw};way["natural"="sand"]{bb};way["golf"]{bb};relation["leisure"="golf_course"]{bb};node["natural"="tree"]{bb};way["natural"="tree_row"]{bb};);out body;>;out skel qt;', mpath)
 cpath = os.path.join(D, 'osm_coast.json') if NAME == 'marina' else os.path.join(D, f'osm_coast_{NAME}.json')
 if not os.path.exists(cpath):
     q = f'[out:json][timeout:60];way["natural"="coastline"]{bw};out body;>;out skel qt;'
@@ -88,7 +88,7 @@ print('pieces', len(pieces), [round(p.area) for p in pieces], 'sea area', round(
 water = [sea]
 for e in j['elements']:
     t = e.get('tags', {})
-    if e['type'] == 'way' and t.get('natural') == 'water':
+    if e['type'] == 'way' and (t.get('natural') == 'water' or t.get('golf') in ('water_hazard', 'lateral_water_hazard')):
         cc = coords(e)
         if len(cc) >= 4: water.append(Polygon(cc).buffer(0))
     if e['type'] == 'relation' and t.get('natural') == 'water':
@@ -130,17 +130,34 @@ for w in ways.values():
 roads = unary_union(road_polys).intersection(CORE).buffer(0)
 
 # ---- surfaces ----
-grass = []; sand = []; pools = []
+grass = []; sand = []; pools = []; greens = []
+from shapely.ops import polygonize
+for e in rels:
+    if e.get('tags', {}).get('leisure') == 'golf_course':
+        outers = [LineString(coords(ways[m['ref']])) for m in e['members'] if m['type'] == 'way' and m['role'] == 'outer' and m['ref'] in ways]
+        if outers: grass.append(unary_union(list(polygonize(unary_union(outers)))))
 for w in ways.values():
     t = w.get('tags', {}); cc = coords(w)
     if len(cc) < 4: continue
     pg = Polygon(cc).buffer(0)
-    if t.get('landuse') == 'grass' or t.get('leisure') in ('park', 'garden', 'pitch'): grass.append(pg)
+    if t.get('golf') in ('green', 'tee'): greens.append(pg)
+    elif t.get('golf') == 'bunker' or t.get('natural') == 'sand': sand.append(pg)
+    elif t.get('landuse') in ('grass', 'greenery') or t.get('leisure') in ('park', 'garden', 'pitch', 'golf_course') or t.get('golf') in ('fairway', 'rough'): grass.append(pg)
     elif t.get('natural') == 'beach': sand.append(pg)
     elif t.get('leisure') == 'swimming_pool': pools.append(pg)
 grass = unary_union(grass).intersection(land).difference(roads) if grass else Polygon()
 sand = unary_union(sand).intersection(land) if sand else Polygon()
 pools = unary_union(pools).intersection(land) if pools else Polygon()
+greens = unary_union(greens).intersection(land) if greens else Polygon()
+trees = [[round(x, 1), round(z, 1)] for e in j['elements'] if e['type'] == 'node' and e.get('tags', {}).get('natural') == 'tree' for (x, z) in [xz(e['lon'], e['lat'])] if abs(x) < H and abs(z) < H]
+for w in ways.values():
+    if w.get('tags', {}).get('natural') == 'tree_row':
+        ls = LineString(coords(w)) if len(coords(w)) > 1 else None
+        if ls is None: continue
+        for k in range(int(ls.length // 9) + 1):
+            p = ls.interpolate(k * 9)
+            if abs(p.x) < H and abs(p.y) < H: trees.append([round(p.x, 1), round(p.y, 1)])
+golfholes = [rnd(coords(w)) for w in ways.values() if w.get('tags', {}).get('golf') == 'hole']
 
 # ---- buildings ----
 blds = []
@@ -221,7 +238,7 @@ for b in blds:
         if best_pt: door = [round(best_pt[1].x, 1), round(best_pt[1].y, 1)]; break
     pois.append({'n': b['n'], 'c': [round(c0.x, 1), round(c0.y, 1)], 'h': b['h'], 'door': door})
 out = {'origin': [LAT0, LON0], 'half': H, 'land': [pj(p) for p in polys(land)], 'roads': [pj(p) for p in polys(roads)],
-       'grass': [pj(p) for p in polys(grass)], 'sand': [pj(p) for p in polys(sand)], 'pools': [pj(p) for p in polys(pools)],
+       'grass': [pj(p) for p in polys(grass)], 'sand': [pj(p) for p in polys(sand)], 'pools': [pj(p) for p in polys(pools)], 'greens': [pj(p) for p in polys(greens)], 'trees': trees, 'golfHoles': golfholes,
        'water': [pj(p) for p in polys(water.intersection(box(-1400, -1400, 1400, 1400)))], 'buildings': blds,
        'roadLines': road_lines, 'footLines': foot_lines, 'spawn': spawn, 'pois': pois, 'name': NAME,
        'attribution': 'Map data (c) OpenStreetMap contributors, ODbL'}
