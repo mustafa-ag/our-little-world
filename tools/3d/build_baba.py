@@ -71,6 +71,15 @@ def villa(name, baba):
     o.append(box((5.4, 0.2, 3.2), (1.8, 0.6 - 5 - 0.1, 5.4), wood))
     for k in range(22): o.append(box((0.08, 0.14, 3.2), (-0.8 + k * 0.25, 0.6 - 5 - 0.24, 5.4), mat('BABA_Slat', '#b07c4a', 0.5)))
     o.append(box((W - 0.2, 0.04, 1.0), (0, -D/2 + 0.05, 4.5), glass)); o.append(box((W - 0.2, 0.08, 0.06), (0, -D/2 + 0.05, 5.0), grey))
+    # back (golf side): sliding glass doors, upper windows, pergola terrace and a small pool
+    o.append(box((9.0, 0.1, 2.8), (-1.5, D/2 + 0.02, 1.5), lit)); o.append(box((9.0, 0.12, 2.8), (-1.5, D/2 + 0.08, 1.5), glass))
+    for k in range(6): o.append(box((0.08, 0.2, 2.8), (-6.0 + k * 1.8, D/2 + 0.1, 1.5), grey))
+    o.append(box((3.2, 0.1, 2.2), (-4.0, 0.6 + 5 + 0.02, 5.3), lit)); o.append(box((3.2, 0.12, 2.2), (-4.0, 0.6 + 5 + 0.08, 5.3), glass))
+    o.append(box((4.6, 0.2, 3.0), (1.6, 0.6 + 5 + 0.1, 5.4), wood))
+    o.append(box((W, 6.5, 0.12), (0, D/2 + 3.25, 0.06), stone))
+    o.append(box((5.0, 3.0, 0.1), (2.8, D/2 + 3.6, 0.08), mat('BABA_Pool', '#2fb6c9', 0.05, 0.1)))
+    for x in (-6.6, -2.6): o.append(box((0.18, 0.18, 2.9), (x, D/2 + 3.0, 1.45), grey))
+    for k in range(9): o.append(box((0.1, 3.4, 0.14), (-6.8 + k * 0.55, D/2 + 1.6, 2.95), wood))
     # carport on the right
     o.append(box((5.6, 7.0, 0.3), (W/2 + 2.8, -1.5, 3.0), white))
     for y in (-4.6, 1.6): o.append(box((0.25, 0.25, 2.9), (W/2 + 5.3, y, 1.45), grey))
