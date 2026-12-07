@@ -113,7 +113,7 @@ import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 {
-const AS={sky:'sky.json',her:'models/her.glb',props:'models/props.glb',car:'models/car.glb',so2:'models/so2_set.glb',dt:'models/dt_set.glb',damac:'models/damac_set.glb',baba:'models/baba_set.glb',london:'models/london_set.glb',tex:'tex/',base:''};
+const AS={sky:'sky.json',her:'models/her.glb',props:'models/props.glb',car:'models/car.glb',so2:'models/so2_set.glb',dt:'models/dt_set.glb',damac:'models/damac_set.glb',baba:'models/baba_set.glb',london:'models/london_set.glb',amman:'models/amman_set.glb',dean:'models/dean_set.glb',fra:'models/fra_set.glb',oadby:'models/oadby_set.glb',tex:'tex/',base:''};
 const $=id=>document.getElementById(id);
 const mobile=matchMedia('(pointer:coarse)').matches;
 let high=!mobile;
@@ -136,9 +136,9 @@ const TEX=['asphalt_02','large_floor_tiles_02','coast_sand_01','white_plaster_02
 const tex={};
 function loadTex(name,kind){return new Promise(res=>tl.load(AS.tex+name+'_'+kind+'.jpg',t=>{t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(kind==='diff')t.colorSpace=THREE.SRGBColorSpace;res(t)},undefined,()=>res(null)))}
 Promise.all([
- fetch(AS.sky).then(r=>r.json()).then(j=>{const bin=atob(j.hdr),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);prog.sky=[u.length,u.length];showProg();const d=new RGBELoader().parse(u.buffer);const t=new THREE.DataTexture(d.data,d.width,d.height,THREE.RGBAFormat,d.type);t.colorSpace=THREE.LinearSRGBColorSpace;t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;t.flipY=true;t.needsUpdate=true;return t}),L(gl,AS.her,'her'),L(gl,AS.props,'props'),L(gl,AS.car,'car'),L(gl,AS.so2,'so2'),L(gl,AS.dt,'dt'),L(gl,AS.damac,'damac'),L(gl,AS.baba,'baba'),L(gl,AS.london,'london'),
+ fetch(AS.sky).then(r=>r.json()).then(j=>{const bin=atob(j.hdr),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);prog.sky=[u.length,u.length];showProg();const d=new RGBELoader().parse(u.buffer);const t=new THREE.DataTexture(d.data,d.width,d.height,THREE.RGBAFormat,d.type);t.colorSpace=THREE.LinearSRGBColorSpace;t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;t.flipY=true;t.needsUpdate=true;return t}),L(gl,AS.her,'her'),L(gl,AS.props,'props'),L(gl,AS.car,'car'),L(gl,AS.so2,'so2'),L(gl,AS.dt,'dt'),L(gl,AS.damac,'damac'),L(gl,AS.baba,'baba'),L(gl,AS.london,'london'),L(gl,AS.oadby,'oadby'),L(gl,AS.fra,'fra'),L(gl,AS.dean,'dean'),L(gl,AS.amman,'amman'),
  ...TEX.flatMap(n=>['diff','nor','rough'].map(k=>loadTex(n,k).then(t=>{(tex[n]||(tex[n]={}))[k]=t})))
-]).then(([hdr,herG,propsG,carG,so2G,dtG,damG,babaG,lonG])=>{LON_SET=lonG;ASSET_SET=so2G;DT_SET=dtG;DAM_SET=damG;BABA_SET=babaG;start(hdr,herG,propsG,carG)}).catch(e=>{console.error(e);$('lp').textContent='Something failed to load. Try reloading.'});
+]).then(([hdr,herG,propsG,carG,so2G,dtG,damG,babaG,lonG,oadG,fraG,deanG,amG])=>{LON_SET=lonG;OADBY_SET=oadG;FRA_SET=fraG;DEAN_SET=deanG;AMMAN_SET=amG;ASSET_SET=so2G;DT_SET=dtG;DAM_SET=damG;BABA_SET=babaG;start(hdr,herG,propsG,carG)}).catch(e=>{console.error(e);$('lp').textContent='Something failed to load. Try reloading.'});
 
 // ---------- helpers ----------
 const UP=new THREE.Vector3(0,1,0);
@@ -261,7 +261,7 @@ function instanceGLTF(root,list,scale=1){root.updateMatrixWorld(true);const inv=
 const place=(x,z,yaw,s=1,y=0)=>new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromAxisAngle(UP,yaw),new THREE.Vector3(s,s,s));
 
 // ---------- world state ----------
-let LON_SET=null,BABA_SET=null,DAM_SET=null,DT_SET=null,ASSET_SET=null,CR=null,hemiL=null,her,mixer,A={},car,traffic=[],hearts=[],people=[],pickups=[],markers=[],sun,water,cityGroup=new THREE.Group(),ASSET={},MATS=null,CITY=null;
+let OADBY_SET=null,FRA_SET=null,DEAN_SET=null,AMMAN_SET=null,LON_SET=null,BABA_SET=null,DAM_SET=null,DT_SET=null,ASSET_SET=null,CR=null,hemiL=null,her,mixer,A={},car,traffic=[],hearts=[],people=[],pickups=[],markers=[],sun,water,cityGroup=new THREE.Group(),ASSET={},MATS=null,CITY=null;
 const anim={jump:0,nod:0,nodT:0};
 let blds=[],lands=[],roadPolys=[];
 scene.add(cityGroup);
@@ -292,7 +292,11 @@ function setupOnce(hdr,herG,propsG,carG){
   {wall:'#f2efe8',frame:'#7a5a3c',glass:'#262e36',glassTop:'#5a6a78',metal:'#9a8a7a',winW:.8,winH:.72,tex:1,slab:'#f7f5f0'},
   {wall:'#a9bccb',frame:'#d2dbe2',glass:'#3a566c',glassTop:'#86a8c2',metal:'#c4ccd4',winW:.94,winH:.9,tex:1},
   {wall:'#cdb78b',frame:'#a8926a',glass:'#2a2a2a',glassTop:'#4a4a48',metal:'#8a7a5a',winW:.34,winH:.92,tex:1,stone:1},
-  {wall:'#8f897e',frame:'#6f695f',glass:'#24262a',glassTop:'#3a3c40',metal:'#5a564e',winW:.22,winH:.38,tex:1,stone:1}];
+  {wall:'#8f897e',frame:'#6f695f',glass:'#24262a',glassTop:'#3a3c40',metal:'#5a564e',winW:.22,winH:.38,tex:1,stone:1},
+  {wall:'#a4574a',frame:'#7f4036',glass:'#2a2422',glassTop:'#4a3a34',metal:'#6a4a3a',winW:.3,winH:.9,tex:1,stone:1},
+  {wall:'#e4d9c6',frame:'#f6f2ea',glass:'#262b30',glassTop:'#3e444a',metal:'#7a6a5a',winW:.28,winH:.5,tex:1},
+  {wall:'#d3cfc6',frame:'#8e979d',glass:'#2b3a44',glassTop:'#6f8796',metal:'#a9b0b5',winW:.88,winH:.56,tex:1},
+  {wall:'#8b5d47',frame:'#d8d4cc',glass:'#27333c',glassTop:'#5f7686',metal:'#9aa0a4',winW:.8,winH:.5,tex:1}];
  const facades=V.map(v=>facade(v,plaster)),shop=shopfront();shop.vertexColors=true;
  const roof=antiTile(mat('concrete_floor_02',1/6,{color:0xb9b4ac,vertexColors:true}),{macro:30,amt:.25});
  MATS={facades,shop,roof,nV:V.length,
@@ -324,7 +328,7 @@ function clearCity(){for(const p of people)p.userData.dom&&p.userData.dom.remove
 function buildCity(city){
  clearCity();CITY=city;seed=7;
  if(PLACES[LOC]&&PLACES[LOC].townhouses&&!city._gen){city._gen=1;genTownhouses(city)}
- if(ADC&&ADC.fog0!=null)scene.fog.density=ADC.fog0;CR=null;DTC=null;DTF=null;DMC=null;YSC=null;ADC=null;LNC=null;EDC=null;if(PLACES[LOC]&&PLACES[LOC].crafted==='so2')prepareSO2(city);if(PLACES[LOC]&&PLACES[LOC].crafted==='dt')prepareDT(city);if(PLACES[LOC]&&PLACES[LOC].crafted==='damac')prepareDamac(city);if(PLACES[LOC]&&PLACES[LOC].crafted==='yas')prepareYas(city);if(PLACES[LOC]&&PLACES[LOC].crafted==='ad')prepareAD(city);if(PLACES[LOC]&&(PLACES[LOC].crafted==='wm'||PLACES[LOC].crafted==='we'))prepareLondon(city,PLACES[LOC].crafted);if(PLACES[LOC]&&PLACES[LOC].crafted==='edi')prepareEdi(city);
+ if(ADC&&ADC.fog0!=null)scene.fog.density=ADC.fog0;scene.fog.density=(night?.0016:.0011)*fogK();if(typeof hemiL!=='undefined'&&hemiL&&!night)hemiL.intensity=fogK()<1?.55:.25;CR=null;DTC=null;DTF=null;DMC=null;YSC=null;ADC=null;if(AMC&&AMC.fog0!=null)scene.fog.density=AMC.fog0;LNC=null;EDC=null;AMC=null;DNC=null;HWC=null;FRC=null;ODC=null;if(PLACES[LOC]&&PLACES[LOC].crafted==='so2')prepareSO2(city);if(PLACES[LOC]&&PLACES[LOC].crafted==='dt')prepareDT(city);if(PLACES[LOC]&&PLACES[LOC].crafted==='damac')prepareDamac(city);if(PLACES[LOC]&&PLACES[LOC].crafted==='yas')prepareYas(city);if(PLACES[LOC]&&PLACES[LOC].crafted==='ad')prepareAD(city);if(PLACES[LOC]&&(PLACES[LOC].crafted==='wm'||PLACES[LOC].crafted==='we'))prepareLondon(city,PLACES[LOC].crafted);if(PLACES[LOC]&&PLACES[LOC].crafted==='edi')prepareEdi(city);if(PLACES[LOC]&&PLACES[LOC].crafted==='amman')prepareAmman(city);if(PLACES[LOC]&&PLACES[LOC].crafted==='dean')prepareDean(city);if(PLACES[LOC]&&PLACES[LOC].crafted==='hw')prepareHW(city);if(PLACES[LOC]&&PLACES[LOC].crafted==='fra')prepareFra(city);if(PLACES[LOC]&&PLACES[LOC].crafted==='oadby')prepareOadby(city);
  lands=city.land.map(p=>({p,bb:bboxOf(p[0])}));
  for(const p of city.land){const g=new THREE.ExtrudeGeometry(shapeOf(p),{depth:1.6,bevelEnabled:false,curveSegments:1});g.rotateX(-Math.PI/2);g.translate(0,-1.6,0);
   const m=new THREE.Mesh(g,[MATS.paving,MATS.quay]);m.receiveShadow=true;cityGroup.add(m)}
@@ -380,7 +384,12 @@ function buildCity(city){
  if(ADC)placeAD(city);
  if(LNC)placeLondon(city);
  if(EDC)placeEdi(city);
- if(['uk','scot'].includes((PLACES[LOC]||{}).region)&&LON_SET)ukRoofs(city);
+ if(AMC)placeAmman(city);
+ if(DNC)placeDean(city);
+ if(HWC)placeHW(city);
+ if(FRC)placeFra(city);
+ if(ODC)placeOadby(city);
+ if(['uk','scot'].includes((PLACES[LOC]||{}).region)&&LON_SET)ukRoofs(city);if(DNC)deanPost(city);if(HWC)hwPost(city);
  parkedCars(city);
  // traffic
  const paints=[0xf4f4f2,0x111214,0x8c9096,0x1f2f4f,0x7a1020,0xd9d4c8,0x2c2c30];
@@ -515,8 +524,8 @@ function placeSO2(city){if(!ASSET_SET)return;const o=CR;
  if(bestR){const dx=bestR.q[0]-bestR.a[0],dz=bestR.q[1]-bestR.a[1],L=Math.hypot(dx,dz)||1,nx=dz/L,nz=-dx/L;for(const side of[1,-1]){const x=bestR.a[0]+dx/L*8+nx*(bestR.w/2+2.4)*side,z=bestR.a[1]+dz/L*8+nz*(bestR.w/2+2.4)*side;
   if(okSpot(x,z,1.5)){const m=ASSET_SET.scene.getObjectByName('shelter').clone(true);m.position.set(x,0,z);m.rotation.y=Math.atan2(-nx*side,-nz*side);m.traverse(k=>{if(k.isMesh){k.castShadow=true;k.userData.keepGeo=true}});cityGroup.add(m);break}}}
 }
-function faceSpawn(){if(CR&&LOC==='dubai_oasis'){ps.face=CR.rot+Math.PI;yaw=CR.rot}else if(DTC&&LOC==='dubai_downtown'){ps.face=dtFace();yaw=ps.face+Math.PI}else if(LNC&&LNC.bigben&&LOC==='london_westminster'){const sp=CITY.spawn,c=LNC.bigben.c;ps.face=Math.atan2(c[0]-sp[0],c[1]-sp[1]);yaw=ps.face+Math.PI;pitch=-.2;camDist=5}else if(EDC&&EDC.c&&LOC==='edinburgh_oldtown'){const sp=CITY.spawn,c=EDC.c;ps.face=Math.atan2(c[0]-sp[0],c[1]-sp[1]);yaw=ps.face+Math.PI;pitch=-.15}else if(LNC&&LNC.hut&&LOC==='london_westend'){const sp=CITY.spawn,c=LNC.hut;ps.face=Math.atan2(c[0]-sp[0],c[1]-sp[1]);yaw=ps.face+Math.PI}else if(ADC&&ADC.doorP&&LOC==='abudhabi_city'){const sp=CITY.spawn;ps.face=Math.atan2(ADC.doorP[0]-sp[0],ADC.doorP[1]-sp[1]);yaw=ps.face+Math.PI}else if(YSC&&YSC.villa&&LOC==='abudhabi_yas'){const sp=CITY.spawn;ps.face=Math.atan2(YSC.villa.x-sp[0],YSC.villa.z-sp[1]);yaw=ps.face+Math.PI}else if(DMC&&DMC.mama&&LOC==='dubai_damac'){const sp=CITY.spawn;ps.face=Math.atan2(DMC.mama.x-sp[0],DMC.mama.z-sp[1]);yaw=ps.face+Math.PI}else{const sp=CITY.spawn,p0=people[0];if(p0)ps.face=Math.atan2(p0.position.x-sp[0],p0.position.z-sp[1]);yaw=ps.face+Math.PI}her.rotation.y=ps.face}
-function groundAt(x,z){if(ADC&&ADC.onRoof&&LOC==='abudhabi_city')return AD_ROOF+.06;if(EDC&&LOC==='edinburgh_oldtown')return ediGround(x,z);if(!CR||!CR.ramp||LOC!=='dubai_oasis')return 0;const [lx,lz]=toLocal(CR,x,z);if(Math.abs(lx)>SO2W*.31)return 0;
+function faceSpawn(){if(CR&&LOC==='dubai_oasis'){ps.face=CR.rot+Math.PI;yaw=CR.rot}else if(DTC&&LOC==='dubai_downtown'){ps.face=dtFace();yaw=ps.face+Math.PI}else if(LNC&&LNC.bigben&&LOC==='london_westminster'){const sp=CITY.spawn,c=LNC.bigben.c;ps.face=Math.atan2(c[0]-sp[0],c[1]-sp[1]);yaw=ps.face+Math.PI;pitch=-.2;camDist=5}else if(ODC&&ODC.home&&LOC==='leicester'){const sp=CITY.spawn,c=ODC.tea;ps.face=Math.atan2(c[0]-sp[0],c[1]-sp[1]);yaw=ps.face+Math.PI;pitch=.3;camDist=6}else if(FRC&&FRC.sp&&LOC==='germany'){const sp=CITY.spawn;ps.face=Math.atan2(-1,0);yaw=ps.face+Math.PI;pitch=-.12}else if(DNC&&DNC.court&&LOC==='edinburgh_dean'){const sp=CITY.spawn,c=DNC.tower||DNC.court;ps.face=Math.atan2(c[0]-sp[0],c[1]-sp[1]);yaw=ps.face+Math.PI;pitch=-.08}else if(HWC&&HWC.loch&&LOC==='edinburgh_uni'){const sp=CITY.spawn,c=HWC.loch;ps.face=Math.atan2(c[0]-sp[0],c[1]-sp[1]);yaw=ps.face+Math.PI;pitch=.05}else if(AMC&&AMC.gate&&LOC==='amman'){const sp=CITY.spawn,c=AMC.gate;ps.face=Math.atan2(c[0]-sp[0],c[1]-sp[1]);yaw=ps.face+Math.PI;pitch=-.2;camDist=5.2}else if(EDC&&EDC.c&&LOC==='edinburgh_oldtown'){const sp=CITY.spawn,c=EDC.c;ps.face=Math.atan2(c[0]-sp[0],c[1]-sp[1]);yaw=ps.face+Math.PI;pitch=-.15}else if(LNC&&LNC.hut&&LOC==='london_westend'){const sp=CITY.spawn,c=LNC.hut;ps.face=Math.atan2(c[0]-sp[0],c[1]-sp[1]);yaw=ps.face+Math.PI}else if(ADC&&ADC.doorP&&LOC==='abudhabi_city'){const sp=CITY.spawn;ps.face=Math.atan2(ADC.doorP[0]-sp[0],ADC.doorP[1]-sp[1]);yaw=ps.face+Math.PI}else if(YSC&&YSC.villa&&LOC==='abudhabi_yas'){const sp=CITY.spawn;ps.face=Math.atan2(YSC.villa.x-sp[0],YSC.villa.z-sp[1]);yaw=ps.face+Math.PI}else if(DMC&&DMC.mama&&LOC==='dubai_damac'){const sp=CITY.spawn;ps.face=Math.atan2(DMC.mama.x-sp[0],DMC.mama.z-sp[1]);yaw=ps.face+Math.PI}else{const sp=CITY.spawn,p0=people[0];if(p0)ps.face=Math.atan2(p0.position.x-sp[0],p0.position.z-sp[1]);yaw=ps.face+Math.PI}her.rotation.y=ps.face}
+function groundAt(x,z){if(ADC&&ADC.onRoof&&LOC==='abudhabi_city')return AD_ROOF+.06;if(EDC&&LOC==='edinburgh_oldtown')return ediGround(x,z);if(AMC&&LOC==='amman')return ammanGround(x,z);if(DNC&&LOC==='edinburgh_dean')return deanGround(x,z);if(!CR||!CR.ramp||LOC!=='dubai_oasis')return 0;const [lx,lz]=toLocal(CR,x,z);if(Math.abs(lx)>SO2W*.31)return 0;
  if(lz>=SO2D/2&&lz<=SO2D/2+7)return .45;if(lz>SO2D/2+7&&lz<SO2D/2+8.65)return .45*(1-(lz-(SO2D/2+7))/1.65);return 0}
 
 // ---------- Crafted: Downtown (Burj Khalifa, Dubai Mall waterfront, the Dubai Fountain) ----------
@@ -999,6 +1008,7 @@ function hullOf(pts){pts=pts.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);const cr=
  for(const p of pts){while(lo.length>=2&&cr(lo[lo.length-2],lo[lo.length-1],p)<=0)lo.pop();lo.push(p)}for(const p of pts.slice().reverse()){while(up.length>=2&&cr(up[up.length-2],up[up.length-1],p)<=0)up.pop();up.push(p)}
  return lo.slice(0,-1).concat(up.slice(0,-1))}
 function segDist(x,z,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz||1;let t=((x-a[0])*dx+(z-a[1])*dz)/L2;t=Math.max(0,Math.min(1,t));return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)}
+function fogK(){const r=(PLACES[LOC]||{}).region;return r==='uk'||r==='scot'?.55:r==='eu'?.75:1}
 function prepareEdi(city){EDC={H:38};
  const castleRe=/war museum|hospital|cartsheds|governor|margaret|portcullis|gatehouse|castle guides|david's tower|royal palace|royal scots|military prison|queen ann|great hall|war memorial|new barracks|audio guide|argyle tower|wellhouse/i;
  const pts=[];const inC=[];for(const p of city.pois||[])if(castleRe.test(p.n))pts.push(p.c);
@@ -1012,6 +1022,12 @@ function prepareEdi(city){EDC={H:38};
  const gate=(city.pois||[]).find(p=>/^gatehouse$/i.test(p.n));const top=(city.pois||[]).find(p=>/^edinburgh castle$/i.test(p.n));
  EDC.gate=gate?gate.c:[hc[0]+80,hc[1]];EDC.mile=top?top.door||top.c:[EDC.gate[0]+130,EDC.gate[1]];
  for(const b of inC){b.y0=EDC.H;b.v=14;b.noShop=1;b.h=Math.max(8,Math.min(b.h,18))}
+ {const P=EDC.plateau,occ=inC.map(b=>b.p[0]),ang=footAng(P),c=Math.cos(ang),s2=Math.sin(ang);let k=0;
+  const hit=(r)=>occ.some(o=>r.some(([x,z])=>inRing(x,z,o))||o.some(([x,z])=>inRing(x,z,r)));
+  for(let gx=-120;gx<=120;gx+=7)for(let gz=-90;gz<=90;gz+=7){const x=hc[0]+gx*c-gz*s2,z=hc[1]+gx*s2+gz*c;const w=9+((k*37)%7),d=7+((k*53)%5),hh=9+((k*29)%6);k++;
+   const r=[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]].map(([u,v])=>[x+u*c-v*s2,z+u*s2+v*c]);
+   if(!r.every(([px,pz])=>inRing(px,pz,P))||r.some(([px,pz])=>segDist(px,pz,EDC.gate,EDC.mile)<14)||hit(r))continue;
+   if(((k*7919)%10)<3)continue;const b={n:'',h:hh,p:[r],y0:EDC.H,v:14,noShop:1};city.buildings.push(b);inC.push(b);occ.push(r)}}
  EDC.inC=new Set(inC);
  // the rock must not swallow other buildings
  city.buildings=city.buildings.filter(b=>EDC.inC.has(b)||!inRing(...centroid(b.p[0]),EDC.plateau)||false)}
@@ -1025,14 +1041,14 @@ function placeEdi(city){const E=EDC;if(!E)return;
  // the rock: a height field around the plateau, dark basalt on the cliffs and grass on the gentle slopes
  let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const [x,z] of E.plateau){x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z)}
  x0-=40;z0-=40;z1+=40;x1=Math.max(x1+40,E.mile[0]+10);const st=2.4,nx=Math.ceil((x1-x0)/st)+1,nz=Math.ceil((z1-z0)/st)+1;const pos=[],col=[],idx=[];
- const rock=new THREE.Color('#5c544b'),rock2=new THREE.Color('#857a6b'),grs=new THREE.Color('#61803f');
+ const rock=new THREE.Color('#766c60'),rock2=new THREE.Color('#9e927f'),grs=new THREE.Color('#61803f');
  const hs=(x,z)=>Math.sin(x*.21+z*.13)*Math.cos(z*.17-x*.07)*.6+Math.sin(x*.63-z*.41)*.3+Math.sin(z*1.3+x*.9)*.1;
  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=x0+i*st,z=z0+j*st;let h=ediGround(x,z);const inside=inRing(x,z,E.plateau);if(h>0&&h<E.H-.5)h+=hs(x,z)*Math.min(4.5,h*.35);pos.push(x,h-.05,z);col.push(0,0,0)}
  for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,c=a+nx,d=c+1;if(pos[a*3+1]<.05&&pos[b*3+1]<.05&&pos[c*3+1]<.05&&pos[d*3+1]<.05)continue;idx.push(a,c,b,b,c,d)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
  const nr=g.attributes.normal,cl=g.attributes.color||new THREE.Float32BufferAttribute(col,3);g.setAttribute('color',cl);
  for(let k=0;k<nr.count;k++){const ny=nr.getY(k),y=pos[k*3+1];const v=(hs(pos[k*3]*1.7,pos[k*3+2]*1.7)+1)/2;const c=ny>.82?(y>E.H-1?rock2.clone().lerp(new THREE.Color('#9a9284'),.4):grs.clone().lerp(new THREE.Color('#7a8f4c'),v*.5)):ny>.6?grs.clone().lerp(rock,.55+v*.3):rock.clone().lerp(rock2,v*.8).multiplyScalar(.75+.3*v);cl.setXYZ(k,c.r,c.g,c.b)}
- const rm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,map:tex.concrete_floor_02?.diff||null});
+ const rm=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,envMapIntensity:2.2,map:tex.concrete_floor_02?.diff||null});
  const mesh=new THREE.Mesh(g,rm);mesh.castShadow=mesh.receiveShadow=true;cityGroup.add(mesh);
  // the castle walls along the top of the cliffs, with a gap where the esplanade arrives
  const wm=new THREE.MeshStandardMaterial({color:0xa39a8a,roughness:.9,map:tex.plaster_grey_04?.diff||null}),wl=[],cren=[];const P=E.plateau;
@@ -1055,7 +1071,460 @@ function placeEdi(city){const E=EDC;if(!E)return;
  const fig=new THREE.Mesh(new THREE.CapsuleGeometry(.45,1.4,4,8),gold);fig.position.y=7.3;f.add(fig);for(let k=0;k<4;k++){const a=k*Math.PI/2,m=new THREE.Mesh(new THREE.CapsuleGeometry(.35,.9,4,8),gold);m.position.set(Math.cos(a)*1.9,2.8,Math.sin(a)*1.9);m.rotation.z=Math.cos(a)*.4;m.rotation.x=Math.sin(a)*.4;f.add(m)}
  let fx=sp0[0]+8,fz=sp0[1]-6;for(const w of city.water||[]){const c=centroid(w[0]);if(Math.hypot(c[0]-sp0[0],c[1]-sp0[1])<40){fx=c[0];fz=c[1];break}}
  f.position.set(fx,0,fz);f.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true}});cityGroup.add(f);addSolid([[fx-7,fz-7],[fx+7,fz-7],[fx+7,fz+7],[fx-7,fz+7]],1.2);EDC.fountain=[fx,fz];
- let s2=[fx+12,fz+4];if(!walkable(s2[0],s2[1])||inBuilding(s2[0],s2[1],.5))s2=freeSpotNear(fx,fz,9,22);city.spawn=s2}
+ const cdx=fx-E.c[0],cdz=fz-E.c[1],cl2=Math.hypot(cdx,cdz)||1;let s2=[fx+cdx/cl2*15,fz+cdz/cl2*15];if(!walkable(s2[0],s2[1])||inBuilding(s2[0],s2[1],.5))s2=freeSpotNear(fx,fz,9,22);city.spawn=s2}
+
+// ---------- Crafted: Oadby (red-brick semis, St Peter's spire, The Parade, tea at Chloe's) ----------
+let ODC=null;const OD_WIN=[];
+function prepareOadby(city){ODC={};
+ for(const b of city.buildings){if(/^st peter$/i.test(b.n||'')){b.v=13;b.h=11;b.noShop=1;ODC.church=b}else if(b.h<=8)b.h=7.4}}
+function tuneOad(m){if(m.userData.tuned)return;m.userData.tuned=1;
+ if(m.name==='OD_Glass'){m.color.set(0x6f8494);m.metalness=.35;m.roughness=.04;m.envMapIntensity=1.6;m.emissiveIntensity=night?1.1:0;OD_WIN.push(m)}if(m.name==='OD_Curtain'){m.emissiveIntensity=night?.7:0;OD_WIN.push(m)}if(m.name==='OD_Stone'||m.name==='OD_StoneDark')m.color.multiplyScalar(.82);if(m.name==='OD_Lamp'){m.emissiveIntensity=night?6:1.5;OD_WIN.push(m)}
+ if(m.name==='OD_Brick'||m.name==='OD_BrickDark'){m.onBeforeCompile=sh=>{sh.vertexShader='varying vec3 vOW;varying vec3 vON;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n#ifdef USE_INSTANCING\nvOW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;vON=normalize(mat3(modelMatrix*instanceMatrix)*objectNormal);\n#else\nvOW=(modelMatrix*vec4(transformed,1.)).xyz;vON=normalize(mat3(modelMatrix)*objectNormal);\n#endif');
+   sh.fragmentShader='varying vec3 vOW;varying vec3 vON;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+{vec2 tg=normalize(vec2(-vON.z,vON.x)+1e-4);float u=dot(vOW.xz,tg);float row=floor(vOW.y/.075);float uu=u/.225+mod(row,2.)*.5;
+float mo=max(step(.86,fract(vOW.y/.075)),step(.93,fract(uu)));float aa=clamp(1.-max(fwidth(vOW.y/.075),fwidth(uu))*1.2,0.,1.);
+float hs=fract(sin(dot(vec2(floor(uu),row),vec2(12.9898,78.233)))*43758.5453);float side=1.-step(.5,abs(vON.y));
+vec3 br=diffuseColor.rgb*(.82+.3*hs);diffuseColor.rgb=mix(diffuseColor.rgb,mix(br,vec3(.62,.58,.52),mo*aa),side*aa)+diffuseColor.rgb*(1.-aa)*0.;}`)};m.customProgramCacheKey=()=>'odbrick'+m.name}}
+function oadObj(n){return OADBY_SET&&OADBY_SET.scene.getObjectByName(n)}
+function oadInst(name,list,tints){const root=oadObj(name);if(!root||!list.length)return;root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert();
+ root.traverse(o=>{if(!o.isMesh)return;const local=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld);tuneOad(o.material);
+  const im=new THREE.InstancedMesh(o.geometry,o.material,list.length);list.forEach((it,i)=>{im.setMatrixAt(i,it.m.clone().multiply(local));if(tints&&it.t&&it.t[o.material.name])im.setColorAt(i,it.t[o.material.name])});
+  im.castShadow=im.receiveShadow=true;keepGeo(im);cityGroup.add(im)})}
+function placeOadby(city){const O=ODC;if(!O||!OADBY_SET)return;const sp0=city.spawn.slice();
+ // 1. houses along every real street: each street gets its own character (semis, a terrace row, or detached houses)
+ const C=a=>a.map(c=>new THREE.Color(c));const BR=C(['#9a5038','#b0603e','#7a4430','#c49a6a','#8a4632','#a85a40','#6e3a2c']),RE=C(['#efe9dc','#f3e6c8','#e6eef0','#f0dcd0','#e9e2d2','#f6f1e4']),DO=C(['#2c4a6e','#7a1f24','#2f5a3e','#1c1c1c','#f3f1ea','#d8b24a','#6a8fa8','#5a2e4a']);
+ const rnd=(k=>()=>(k=(k*16807)%2147483647)/2147483647)(4242);const pick=a=>a[Math.floor(rnd()*a.length)];
+ const SIZE={semi_a:[6.9,4.6],semi_b:[6.9,4.6],semi_c:[6.9,4.6],semi_d:[6.9,4.6],semi_e:[6.9,4.6],det:[7.4,4.6],terr:[10.6,4.4]},STEP={semi:15.6,det:15,terr:22.5};
+ const slots=[];let ri=0;
+ for(const r of city.roadLines){ri++;const style=r.w>12?(ri%3?'semi':'det'):(['semi','semi','terr','semi','det','semi','terr'][ri%7]);const pts=r.p;
+  for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<12)continue;const ux=dx/L,uz=dz/L,nx=uz,nz=-ux;
+   const fw=r.w>12?3.2:2.0,st=STEP[style];
+   for(const pass of[0,.5])for(let s2=st*(.5+pass);s2<L-st/2+1;s2+=st)for(const side of[-1,1]){for(const extra of[0,2.5,5]){const v=style==='semi'?pick(['semi_a','semi_a','semi_b','semi_c','semi_d','semi_e','semi_b']):style;const [hw,hd]=SIZE[v];
+    const off=r.w/2+fw+(r.w>12?2.5:0)+5.2+hd+extra,x=a[0]+ux*s2+nx*off*side,z=a[1]+uz*s2+nz*off*side;const o={x,z,rot:Math.atan2(-nx*side,-nz*side)};
+    if(!rectRing(o,-hw-.2,-hd-.2,hw+.2,hd+5.6+extra).every(([p,q])=>onLand(p,q)&&!inRoad(p,q)&&!inBuilding(p,q,.4)))continue;
+    addSolid(rectRing(o,-hw,-hd,hw,hd),9.5);addSolid(rectRing(o,-hw,hd+4.8,hw,hd+5.2),.9);slots.push({...o,v});break}}}}
+ // Chloe's house is the semi nearest where she arrives
+ let best=null,bd=1e9;for(const h of slots){if(!h.v.startsWith('semi'))continue;const d=Math.hypot(h.x-sp0[0],h.z-sp0[1]);if(d<bd){bd=d;best=h}}if(best)best.chloe=true;
+ const H={},props={bins:[],bike:[],bed:[],drive:[]},cars=[];
+ for(const h of slots){if(h.chloe)continue;(H[h.v]=H[h.v]||[]).push({m:place(h.x,h.z,h.rot),t:{OD_Brick:pick(BR),OD_Render:pick(RE),OD_Door:pick(DO)}});
+  const units=h.v==='terr'?[-7.8,-2.6,2.6,7.8]:h.v==='det'?[0]:[-3.35,3.35];
+  for(const ux of units){const q=rnd(),side=ux<0?-1:1,uw=h.v==='terr'?2.6:3.35;
+   const P=(lx,lz,r2=0,s3=1)=>{const [x,z]=toWorld(h,lx,lz);return place(x,z,h.rot+r2,s3)};
+   if(q<.45)props.bins.push(P(ux+side*(uw-1.1),8.6,Math.PI/2));if(q>.3&&q<.6)props.bed.push(P(ux+side*(h.v==='terr'?1.0:1.6),5.4));
+   if(q>.55&&q<.7)props.bike.push(P(ux-side*.4,5.1,.1));
+   if(q>.72&&h.v!=='terr'&&cars.length<46){props.drive.push(P(ux+side*1.6,7.0));cars.push([...toWorld(h,ux+side*1.6,7.2),h.rot])}}}
+ for(const k in H)oadInst(k,H[k],true);for(const k in props)oadInst(k,props[k].map(m=>({m})),false);
+ if(typeof mkCar==='function'){const pa=[0x2f3a4a,0xc9c9c9,0x7a1f24,0x1c1c1c,0x3f6a8e,0xe8e4da,0x5a6a3a];cars.forEach(([x,z,r],i)=>{const c=mkCar(pa[i%pa.length]);c.position.set(x,0,z);c.rotation.y=r;c.traverse(o=>o.userData.keepGeo=true);cityGroup.add(c)})}
+ O.houses=slots;
+ if(best){O.home=best;const m=oadObj('chloe_house').clone(true);m.position.set(best.x,0,best.z);m.rotation.y=best.rot;
+  const bt=new THREE.Color('#a85a40'),rt=new THREE.Color('#f3e6c8');m.traverse(k=>{if(k.isMesh){k.castShadow=k.receiveShadow=true;k.material=k.material.clone();k.material.userData.tuned=0;tuneOad(k.material);if(k.material.name==='OD_Brick')k.material.color.copy(bt);if(k.material.name==='OD_Render')k.material.color.copy(rt);if(k.material.name==='OD_Door')k.material.color.set(0x7a1f24)}});cityGroup.add(m)}
+ // suburban ground: lawn and verges everywhere, a paved footway along each road, paved forecourts at the shops and flats
+ {const gt=tex.leafy_grass&&tex.leafy_grass.diff;const gm=new THREE.MeshStandardMaterial({color:0x9cc06a,roughness:.95,map:gt?gt.clone():null});if(gm.map){gm.map.repeat.set(.2,.2);gm.map.needsUpdate=true}flat(city.land,.006,gm);const fw=[];
+  for(const r of city.roadLines){const P=r.p,h=r.w/2,wd=r.w>12?3.2:2.0;for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<.5)continue;const nx=-dz/L,nz=dx/L,ex=dx/L*wd*.5,ez=dz/L*wd*.5;
+   for(const sd of[-1,1]){const o1=h*sd,o2=(h+wd)*sd;fw.push([[[a[0]+nx*o1-ex,a[1]+nz*o1-ez],[b[0]+nx*o1+ex,b[1]+nz*o1+ez],[b[0]+nx*o2+ex,b[1]+nz*o2+ez],[a[0]+nx*o2-ex,a[1]+nz*o2-ez]]])}}}
+  for(const b of city.buildings){const c=centroid(b.p[0]);fw.push([b.p[0].map(([x,z])=>{const dx=x-c[0],dz=z-c[1],l=Math.hypot(dx,dz)||1;return[x+dx/l*4,z+dz/l*4]})])}
+  const pm=MATS.paving.clone();pm.polygonOffset=true;pm.polygonOffsetFactor=-1;pm.polygonOffsetUnits=-1;flat(fw,.014,pm)}
+ // 5. tea on the lawn behind the open picket fence; no tree in front of her house
+ if(O.home){const best=O.home;const [tx,tz]=toWorld(best,-3.3,7.0);const t=oadObj('tea').clone(true);t.position.set(tx,0,tz);t.rotation.y=best.rot;t.traverse(k=>{if(k.isMesh){k.castShadow=k.receiveShadow=true;tuneOad(k.material)}});cityGroup.add(t);O.tea=[tx,tz];
+  addSolid([[tx-.7,tz-.7],[tx+.7,tz-.7],[tx+.7,tz+.7],[tx-.7,tz+.7]],1);
+  const gl=new THREE.PointLight(0xffcf8a,3,8);gl.position.set(tx,2.4,tz);cityGroup.add(gl);
+  O.chloe=toWorld(best,-1.6,7.9);city.spawn=toWorld(best,-1.25,13.4);if(!walkable(city.spawn[0],city.spawn[1]))city.spawn=freeSpotNear(city.spawn[0],city.spawn[1],1,8)}
+ // 2. street trees along the verges
+ const tr=[];for(const r of city.roadLines){const vo=r.w>12?3.2+1.4:.9;for(let i=0;i<r.p.length-1;i++){const a=r.p[i],b=r.p[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<10)continue;const nx=dz/L,nz=-dx/L;
+  for(let s=6;s<L;s+=21)for(const sd of[-1,1]){const x=a[0]+dx*s/L+nx*sd*(r.w/2+vo),z=a[1]+dz*s/L+nz*sd*(r.w/2+vo);if(onLand(x,z)&&!inRoad(x,z)&&okSpot(x,z,.6)&&!(O.home&&Math.hypot(x-O.home.x,z-O.home.z)<16))tr.push(place(x,z,s,.9+(s%3)*.12))}}}
+ if(tr.length&&MATS.tree){keepGeo(instances(MATS.tree.trunk,MATS.tree.trunkMat,tr));keepGeo(instances(MATS.tree.crown,MATS.tree.crownMat,tr))}
+ if(O.home){const [fx,fz]=toWorld(O.home,0,12),M=new THREE.Matrix4(),v=new THREE.Vector3(),Z=new THREE.Matrix4().makeScale(0,0,0);
+  cityGroup.traverse(im=>{if(!im.isInstancedMesh||!MATS.tree||(im.geometry!==MATS.tree.trunk&&im.geometry!==MATS.tree.crown))return;let ch=false;for(let i=0;i<im.count;i++){im.getMatrixAt(i,M);v.setFromMatrixPosition(M);if(Math.hypot(v.x-fx,v.z-fz)<13){im.setMatrixAt(i,Z);ch=true}}if(ch)im.instanceMatrix.needsUpdate=true})}
+ // 3. St Peter's spire at the west end of the church
+ if(O.church){const r=O.church.p[0],ang=footAng(r),c=centroid(r);let far=null,fd=-1;for(const q of r){const d=(q[0]-c[0])*Math.cos(ang)+(q[1]-c[1])*Math.sin(ang);if(-d>fd){fd=-d;far=q}}
+  const sx=c[0]-Math.cos(ang)*(fd-3.5),sz=c[1]-Math.sin(ang)*(fd-3.5);const m=oadObj('spire').clone(true);m.position.set(sx,0,sz);m.rotation.y=-ang;m.traverse(k=>{if(k.isMesh){k.castShadow=k.receiveShadow=true;tuneOad(k.material)}});cityGroup.add(m);addSolid(rectRing({x:sx,z:sz,rot:-ang},-3.4,-3.4,3.4,3.4),40);O.spire=[sx,sz]}
+ // 4. The Parade: striped awnings over the little shops
+ const aw=[],awc=[],cols=['#2f5a3e','#7a1f24','#2c4a6e','#c9a45c','#4a3f6e','#1f5f5b'].map(c=>new THREE.Color(c));
+ for(const p of city.pois||[]){if(!p.door||p.h>11)continue;const b=city.buildings.find(b=>inRing(p.c[0],p.c[1],b.p[0]));if(!b)continue;const c=centroid(b.p[0]);let dx=p.door[0]-c[0],dz=p.door[1]-c[1];const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
+  aw.push(new THREE.Matrix4().compose(new THREE.Vector3(p.door[0]+dx*.8,3.3,p.door[1]+dz*.8),new THREE.Quaternion().setFromEuler(new THREE.Euler(0,Math.atan2(dx,dz),0)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),.45)),new THREE.Vector3(4.2,.08,1.8)));awc.push(cols[aw.length%cols.length])}
+ if(aw.length){const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8}),aw.length);aw.forEach((m,i)=>{im.setMatrixAt(i,m);im.setColorAt(i,awc[i])});im.castShadow=true;keepGeo(im);cityGroup.add(im)}
+}
+function oadNight(on){for(const m of OD_WIN)m.emissiveIntensity=m.name==='OD_Glass'?(on?1.1:0):m.name==='OD_Curtain'?(on?.7:0):(on?6:1.5)}
+
+// ---------- Crafted: Frankfurt Altstadt (Römerberg Christmas market, half-timbered houses, Kaiserdom, Eiserner Steg) ----------
+let FRC=null;const FRU={mats:[],snow:null};
+const FRA_TINT={fachwerk:['#fbf6ec','#f3e6c4','#f6dcc8','#e3ead8','#f1d79a','#f4e9e0','#e9d3c3'],stepgable:['#d6a38a','#c98f7a','#d9b08c','#c68b80','#dcae96']};
+function fraFront(c,u,ext,toward){let best=null;for(const [dx,dz,e] of[[u[0],u[1],ext[0]],[-u[0],-u[1],ext[0]],[-u[1],u[0],ext[1]],[u[1],-u[0],ext[1]]]){const t=toward?(dx*(toward[0]-c[0])+dz*(toward[1]-c[1])):0;if(!best||t>best.t)best={dx,dz,e,t}}return best}
+function prepareFra(city){FRC={houses:[]};
+ const SQ=[38,0];FRC.sq=SQ;
+ const step=/^(haus zum römer|alt-limpurg|haus löwenstein|haus frauenstein|haus silberberg|haus zum goldenen schwan|klein-limburg)/i;
+ const poiNames=new Set((city.pois||[]).filter(p=>p.c[0]>-40&&p.c[0]<210&&p.c[1]>-110&&p.c[1]<135&&p.h<=21.5).map(p=>p.n));
+ const keep=[];
+ for(const b of city.buildings){const n=b.n||'',c=centroid(b.p[0]);const r=b.p[0];let a=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];a+=p[0]*q[1]-q[0]*p[1]}a=Math.abs(a/2);
+  const isStep=step.test(n),isFw=!isStep&&poiNames.has(n)&&a<320&&!/kirche|church|chapel|kunsthalle|museum|markthalle|u-bahn|akademie|rathaus|parkhaus|dom|turm/i.test(n);
+  if(/^dom tower$/i.test(n)){FRC.dom={c,ang:footAng(r)};continue}
+  if(/cathedral|nikolai|st\. paul|leonhard|liebfrauen|katharinen|catherine/i.test(n)){b.v=15;b.noShop=1;if(/cathedral/i.test(n))b.h=Math.max(b.h,26)}
+  if(!isStep&&!isFw){keep.push(b);continue}
+  const ang=footAng(r),u=[Math.cos(ang),Math.sin(ang)];let e0=0,e1=0;for(const [x,z] of r){const du=(x-c[0])*u[0]+(z-c[1])*u[1],dv=-(x-c[0])*u[1]+(z-c[1])*u[0];e0=Math.max(e0,Math.abs(du));e1=Math.max(e1,Math.abs(dv))}
+  FRC.houses.push({c,u,ext:[e0*2,e1*2],type:isStep?'stepgable':'fachwerk',name:n,ring:r})}
+ city.buildings=keep}
+function fraTune(m){if(m.userData.fra)return;m.userData.fra=1;FRU.mats.push(m);fraNightMat(m,night)}
+function fraNightMat(m,on){const E={FW_Win:[.06,1.3],FW_Glow:[1.2,2.8],FW_Bulb:[2.5,9],FW_BulbRed:[2,7],FW_Star:[3,9]}[m.name];if(E)m.emissiveIntensity=on?E[1]:E[0]}
+function fraInst(name,list){const root=FRA_SET.scene.getObjectByName(name);if(!root||!list.length)return;root.updateMatrixWorld(true);const inv=root.matrixWorld.clone().invert();
+ root.traverse(o=>{if(!o.isMesh)return;fraTune(o.material);const local=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld);const im=new THREE.InstancedMesh(o.geometry,o.material,list.length);
+  list.forEach((it,i)=>{im.setMatrixAt(i,it.m.clone().multiply(local));if(it.c&&(o.material.name==='FW_Plaster'||o.material.name==='FW_SandLight'))im.setColorAt(i,it.c)});
+  if(im.instanceColor&&o.material.name==='FW_SandLight')o.material.color.set(0xffffff);im.castShadow=im.receiveShadow=true;keepGeo(im);cityGroup.add(im)})}
+function fraClone(name,x,z,rot,s=1){const r=FRA_SET.scene.getObjectByName(name);if(!r)return null;const m=r.clone(true);m.position.set(x,0,z);m.rotation.y=rot;m.scale.setScalar(s);m.traverse(k=>{if(k.isMesh){k.castShadow=k.receiveShadow=true;k.userData.keepGeo=true;fraTune(k.material)}});cityGroup.add(m);return m}
+function cobbleTex(){const cv=document.createElement('canvas');cv.width=cv.height=512;const x=cv.getContext('2d');x.fillStyle='#3a3632';x.fillRect(0,0,512,512);
+ let s=7;const r=()=>(s=(s*16807)%2147483647)/2147483647;for(let row=0;row<24;row++)for(let col=0;col<24;col++){const cx=col*21.3+(row%2)*10.6+r()*3-2,cy=row*21.3+r()*3-2,w=15+r()*6,h=15+r()*5;const g=78+r()*44;
+  x.fillStyle=`rgb(${g+12},${g+4},${g-6})`;x.beginPath();x.ellipse(cx+10,cy+10,w/2,h/2,r()*1.2,0,7);x.fill();x.fillStyle='rgba(255,255,255,.05)';x.beginPath();x.ellipse(cx+8,cy+7,w/4,h/6,0,0,7);x.fill()}
+ const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
+function placeFra(city){const F=FRC;if(!F||!FRA_SET)return;
+ // 1. cobblestones through the Altstadt
+ {let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const h of F.houses){x0=Math.min(x0,h.c[0]);x1=Math.max(x1,h.c[0]);z0=Math.min(z0,h.c[1]);z1=Math.max(z1,h.c[1])}x0-=35;x1+=35;z0-=35;z1+=35;
+  const ct=cobbleTex();ct.repeat.set((x1-x0)/3.2,(z1-z0)/3.2);const g=new THREE.PlaneGeometry(x1-x0,z1-z0).rotateX(-Math.PI/2);const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({map:ct,roughness:.85,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1}));
+  m.position.set((x0+x1)/2,.012,(z0+z1)/2);m.receiveShadow=true;cityGroup.add(m)}
+ // 2. the houses: stepped stone gables on the Römer side, half-timbered everywhere else, each facing its street
+ const fl=city.footLines||[];const nearPath=(x,z)=>{let b=null,bd=1e9;for(const l of fl)for(let i=0;i<l.length-1;i++){const d=segDist(x,z,l[i],l[i+1]);if(d<bd){bd=d;const a=l[i],q=l[i+1],dx=q[0]-a[0],dz=q[1]-a[1],L2=dx*dx+dz*dz||1;let t=((x-a[0])*dx+(z-a[1])*dz)/L2;t=Math.max(0,Math.min(1,t));b=[a[0]+dx*t,a[1]+dz*t]}}return b};
+ const lists={fachwerk:[],stepgable:[]};let k=0;
+ for(const h of F.houses){const toSq=Math.hypot(h.c[0]-F.sq[0],h.c[1]-F.sq[1])<55;const tw=toSq?F.sq:nearPath(h.c[0],h.c[1]);const f=fraFront(h.c,h.u,h.ext,tw);
+  const fw=f.e===h.ext[0]?h.ext[1]:h.ext[0],fd=f.e;const rot=Math.atan2(f.dx,f.dz);const sx=Math.max(.55,Math.min(1.7,fw/8)),sz=Math.max(.55,Math.min(1.8,fd/10));
+  const m=new THREE.Matrix4().compose(new THREE.Vector3(h.c[0],0,h.c[1]),new THREE.Quaternion().setFromAxisAngle(UP,rot),new THREE.Vector3(sx,1+(k%3)*.06,sz));
+  const pal=FRA_TINT[h.type];lists[h.type].push({m,c:new THREE.Color(pal[(k*5+2)%pal.length])});k++;h.rot=rot;h.front=[h.c[0]+f.dx*(fd/2+.6),h.c[1]+f.dz*(fd/2+.6)];
+  addSolid(rectRing({x:h.c[0],z:h.c[1],rot},-sx*4.1,-sz*5.2,sx*4.1,sz*5.6),16)}
+ fraInst('fachwerk',lists.fachwerk);fraInst('stepgable',lists.stepgable);
+ // 3. the Kaiserdom tower
+ if(F.dom){fraClone('dom',F.dom.c[0],F.dom.c[1],-F.dom.ang);addSolid(rectRing({x:F.dom.c[0],z:F.dom.c[1],rot:-F.dom.ang},-8.6,-8.6,8.6,8.6),95)}
+ // 4. the Christmas market on the Römerberg: Justitia fountain, the big tree, rows of lit stalls
+ let jx=F.sq[0]-4,jz=F.sq[1]+12;for(const w of city.water||[]){const c=centroid(w[0]);if(Math.hypot(c[0]-F.sq[0],c[1]-F.sq[1])<30){jx=c[0];jz=c[1];break}}
+ fraClone('justitia',jx,jz,0);addSolid(rectRing({x:jx,z:jz,rot:0},-3.6,-3.6,3.6,3.6),1.2);F.just=[jx,jz];
+ const tx=F.sq[0]+8,tz=F.sq[1]-16;fraClone('xtree',tx,tz,0);addSolid(rectRing({x:tx,z:tz,rot:0},-2.2,-2.2,2.2,2.2),18);F.tree=[tx,tz];
+ const st=[];for(const side of[-1,1])for(let z=F.sq[1]-34;z<=F.sq[1]+34;z+=5.2){const x=F.sq[0]+side*15;if(z>F.sq[1]-14&&z<F.sq[1]+20)continue;if(Math.hypot(x-jx,z-jz)<9||Math.hypot(x-tx,z-tz)<8)continue;if(!okSpot(x,z,1.9)||inBuilding(x,z,2))continue;
+  const rot=side<0?Math.PI/2:-Math.PI/2;st.push({m:place(x,z,rot)});addSolid(rectRing({x,z,rot},-1.8,-1.5,1.8,1.6),3.4)}
+ fraInst('stall',st);
+ {const gl=new THREE.PointLight(0xffc27a,8,40);gl.position.set(F.sq[0],6,F.sq[1]);cityGroup.add(gl);F.glow=gl}
+ // string lights criss-crossing the square
+ {const pts=[];for(let i=0;i<7;i++){const z=F.sq[1]-30+i*10;for(let t=0;t<=1;t+=1/40){const x=F.sq[0]-16+32*t;pts.push(x,6.5-Math.sin(Math.PI*t)*1.6,z)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));const pm=new THREE.PointsMaterial({color:0xffd59a,size:.35,sizeAttenuation:true,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending});
+  cityGroup.add(new THREE.Points(g,pm));F.bulbs=pm}
+ // 5. Nour's flat: a wreath and a lantern on the door of an Ostzeile house facing the market
+ let ost=F.houses.filter(h=>h.type==='fachwerk'&&Math.hypot(h.c[0]-F.sq[0],h.c[1]-F.sq[1])<55&&h.c[0]>F.sq[0]).sort((a,b)=>Math.abs(a.c[1]-F.sq[1])-Math.abs(b.c[1]-F.sq[1]))[0]||F.houses[0];
+ if(ost){const [fx,fz]=ost.front;F.nour=[fx+Math.sin(ost.rot)*1.4,fz+Math.cos(ost.rot)*1.4];F.nourRot=ost.rot;
+  const w=new THREE.Mesh(new THREE.TorusGeometry(.38,.11,8,20),new THREE.MeshStandardMaterial({color:0x1f4a2c,roughness:.8}));const dx=Math.cos(ost.rot),dz=-Math.sin(ost.rot);
+  w.position.set(fx-Math.sin(ost.rot)*.45+dx*(-2.3*.8),1.9,fz-Math.cos(ost.rot)*.45+dz*(-2.3*.8));w.rotation.y=ost.rot;cityGroup.add(w);
+  const bow=new THREE.Mesh(new THREE.SphereGeometry(.12,8,6),new THREE.MeshStandardMaterial({color:0xb01e1e}));bow.position.copy(w.position);bow.position.y-=.36;cityGroup.add(bow);
+  const ln=new THREE.PointLight(0xffc98a,3,8);ln.position.set(fx,2.8,fz);cityGroup.add(ln)}
+ // 6. the Eiserner Steg: an iron truss footbridge over the Main
+ {const steel=new THREE.MeshStandardMaterial({color:0x4a5a66,roughness:.45,metalness:.6}),bars=[];
+  let found=null;for(const l of fl){for(let i=0;i<l.length-1&&!found;i++){const p=l[i],q2=l[i+1],SL=Math.hypot(q2[0]-p[0],q2[1]-p[1]);if(SL<50)continue;let f0=-1,f1=-1;
+    for(let s=0;s<=SL;s+=3){const x=p[0]+(q2[0]-p[0])*s/SL,z=p[1]+(q2[1]-p[1])*s/SL;if(!onLand(x,z)){if(f0<0)f0=s;f1=s}}
+    if(f0<0||f1-f0<50)continue;const mx=p[0]+(q2[0]-p[0])*(f0+f1)/2/SL,mz=p[1]+(q2[1]-p[1])*(f0+f1)/2/SL,ux0=(q2[0]-p[0])/SL,uz0=(q2[1]-p[1])/SL;
+    if(Math.abs(mx)>city.half-30||Math.abs(mz)>city.half-30||Math.abs(p[0])>city.half||Math.abs(p[1])>city.half||Math.abs(q2[0])>city.half||Math.abs(q2[1])>city.half)continue;
+    if(onLand(mx-uz0*30,mz+ux0*30)||onLand(mx+uz0*30,mz-ux0*30))continue;found=[[p[0]+ux0*(f0-6),p[1]+uz0*(f0-6)],[p[0]+ux0*(f1+6),p[1]+uz0*(f1+6)]]}if(found)break}
+  if(found){const a0=found[0],a1=found[1],L=Math.hypot(a1[0]-a0[0],a1[1]-a0[1]);
+   const ux=(a1[0]-a0[0])/L,uz=(a1[1]-a0[1])/L,nx=-uz,nz=ux,q=new THREE.Quaternion().setFromAxisAngle(UP,-Math.atan2(uz,ux));
+   bars.push(new THREE.Matrix4().compose(new THREE.Vector3((a0[0]+a1[0])/2,.5,(a0[1]+a1[1])/2),q,new THREE.Vector3(L,.35,4.2)));
+   const spans=2,sl=L/spans,arch=t=>Math.sin(Math.PI*t)*5.5+1.4;
+   for(const sd of[-1,1])for(let sp=0;sp<spans;sp++)for(let s=0;s<sl;s+=2){const t0=s/sl,t1=Math.min(1,(s+2)/sl),p0=sp*sl+s,p1=sp*sl+Math.min(sl,s+2),y0=arch(t0),y1=arch(t1);
+    const X=d=>a0[0]+ux*d+nx*2.1*sd,Z=d=>a0[1]+uz*d+nz*2.1*sd;const cx=(X(p0)+X(p1))/2,cz=(Z(p0)+Z(p1))/2,cy=(y0+y1)/2;const len=Math.hypot(p1-p0,y1-y0);
+    const qq=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,-Math.atan2(uz,ux),Math.atan2(y1-y0,p1-p0),'YXZ'));bars.push(new THREE.Matrix4().compose(new THREE.Vector3(cx,cy,cz),qq,new THREE.Vector3(len,.3,.25)));
+    bars.push(new THREE.Matrix4().compose(new THREE.Vector3(X(p0),(y0+.6)/2+.3,Z(p0)),q,new THREE.Vector3(.14,y0-.4,.14)));
+    if(Math.round(s/2)%2===0){const dl=Math.hypot(2,y0-.7);const qd=new THREE.Quaternion().setFromEuler(new THREE.Euler(0,-Math.atan2(uz,ux),Math.atan2(y0-.7,2),'YXZ'));bars.push(new THREE.Matrix4().compose(new THREE.Vector3((X(p0)+X(p1))/2,(y0+.7)/2+.3,(Z(p0)+Z(p1))/2),qd,new THREE.Vector3(dl,.1,.1)))}}
+   F.steg=[(a0[0]+a1[0])/2,(a0[1]+a1[1])/2]}
+  if(bars.length)keepGeo(instances(new THREE.BoxGeometry(1,1,1),steel,bars))}
+ // 7. Mainhattan on the horizon, red tile roofs, snow
+ addSkyline(city,{R:2600,count:900,hMax:210,hPow:2.6,seed:23,colors:['#9fb3c3','#7f97ab','#c9d3db','#b8b2a6','#d8cfc0','#6f8698']});
+ {const n0=cityGroup.children.length;if(LON_SET)ukRoofs(city);for(let i=n0;i<cityGroup.children.length;i++){const o=cityGroup.children[i];if(o.isMesh&&!o.isInstancedMesh&&o.material&&o.material.color)o.material.color.set(0x9c4a34)}}
+ {const N=2600,p=new Float32Array(N*3);for(let i=0;i<N;i++){p[i*3]=(Math.random()-.5)*90;p[i*3+1]=Math.random()*40;p[i*3+2]=(Math.random()-.5)*90}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));
+  const sm=new THREE.PointsMaterial({color:0xffffff,size:.12,transparent:true,opacity:.85,depthWrite:false});const s=new THREE.Points(g,sm);s.frustumCulled=false;cityGroup.add(s);FRU.snow=s}
+ // where she arrives: in the market between the fountain and the tree, facing the Römer
+ let sp=[F.sq[0]+3,F.sq[1]+2];if(!walkable(sp[0],sp[1])||inBuilding(sp[0],sp[1],.5))sp=freeSpotNear(sp[0],sp[1],1,12);city.spawn=sp;F.sp=sp}
+function fraTick(dt,t){if(!FRC||LOC!=='germany'||!FRU.snow)return;const s=FRU.snow,P=her.position,a=s.geometry.attributes.position;s.position.set(P.x,0,P.z);
+ for(let i=0;i<a.count;i++){let y=a.getY(i)-dt*1.4;if(y<0)y+=40;a.setY(i,y);a.setX(i,a.getX(i)+Math.sin(t*.7+i)*dt*.25)}a.needsUpdate=true;if(FRC.glow)FRC.glow.intensity=night?14:4}
+function fraNight(on){for(const m of FRU.mats)fraNightMat(m,on);if(FRC&&FRC.bulbs)FRC.bulbs.opacity=on?1:.6}
+function fraBells(){if(!SND.ctx||!SND.on)return;const c=SND.ctx;let t=c.currentTime+.4;const N={C:523.3,D:587.3,E:659.3,F:698.5,G:784};
+ const tune='E E E- E E E- E G C D E--- F F F F F E E E E D D E D- G-';for(const tok of tune.split(' ')){const n=tok[0],d=1+(tok.length-1);tone(N[n],t,.5,.04,'sine');tone(N[n]*2,t,.25,.012,'triangle');tone(N[n]*3,t,.15,.006,'sine');t+=.26*d}}
+
+// ---------- Crafted: Dean Village (Well Court, the clock tower, the old bridge) · Heriot-Watt (campus by the loch) ----------
+let DNC=null,HWC=null;
+function deanObj(n){return DEAN_SET&&DEAN_SET.scene.getObjectByName(n)}
+function deanTune(m){if(m.userData.tuned)return;m.userData.tuned=1;if(m.name==='DN_Dial'){m.emissiveIntensity=night?2:.2;DNC&&(DNC.dial=m)}if(m.name==='DN_Win')m.emissiveIntensity=night?1.2:.08}
+function deanClone(n,x,y,z,rot,sc){const r=deanObj(n);if(!r)return null;const m=r.clone(true);m.position.set(x,y,z);m.rotation.y=rot;if(sc)m.scale.set(...sc);m.traverse(k=>{if(k.isMesh){k.castShadow=k.receiveShadow=true;k.userData.keepGeo=true;deanTune(k.material)}});cityGroup.add(m);return m}
+function deanInst(n,list){const r=deanObj(n);if(r&&list.length){r.traverse(k=>{if(k.isMesh)deanTune(k.material)});instanceGLTF(r,list)}}
+function deanOBB(r){let best=0,ang=0;for(let i=0;i<r.length;i++){const a=r[i],b=r[(i+1)%r.length],L=Math.hypot(b[0]-a[0],b[1]-a[1]);if(L>best){best=L;ang=Math.atan2(b[1]-a[1],b[0]-a[0])}}
+ const c=Math.cos(ang),s=Math.sin(ang);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const [x,z] of r){const u=x*c+z*s,v=-x*s+z*c;x0=Math.min(x0,u);x1=Math.max(x1,u);z0=Math.min(z0,v);z1=Math.max(z1,v)}
+ let a2=0;for(let i=0;i<r.length;i++){const p=r[i],q=r[(i+1)%r.length];a2+=p[0]*q[1]-q[0]*p[1]}return{ang,c,s,x0,x1,z0,z1,W:x1-x0,D:z1-z0,fill:Math.abs(a2/2)/((x1-x0)*(z1-z0)||1)}}
+function prepareDean(city){DNC={};
+ const wc=(city.pois||[]).find(p=>/well court/i.test(p.n));const W=wc?wc.c:[10,12];
+ // the Well Court quadrangle: the ring of buildings around the courtyard just north of the river
+ const ring=city.buildings.filter(b=>{const c=centroid(b.p[0]);return Math.hypot(c[0]-6,c[1]+2)<34&&Math.hypot(c[0]-W[0],c[1]-W[1])<40});
+ let cx=0,cz=0,n=0;for(const b of ring)for(const [x,z] of b.p[0]){cx+=x;cz+=z;n++}DNC.court=n?[cx/n,cz/n]:W.slice();DNC.ring=new Set(ring);DNC.wc=W;
+ city.buildings.forEach((b,i)=>{b.noShop=1;if(DNC.ring.has(b)){b.v=15;b.h=Math.max(b.h,12)}else{const hv=(i*2654435761>>>0)%997/997;b.v=hv<.45?15:hv<.75?16:undefined;if(b.h<8)b.h=8+hv*4}})}
+function deanGround(x,z){const D=DNC;if(!D)return 0;
+ if(D.br){const [lx,lz]=toLocal(D.br,x,z);if(Math.abs(lz)<1.5&&Math.abs(lx)<11.5){const ax=Math.abs(lx);return ax<=8?(3.0-.25*(lx/8)**2)*.7:Math.max(0,1.925*(1-(ax-8)/3.5))}}
+ if(D.st){const [lx,lz]=toLocal(D.st,x,z);if(Math.abs(lx)<.75&&lz<=.1&&lz>-6.1)return lz>-4.76?Math.min(3.36,(-lz)/.34*.24):3.36}
+ return 0}
+function placeDean(city){const D=DNC;if(!D||!DEAN_SET)return;const C=D.court;
+ // 1. the old stone bridge where the footpath crosses the Water of Leith, nearest Well Court
+ let br=null;for(const l of city.footLines)for(let i=0;i<l.length-1;i++){const a=l[i],b=l[i+1],mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;if(onLand(mx,mz))continue;const d=Math.hypot(mx-C[0],mz-C[1]);if(!br||d<br.d)br={d,a,b}}
+ if(br&&br.d<80){let {a,b}=br;let mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
+  // centre the span over the water along this line
+  const ux=Math.cos(ang),uz=Math.sin(ang);let t0=-30,t1=30;for(let t=0;t>-30;t-=.5)if(onLand(mx+ux*t,mz+uz*t)){t0=t;break}for(let t=0;t<30;t+=.5)if(onLand(mx+ux*t,mz+uz*t)){t1=t;break}
+  const cxb=mx+ux*(t0+t1)/2,czb=mz+uz*(t0+t1)/2;D.br={x:cxb,z:czb,rot:-ang};deanClone('dn_bridge',cxb,0,czb,-ang,[1,.7,1]);
+  const rm=new THREE.MeshStandardMaterial({color:0x9b8f7f,roughness:.9,side:THREE.DoubleSide});const hT=1.925,L0=8,L1=11.6,hw=1.7;for(const sd of[-1,1]){const P=[[L0,0,-hw],[L1,0,-hw],[L0,hT,-hw],[L0,0,hw],[L1,0,hw],[L0,hT,hw]].map(([x,y,z])=>[x*sd,y,z]);const F=[[0,1,2],[3,5,4],[0,3,4,1],[1,4,5,2],[0,2,5,3]];const pos=[];
+  for(const f of F){const t=f.length===3?[f]:[[f[0],f[1],f[2]],[f[0],f[2],f[3]]];for(const q of t){const tri=sd>0?q:[q[0],q[2],q[1]];for(const k of tri)pos.push(...P[k])}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();const rp=new THREE.Mesh(g,rm);rp.position.set(cxb,-.02,czb);rp.rotation.y=-ang;rp.castShadow=rp.receiveShadow=true;cityGroup.add(rp)}}
+ // 2. the clock tower at the corner of the quadrangle nearest the bridge, red sandstone and red roofs
+ let tc=null;for(const b of D.ring)for(const [x,z] of b.p[0]){const d=D.br?Math.hypot(x-D.br.x,z-D.br.z):Math.hypot(x-D.wc[0],z-D.wc[1]);if(!tc||d<tc.d)tc={x,z,d}}
+ if(tc){const dx=C[0]-tc.x,dz=C[1]-tc.z,l=Math.hypot(dx,dz)||1;const x=tc.x+dx/l*2.2,z=tc.z+dz/l*2.2;deanClone('dn_clock',x,0,z,Math.atan2(-dx,-dz)+Math.PI/4,null);addSolid(rectRing({x,z,rot:0},-2.6,-2.6,2.6,2.6),24);D.tower=[x,z]}
+ // 3. the forestair to 18 Well Court, against the courtyard side of the quadrangle
+ {let best=null;for(const b of D.ring){const r=b.p[0];for(let i=0;i<r.length;i++){const a=r[i],q=r[(i+1)%r.length],L=Math.hypot(q[0]-a[0],q[1]-a[1]);if(L<8)continue;const mx=(a[0]+q[0])/2,mz=(a[1]+q[1])/2,tx=(q[0]-a[0])/L,tz=(q[1]-a[1])/L;let nx=-tz,nz=tx;if(nx*(C[0]-mx)+nz*(C[1]-mz)<0){nx=-nx;nz=-nz}
+   if(inBuilding(mx+nx*2,mz+nz*2,.2))continue;const d=Math.hypot(mx-C[0],mz-C[1]);if(!best||d<best.d)best={d,mx,mz,tx,tz,nx,nz}}}
+  if(best){const {mx,mz,tx,tz,nx,nz}=best;const ox=mx-tx*2.6+nx*1.0,oz=mz-tz*2.6+nz*1.0,rot=Math.atan2(-tx,-tz);
+   D.st={x:ox,z:oz,rot};deanClone('dn_stair',ox,0,oz,rot,null);D.stairSpot=[ox-tx*1.3+nx*.4,oz-tz*1.3+nz*.4];
+   const pl=[];for(const k of[-2.2,6.6]){const x=mx+tx*k+nx*1.2,z=mz+tz*k+nz*1.2;if(okSpot(x,z,.5))pl.push(place(x,z,k,1.3))}if(ASSET.plant&&pl.length)instanceGLTF(ASSET.plant,pl);
+   const lx=mx+nx*5,lz=mz+nz*5;if(okSpot(lx,lz,.5)&&lnObj&&lnObj('vlamp'))instanceGLTF(lnObj('vlamp'),[place(lx,lz,0,1.05)])}}
+ // 3b. half-timbered gable dormers along the Well Court rooflines, and a green courtyard
+ {const dm=[];for(const b of D.ring){const r=b.p[0];for(let i=0;i<r.length;i++){const a=r[i],q=r[(i+1)%r.length],L=Math.hypot(q[0]-a[0],q[1]-a[1]);if(L<5)continue;const tx=(q[0]-a[0])/L,tz=(q[1]-a[1])/L;let nx=-tz,nz=tx;const mx=(a[0]+q[0])/2,mz=(a[1]+q[1])/2;if(inRing(mx+nx*.8,mz+nz*.8,r)){nx=-nx;nz=-nz}
+   const n=Math.max(1,Math.floor((L-2)/6.5));for(let k=0;k<n;k++){const t=(k+.5)/n*L;const x=a[0]+tx*t-nx*.15,z=a[1]+tz*t-nz*.15;dm.push(place(x,z,Math.atan2(nx,nz),1,b.h))}}}
+  deanInst('dn_dormer',dm.slice(0,160));
+  const [cx,cz]=C;let R=0;for(let r=2;r<14;r+=.5){let ok=true;for(let a=0;a<6.28;a+=.4)if(inBuilding(cx+Math.cos(a)*r,cz+Math.sin(a)*r,.3)){ok=false;break}if(!ok)break;R=r}
+  if(R>4){const lw=new THREE.Mesh(new THREE.CircleGeometry(R-2.5,32).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x6f9a4a,roughness:.95,map:tex.leafy_grass?.diff||null,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}));lw.position.set(cx,.04,cz);lw.receiveShadow=true;cityGroup.add(lw);
+   const ed=new THREE.Mesh(new THREE.RingGeometry(R-2.5,R-2.1,32).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0x8d8273,roughness:.9}));ed.position.set(cx,.06,cz);cityGroup.add(ed);
+   const tr2=[place(cx+R*.25,cz-R*.15,1,.9)],pl=[];for(let k=0;k<6;k++){const a=k/6*6.283;pl.push(place(cx+Math.cos(a)*(R-1.3),cz+Math.sin(a)*(R-1.3),a,1.2))}
+   keepGeo(instances(MATS.tree.trunk,MATS.tree.trunkMat,tr2));keepGeo(instances(MATS.tree.crown,MATS.tree.crownMat,tr2));if(ASSET.plant)instanceGLTF(ASSET.plant,pl);
+   if(DT_SET)instanceGLTF(DT_SET.scene.getObjectByName('dt_bench'),[place(cx-R*.35,cz+R*.2,.6)])}
+  else{// irregular courtyard: small lawns with a tree each wherever there is room, planters along the walls
+   const spots=[];for(let gx=-18;gx<=18;gx+=3)for(let gz=-18;gz<=18;gz+=3){const x=cx+gx,z=cz+gz;if(Math.hypot(gx,gz)>19||!okSpot(x,z,3.2)||inRoad(x,z))continue;if(D.st&&Math.hypot(x-D.st.x,z-D.st.z)<6)continue;if(!spots.some(q=>Math.hypot(q[0]-x,q[1]-z)<7))spots.push([x,z])}
+   const lm=new THREE.MeshStandardMaterial({color:0x6f9a4a,roughness:.95,map:tex.leafy_grass?.diff||null,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4}),em=new THREE.MeshStandardMaterial({color:0x8d8273,roughness:.9}),trs=[];
+   for(const [x,z] of spots.slice(0,5)){const lw=new THREE.Mesh(new THREE.CircleGeometry(2.6,24).rotateX(-Math.PI/2),lm);lw.position.set(x,.04,z);lw.receiveShadow=true;cityGroup.add(lw);const ed=new THREE.Mesh(new THREE.TorusGeometry(2.7,.16,4,24).rotateX(Math.PI/2),em);ed.position.set(x,.1,z);cityGroup.add(ed);trs.push(place(x,z,x,.8))}
+   if(trs.length){keepGeo(instances(MATS.tree.trunk,MATS.tree.trunkMat,trs));keepGeo(instances(MATS.tree.crown,MATS.tree.crownMat,trs))}
+   const pl=[];for(const b of D.ring){const r=b.p[0];for(let i=0;i<r.length;i++){const a=r[i],q=r[(i+1)%r.length],L=Math.hypot(q[0]-a[0],q[1]-a[1]);if(L<6)continue;const tx=(q[0]-a[0])/L,tz=(q[1]-a[1])/L;let nx=-tz,nz=tx;const mx=(a[0]+q[0])/2,mz=(a[1]+q[1])/2;if(nx*(C[0]-mx)+nz*(C[1]-mz)<0){nx=-nx;nz=-nz}if(Math.hypot(mx-C[0],mz-C[1])>24)continue;
+    for(let t=2;t<L-1;t+=4.5){const x=a[0]+tx*t+nx*.9,z=a[1]+tz*t+nz*.9;if(okSpot(x,z,.5)&&!(D.st&&Math.hypot(x-D.st.x,z-D.st.z)<4))pl.push(place(x,z,t,1.15))}}}
+   if(ASSET.plant&&pl.length)instanceGLTF(ASSET.plant,pl.slice(0,40))}}
+ // red pantiles only on Well Court and the old mill buildings by the river
+ D.red=new Set(D.ring);for(const b of city.buildings){if(b.h>15)continue;const c=centroid(b.p[0]);if(Math.hypot(c[0]-C[0],c[1]-C[1])>140)continue;if(b.p[0].some(([x,z])=>[[14,0],[-14,0],[0,14],[0,-14]].some(([ox,oz])=>!onLand(x+ox,z+oz))))D.red.add(b)}
+ // 4. crow-stepped gables on the narrow ends of the old houses
+ const gab=[];for(const b of city.buildings){if(b.h>20)continue;const o=deanOBB(b.p[0]);if(o.fill<.8||o.D<4||o.D>13||o.W<o.D*1.1)continue;
+  for(const end of[o.x0,o.x1]){const cu=end,cv=(o.z0+o.z1)/2;const wx=cu*o.c-cv*o.s,wz=cu*o.s+cv*o.c;const m=new THREE.Matrix4().compose(new THREE.Vector3(wx,b.h,wz),new THREE.Quaternion().setFromAxisAngle(UP,-o.ang+Math.PI/2),new THREE.Vector3(o.D/8,o.D/8*.9,1));gab.push(m)}}
+ deanInst('dn_crowstep',gab.slice(0,500));
+ // 5. the riverside walk: iron railings, benches and old millstones
+ const sh=shoreline(city,C[0],C[1],140),rl=[],be=[],ms=[];sh.forEach((p,i)=>{rl.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x-p.nx*.3,.55,p.z-p.nz*.3),new THREE.Quaternion().setFromAxisAngle(UP,-Math.atan2(p.uz,p.ux)),new THREE.Vector3(2.4,.06,.06)));
+  for(let k=0;k<4;k++)rl.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x-p.nx*.3+p.ux*(k*.6-1.2),.5,p.z-p.nz*.3+p.uz*(k*.6-1.2)),new THREE.Quaternion(),new THREE.Vector3(.04,1,.04)));
+  const bx=p.x-p.nx*2.4,bz=p.z-p.nz*2.4;if(i%11===5&&okSpot(bx,bz,.8))be.push(place(bx,bz,Math.atan2(-p.uz,p.ux)));if(i%17===9&&okSpot(bx,bz,.8))ms.push(place(bx,bz,Math.atan2(-p.uz,p.ux)+Math.PI/2))});
+ if(rl.length)keepGeo(instances(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({color:0x1c1e20,roughness:.4,metalness:.6}),rl));
+ if(be.length&&DT_SET)instanceGLTF(DT_SET.scene.getObjectByName('dt_bench'),be);deanInst('dn_mill',ms);
+ // 6. the green valley: trees all along the banks
+ const tr=[];for(let gx=-200;gx<200;gx+=6)for(let gz=-160;gz<160;gz+=6){const x=gx+((gx*7+gz*3)%5),z=gz+((gz*5+gx)%4);if(!onLand(x,z)||inRoad(x,z)||inBuilding(x,z,2))continue;let nearW=false;for(const [ox,oz] of[[8,0],[-8,0],[0,8],[0,-8],[12,12],[-12,-12],[12,-12],[-12,12]])if(!onLand(x+ox,z+oz)){nearW=true;break}
+  const g=city.grass.some(p=>inRing(x,z,p[0]));if((nearW||g)&&((gx*13+gz*7)%10+10)%10<6&&okSpot(x,z,2.2))tr.push(place(x,z,gx+gz,1.1+((gx+gz)%5+5)%5*.12))}
+ if(tr.length){keepGeo(instances(MATS.tree.trunk,MATS.tree.trunkMat,tr));keepGeo(instances(MATS.tree.crown,MATS.tree.crownMat,tr))}
+ // 7. arrival: on the far bank by the bridge, looking across the river at Well Court and its clock tower
+ if(D.br){const [a,b]=toWorld(D.br,0,0),side=[0,1].map(k=>toWorld(D.br,k?19:-19,0));let pick=side[0];const dA=Math.hypot(side[0][0]-C[0],side[0][1]-C[1]),dB=Math.hypot(side[1][0]-C[0],side[1][1]-C[1]);pick=dA>dB?side[0]:side[1];
+  city.spawn=okSpot(pick[0],pick[1],.6)||walkable(pick[0],pick[1])?pick:freeSpotNear(pick[0],pick[1],1,10)}
+ D.sp=city.spawn}
+function deanPost(city){if(!DNC||!DNC.red)return;const isRoof=o=>(o.isMesh||o.isInstancedMesh)&&o.material&&o.material.color&&[0x4a5258,0x48535a,0x8a4a34].includes(o.material.color.getHex());
+ const old=[];cityGroup.traverse(o=>{if(isRoof(o))old.push(o)});for(const o of old)o.parent.remove(o);
+ const all=city.buildings;city.buildings=all.filter(b=>!DNC.red.has(b));ukRoofs(city);const mark=new Set(cityGroup.children);city.buildings=all.filter(b=>DNC.red.has(b));ukRoofs(city);city.buildings=all;
+ for(const o of cityGroup.children)if(!mark.has(o)&&o.isMesh&&o.material&&o.material.color&&[0x4a5258,0x48535a].includes(o.material.color.getHex())){o.material=o.material.clone();o.material.color.set(0x8a4632);o.material.roughness=.85}}
+function deanNight(on){if(DNC&&DNC.dial)DNC.dial.emissiveIntensity=on?2:.2}
+// ---------- Heriot-Watt ----------
+function prepareHW(city){HWC={};city.buildings.forEach((b,i)=>{const hv=(i*2654435761>>>0)%997/997;b.v=hv<.6?17:hv<.85?18:12;b.noShop=1;b.h=Math.max(9,Math.min(b.h,16))})}
+function hwPost(city){if(!HWC)return;const rm=[];cityGroup.traverse(o=>{if((o.isMesh||o.isInstancedMesh)&&o.material&&o.material.color){const h=o.material.color.getHex();if(h===0x4a5258||h===0x48535a||h===0x8a4a34)rm.push(o)}});for(const o of rm)o.parent&&o.parent.remove(o)}
+function placeHW(city){const H=HWC;if(!H||!DEAN_SET)return;
+ // the loch: the biggest lake in the map
+ let loch=null;for(const p of city.land)for(const r of p.slice(1)){let a=0;for(let i=0;i<r.length;i++){const q=r[i],w=r[(i+1)%r.length];a+=q[0]*w[1]-w[0]*q[1]}a=Math.abs(a/2);if(!loch||a>loch.a)loch={r,a}}
+ if(loch){const c=centroid(loch.r);H.loch=c;H.lochR=loch.r;
+  const sw=[];for(let k=0;k<7;k++){for(let t=0;t<30;t++){const x=c[0]+(Math.random()-.5)*60,z=c[1]+(Math.random()-.5)*90;if(inRing(x,z,loch.r)&&!onLand(x,z)){const o=deanClone('hw_swan',x,-.82,z,Math.random()*6.28,[1.1,1.1,1.1]);if(o){o.userData.sw={x,z,ph:Math.random()*6.28,r:3+Math.random()*5}};sw.push(o);break}}}H.swans=sw.filter(Boolean);
+  const sh=shoreline(city,c[0],c[1],140),be=[];sh.forEach((p,i)=>{const bx=p.x-p.nx*2.8,bz=p.z-p.nz*2.8;if(i%8===3&&okSpot(bx,bz,.8))be.push(place(bx,bz,Math.atan2(-p.uz,p.ux)))});if(be.length&&DT_SET)instanceGLTF(DT_SET.scene.getObjectByName('dt_bench'),be);
+  // she arrives on the campus-side shore, looking across the loch
+  let best=null;for(const p of sh){const x=p.x-p.nx*12,z=p.z-p.nz*12;if(!okSpot(x,z,.6)||inRoad(x,z))continue;const s=-x;if(!best||s>best.s)best={s,x,z,nx:p.nx,nz:p.nz}}if(best){city.spawn=[best.x,best.z];H.sp=city.spawn;H.fwd=[best.nx,best.nz]}}
+ // parkland: lawns everywhere, paving only around the buildings, and footpaths across the grass
+ {const gt=tex.leafy_grass&&tex.leafy_grass.diff;const lm=new THREE.MeshStandardMaterial({color:0x86b25a,roughness:.95,map:gt?gt.clone():null,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});if(lm.map){lm.map.repeat.set(.22,.22);lm.map.needsUpdate=true}
+  flat(city.land,.008,lm);
+  const pads=[];for(const b of city.buildings){const o=deanOBB(b.p[0]),m=4.5;const P=[[o.x0-m,o.z0-m],[o.x1+m,o.z0-m],[o.x1+m,o.z1+m],[o.x0-m,o.z1+m]].map(([u,v])=>[u*o.c-v*o.s,u*o.s+v*o.c]);pads.push([P])}
+  const pm=MATS.paving.clone();pm.polygonOffset=true;pm.polygonOffsetFactor=-2;pm.polygonOffsetUnits=-2;flat(pads,.012,pm);
+  const fp=[];for(const l of city.footLines)for(let i=0;i<l.length-1;i++){const a=l[i],b=l[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L=Math.hypot(dx,dz);if(L<.3)continue;const nx=-dz/L*1.1,nz=dx/L*1.1;fp.push([[[a[0]+nx,a[1]+nz],[b[0]+nx,b[1]+nz],[b[0]-nx,b[1]-nz],[a[0]-nx,a[1]-nz]]])}
+  const fm=new THREE.MeshStandardMaterial({color:0xc2b9aa,roughness:.9,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});if(fp.length)flat(fp,.014,fm)}
+ // reeds along the loch edge
+ if(H.lochR){const sh2=shoreline(city,H.loch[0],H.loch[1],160),rd=[];sh2.forEach((p,i)=>{if(i%3)return;for(let k=0;k<7;k++){const a=k*2.4+i,r=.4+(k%3)*.35;rd.push(new THREE.Matrix4().compose(new THREE.Vector3(p.x+p.nx*(.6+r)+Math.cos(a)*.4,-.8,p.z+p.nz*(.6+r)+Math.sin(a)*.4),new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.sin(a)*.12,a,Math.cos(a)*.12)),new THREE.Vector3(1,.8+(k%4)*.2,1)))}});
+  const rg=new THREE.ConeGeometry(.05,1.7,4);rg.translate(0,.85,0);if(rd.length)keepGeo(instances(rg,new THREE.MeshStandardMaterial({color:0x6f7d3c,roughness:.9}),rd))}
+ // green fields, farms and woods beyond the edge of the map
+ addSkyline(city,{R:1800,count:160,hMin:6,hMax:12,hPow:1.5,wMin:9,wVar:10,ground:0x5f7d43,colors:['#d8d2c6','#cfc7b8','#e2ddd2','#b9a48c'],seed:5});
+ {const tr3=[],H0=city.half;for(let k=0;k<1100;k++){const a=k*2.399,r=H0*1.05+((k*7919)%1000)/1000*700,x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<H0+4&&Math.abs(z)<H0+4)continue;tr3.push(place(x,z,k,1.3+(k%5)*.15))}
+  keepGeo(instances(MATS.tree.trunk,MATS.tree.trunkMat,tr3));keepGeo(instances(MATS.tree.crown,MATS.tree.crownMat,tr3))}
+ // a wooded campus: trees across the open lawns and paths
+ const tr=[];const hh=(a,b)=>{const v=Math.sin(a*12.9898+b*78.233)*43758.5453;return v-Math.floor(v)};for(let gx=-380;gx<380;gx+=10)for(let gz=-380;gz<380;gz+=10){const x=gx+(hh(gx,gz)-.5)*9,z=gz+(hh(gz,gx)-.5)*9;if(!onLand(x,z)||inRoad(x,z)||inBuilding(x,z,5))continue;const clump=.5+.5*Math.sin(x*.021+1.3)*Math.cos(z*.017-.7);if(hh(x,z)<.18+clump*.32&&okSpot(x,z,2.5))tr.push(place(x,z,gx+gz,1.15+((gx+gz)%5+5)%5*.13))}
+ if(tr.length){keepGeo(instances(MATS.tree.trunk,MATS.tree.trunkMat,tr));keepGeo(instances(MATS.tree.crown,MATS.tree.crownMat,tr))}
+ // the university sign near where she arrives
+ const sp=city.spawn,f=H.fwd||[1,0];for(let k=0;k<30;k++){const side=(k%2?1:-1)*(3.2+Math.floor(k/2)*.6),ah=5.5+Math.floor(k/6);const x=sp[0]+f[0]*ah-f[1]*side,z=sp[1]+f[1]*ah+f[0]*side;if(okSpot(x,z,2.5)&&onLand(x,z)){deanClone('hw_sign',x,0,z,Math.atan2(sp[0]-x,sp[1]-z),null);addSolid(rectRing({x,z,rot:Math.atan2(sp[0]-x,sp[1]-z)},-4.6,-.5,4.6,.5),1.4);H.sign=[x,z];break}}}
+function hwTick(dt,t){if(!HWC||!HWC.swans||LOC!=='edinburgh_uni')return;for(const o of HWC.swans){const s=o.userData.sw;if(!s)continue;const a=s.ph+t*.05;o.position.x=s.x+Math.cos(a)*s.r;o.position.z=s.z+Math.sin(a)*s.r;o.rotation.y=-a;o.position.y=-.82+Math.sin(t*1.3+s.ph)*.02}}
+
+// ---------- Crafted: Amman (Jabal al-Qal'a: the Citadel, Temple of Hercules, the Roman Theatre, white houses on the hills) ----------
+let AMC=null;const AMU={uNight:{value:0},uT:{value:0}};
+function prepareAmman(city){AMC={H:36,G:10};const A=AMC;
+ // the citadel hill: the open ground between the ring roads, flood-filled from the Temple of Hercules
+ const x0=-city.half,z0=-city.half,n=Math.ceil(city.half*2/A.G)+1;A.x0=x0;A.z0=z0;A.n=n;
+ const open=new Uint8Array(n*n),bc=city.buildings.map(b=>({c:centroid(b.p[0]),b}));
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=x0+i*A.G,z=z0+j*A.G;if(Math.abs(x)>city.half-6||Math.abs(z)>city.half-6)continue;if(roadClear(city,x,z)>13)open[j*n+i]=1}
+ const tp=(city.pois||[]).find(p=>/temple of hercules/i.test(p.n));const seed=tp?tp.c:[-170,80];
+ let si=Math.round((seed[0]-x0)/A.G),sj=Math.round((seed[1]-z0)/A.G);let best=1e9;for(let j=0;j<n;j++)for(let i=0;i<n;i++)if(open[j*n+i]){const d=Math.hypot(i-si,j-sj);if(d<best){best=d;A.si=i;A.sj=j}}
+ const comp=new Uint8Array(n*n),q=[[A.si,A.sj]];comp[A.sj*n+A.si]=1;
+ while(q.length){const [i,j]=q.pop();for(const [di,dj] of[[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(a<0||b<0||a>=n||b>=n)continue;const k=b*n+a;if(open[k]&&!comp[k]){comp[k]=1;q.push([a,b])}}}
+ // distance from the edge of the hill (metres), two-pass chamfer
+ const D=new Float32Array(n*n);for(let k=0;k<n*n;k++)D[k]=comp[k]?1e6:0;
+ for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i;if(!D[k])continue;if(i>0)D[k]=Math.min(D[k],D[k-1]+A.G);if(j>0)D[k]=Math.min(D[k],D[k-n]+A.G);if(i>0&&j>0)D[k]=Math.min(D[k],D[k-n-1]+A.G*1.414);if(i<n-1&&j>0)D[k]=Math.min(D[k],D[k-n+1]+A.G*1.414)}
+ for(let j=n-1;j>=0;j--)for(let i=n-1;i>=0;i--){const k=j*n+i;if(!D[k])continue;if(i<n-1)D[k]=Math.min(D[k],D[k+1]+A.G);if(j<n-1)D[k]=Math.min(D[k],D[k+n]+A.G);if(i<n-1&&j<n-1)D[k]=Math.min(D[k],D[k+n+1]+A.G*1.414);if(i>0&&j<n-1)D[k]=Math.min(D[k],D[k+n-1]+A.G*1.414)}
+ A.D=D;
+ // landmarks that get crafted replacements
+ const take=(re,near)=>{let bi=-1,bd=1e9;city.buildings.forEach((b,i)=>{const c=centroid(b.p[0]);const ok=re?re.test(b.n||''):false;const d=near?Math.hypot(c[0]-near[0],c[1]-near[1]):0;if((ok||(near&&d<30))&&d<bd){bd=d;bi=i}});if(bi<0)return null;const b=city.buildings.splice(bi,1)[0];return{c:centroid(b.p[0]),ang:footAng(b.p[0]),r:b.p[0]}};
+ const poi=re=>(city.pois||[]).find(p=>re.test(p.n));
+ const T=poi(/temple of hercules/i),U=poi(/umayyad/i),C=poi(/byzantine church/i),RT=poi(/roman theat/i),OD=poi(/odeon/i);
+ A.temple=take(/temple of hercules/i,T&&T.c)||(T?{c:T.c,ang:0}:null);A.umayyad=take(/umayyad/i,U&&U.c)||(U?{c:U.c,ang:0}:null);A.church=C?{c:C.c,ang:.2}:null;
+ A.theatre=take(/roman theat/i,RT&&RT.c);A.odeon=take(/odeon/i,OD&&OD.c);
+ if(A.theatre){let Rr=0;for(const [x,z] of A.theatre.r)Rr=Math.max(Rr,Math.hypot(x-A.theatre.c[0],z-A.theatre.c[1]));const Rt=Math.min(55,Math.max(30,Rr*.92));const T0=A.temple?A.temple.c:[A.theatre.c[0]-300,A.theatre.c[1]-200];
+  A.th={c:A.theatre.c,rot:Math.atan2(T0[0]-A.theatre.c[0],T0[1]-A.theatre.c[1]),R:Rt,r0:Rt*.22,hh:22,tiers:34}}
+ A.paths=[];for(const l of city.footLines||[])for(let i=0;i<l.length-1;i++){const a=l[i],b=l[i+1];if(ammanD((a[0]+b[0])/2,(a[1]+b[1])/2)>6)A.paths.push([a,b])}
+ // buildings on the hill sit on its slope
+ for(const b of city.buildings){let lo=1e9,hi=-1e9;for(const [x,z] of b.p[0]){const g=ammanGround(x,z);lo=Math.min(lo,g);hi=Math.max(hi,g)}if(hi>.3){b.y0=lo;b.h+=hi-lo;b.noShop=1}}}
+function ammanD(x,z){const A=AMC;if(!A)return 0;const fx=(x-A.x0)/A.G,fz=(z-A.z0)/A.G,i=Math.floor(fx),j=Math.floor(fz);if(i<0||j<0||i>=A.n-1||j>=A.n-1)return 0;const u=fx-i,v=fz-j,n=A.n,D=A.D;
+ return (D[j*n+i]*(1-u)+D[j*n+i+1]*u)*(1-v)+(D[(j+1)*n+i]*(1-u)+D[(j+1)*n+i+1]*u)*v}
+function ammanCit(x,z){const A=AMC;const d=ammanD(x,z)-8;if(d<=0)return 0;const t=Math.min(1,d/48);return A.H*t*t*(3-2*t)}
+function ammanTh(x,z,hillOnly){const T=AMC&&AMC.th;if(!T)return 0;const dx=x-T.c[0],dz=z-T.c[1],c=Math.cos(T.rot),s=Math.sin(T.rot),lx=dx*c-dz*s,lz=dx*s+dz*c,r=Math.hypot(lx,lz);
+ let h=0;if(!hillOnly&&lz<0&&r>T.r0&&r<T.R)h=T.hh*Math.ceil((r-T.r0)/(T.R-T.r0)*T.tiers)/T.tiers;
+ if(!hillOnly&&Math.abs(lx)<T.R*.62&&lz>.5&&lz<6.5)h=Math.max(h,1.2);
+ if(r>=T.R-.5){const f=Math.max(0,Math.min(1,1-lz/(T.R*.45))),e=Math.min(1,(r-T.R)/75);h=Math.max(h,(T.hh+3)*f*(1-e*e*(3-2*e)))}return h}
+function ammanGround(x,z){const A=AMC;if(!A)return 0;return Math.max(ammanCit(x,z),ammanTh(x,z))}
+function ammanCl(name,x,z,rot,y){const r=AMMAN_SET&&AMMAN_SET.scene.getObjectByName(name);if(!r)return null;const m=r.clone(true);m.position.set(x,y==null?ammanGround(x,z):y,z);m.rotation.y=rot||0;m.traverse(k=>{if(k.isMesh){k.castShadow=k.receiveShadow=true;k.userData.keepGeo=true}});cityGroup.add(m);return m}
+function ammanTheatre(c,ang,R,tiers,hh){const g=new THREE.Group(),sm=new THREE.MeshStandardMaterial({color:0xd9c7a6,roughness:.85,map:tex.plaster_grey_04?.diff||null}),dm=new THREE.MeshStandardMaterial({color:0xbfa985,roughness:.9});
+ const r0=R*.22,prof=[new THREE.Vector2(r0,0)];for(let k=0;k<tiers;k++){const r=r0+(R-r0)*k/tiers,y=hh*(k+1)/tiers;prof.push(new THREE.Vector2(r,y),new THREE.Vector2(r+(R-r0)/tiers,y))}prof.push(new THREE.Vector2(R,0));
+ let lg=new THREE.LatheGeometry(prof,48,Math.PI/2,Math.PI).toNonIndexed();lg.computeVertexNormals();{const n=lg.attributes.normal,cc=[];for(let i=0;i<n.count;i++){const up=Math.abs(n.getY(i));const v=up>.7?1:.72;cc.push(v,v*.97,v*.93)}lg.setAttribute('color',new THREE.Float32BufferAttribute(cc,3))}
+ const cav=new THREE.Mesh(lg,new THREE.MeshStandardMaterial({color:0xe2d2b2,roughness:.85,vertexColors:true,map:tex.plaster_grey_04?.diff||null}));cav.material.side=THREE.DoubleSide;g.add(cav);
+ for(let k=0;k<6;k++){const a=Math.PI/2+Math.PI*(k+.5)/6;const st2=new THREE.Mesh(new THREE.BoxGeometry(1.4,.25,R-r0),dm);const rm=(r0+R)/2;st2.position.set(Math.sin(a)*rm,hh/2+.4,Math.cos(a)*rm);st2.rotation.y=a;st2.rotation.x=0;st2.rotation.order='YXZ';st2.rotation.x=-Math.atan2(hh,R-r0);g.add(st2)}
+ for(const band of[.35,.7]){const r=r0+(R-r0)*band;const w=new THREE.Mesh(new THREE.CylinderGeometry(r+.3,r+.3,1.1,48,1,true,Math.PI/2,Math.PI),dm);w.material.side=THREE.DoubleSide;w.position.y=hh*band+.55;g.add(w)}
+ const orch=new THREE.Mesh(new THREE.CircleGeometry(r0,30,0,Math.PI),new THREE.MeshStandardMaterial({color:0xe7d9bd,roughness:.7}));orch.rotation.x=-Math.PI/2;orch.position.y=.06;g.add(orch);
+ const st=new THREE.Mesh(new THREE.BoxGeometry(R*1.25,1.2,6),sm);st.position.set(0,.6,3.5);g.add(st);
+ for(let k=0;k<11;k++){const x=-R*.55+k*R*1.1/10;const col=new THREE.Mesh(new THREE.CylinderGeometry(.45,.5,6,12),sm);col.position.set(x,4.2,5.6);g.add(col)}
+ const ent=new THREE.Mesh(new THREE.BoxGeometry(R*1.15,.8,1.4),sm);ent.position.set(0,7.6,5.6);g.add(ent);
+ g.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true}});g.position.set(c[0],0,c[1]);g.rotation.y=ang;cityGroup.add(g);return g}
+function ammanHills(city){const H=city.half,N=120,M=14,R=1900,pos=[],idx=[],col=[];const hgt=(a,r)=>{const e=(r-H)/(R-H);const n=Math.sin(a*5+1.3)*.5+Math.sin(a*11-.7)*.3+Math.sin(a*23+r*.004)*.2;return Math.max(0,(18+70*e*(1-e*.35))*(.75+.35*n)*Math.min(1,e*6))};AMC.hgt=hgt;
+ for(let i=0;i<=N;i++){const a=i/N*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a),e=Math.min(H/Math.max(Math.abs(ca),Math.abs(sa)),H*1.42)-1;
+  for(let k=0;k<M;k++){const r=e+(R-e)*Math.pow(k/(M-1),1.25);pos.push(ca*r,k?hgt(a,r):0,sa*r);const c=new THREE.Color('#bba98a').lerp(new THREE.Color('#d8c9a8'),(Math.sin(a*7+k)+1)/2*.6);col.push(c.r,c.g,c.b)}}
+ for(let i=0;i<N;i++)for(let k=0;k<M-1;k++){const a=i*M+k,b=a+1,c=a+M,d=c+1;idx.push(a,b,c,b,d,c)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);g.computeVertexNormals();
+ const gr=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95,side:THREE.DoubleSide}));gr.receiveShadow=true;cityGroup.add(gr);
+ // white limestone houses carpet the jabals, flat roofs, warm windows at night
+ const rnd=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(31),list=[],cols=[],pal=['#efe6d6','#e6dac4','#f4eee3','#dcd0b8','#ebe1cf'].map(c=>new THREE.Color(c));
+ for(let t=0;t<4200;t++){const a=rnd()*Math.PI*2,ca=Math.cos(a),sa=Math.sin(a),e=Math.min(H/Math.max(Math.abs(ca),Math.abs(sa)),H*1.42);const r=e+25+Math.pow(rnd(),1.6)*(R-e-200);const y=hgt(a,r);
+  const w=8+rnd()*9,d=8+rnd()*9,hh=6+Math.floor(rnd()*4)*3.2;list.push(new THREE.Matrix4().compose(new THREE.Vector3(ca*r,y+hh/2-2,sa*r),new THREE.Quaternion().setFromAxisAngle(UP,a+rnd()*.6),new THREE.Vector3(w,hh+4,d)));cols.push(pal[Math.floor(rnd()*pal.length)])}
+ const bm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.75});
+ bm.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uNight:AMU.uNight});sh.vertexShader='varying vec3 vSW;varying vec3 vSN;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvSW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;vSN=normalize(mat3(modelMatrix*instanceMatrix)*objectNormal);');
+  sh.fragmentShader='varying vec3 vSW;varying vec3 vSN;uniform float uNight;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+float sd=1.-step(.5,abs(vSN.y));vec2 tg=normalize(vec2(-vSN.z,vSN.x)+1e-4);float u=dot(vSW.xz,tg);vec2 cell=vec2(floor(u/3.),floor(vSW.y/3.2));
+float win=step(.55,fract(u/3.))*step(.45,fract(vSW.y/3.2))*step(.82,fract(vSW.y/3.2)+.3)*sd;float aa=clamp(1.-max(fwidth(u/3.),fwidth(vSW.y/3.2))*1.5,0.,1.);win=mix(.2*sd,win,aa);
+diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.35,.33,.32),win*.75);float hs=fract(sin(dot(cell+floor(vSW.xz/30.),vec2(12.9898,78.233)))*43758.5453);`)
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uNight*vec3(1.,.8,.52)*win*mix(.14,step(.55,hs),aa)*1.1;')};
+ const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),bm,list.length);list.forEach((m,i)=>{im.setMatrixAt(i,m);im.setColorAt(i,cols[i])});im.frustumCulled=false;im.receiveShadow=true;cityGroup.add(im)}
+function ammanHouseMat(){if(AMU.hm)return AMU.hm;const bm=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.75,map:tex.white_plaster_02?.diff||null});
+ bm.onBeforeCompile=sh=>{Object.assign(sh.uniforms,{uNight:AMU.uNight});sh.vertexShader='varying vec3 vSW;varying vec3 vSN;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvSW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;vSN=normalize(mat3(modelMatrix*instanceMatrix)*objectNormal);');
+  sh.fragmentShader='varying vec3 vSW;varying vec3 vSN;uniform float uNight;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+float sd=1.-step(.5,abs(vSN.y));vec2 tg=normalize(vec2(-vSN.z,vSN.x)+1e-4);float u=dot(vSW.xz,tg);vec2 cell=vec2(floor(u/3.),floor(vSW.y/3.2));
+float win=step(.55,fract(u/3.))*step(.45,fract(vSW.y/3.2))*step(.82,fract(vSW.y/3.2)+.3)*sd;float aa=clamp(1.-max(fwidth(u/3.),fwidth(vSW.y/3.2))*1.5,0.,1.);win=mix(.2*sd,win,aa);
+diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.35,.33,.32),win*.75);float hs=fract(sin(dot(cell+floor(vSW.xz/30.),vec2(12.9898,78.233)))*43758.5453);`)
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance+=uNight*vec3(1.,.8,.52)*win*mix(.14,step(.55,hs),aa)*1.1;')};AMU.hm=bm;return bm}
+function ammanPathD(x,z){let d=1e9;for(const [a,b] of AMC.paths)d=Math.min(d,segDist(x,z,a,b));return d}
+// ground detail: flagstones and dry grass, painted once on canvases, blended per vertex
+function ammanDetail(){if(AMC.det)return AMC.det;const mk=(f)=>{const cv=document.createElement('canvas');cv.width=cv.height=512;const x=cv.getContext('2d');f(x);const t=new THREE.CanvasTexture(cv);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t};
+ let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+ const pave=mk(x=>{x.fillStyle='#b3ab9c';x.fillRect(0,0,512,512);let y=0;while(y<512){const h=40+rnd()*50;let xx=-rnd()*60;while(xx<512){const w=50+rnd()*90,l=200+rnd()*45|0;x.fillStyle=`rgb(${l},${l-6|0},${l-16|0})`;x.fillRect(xx+3,y+3,w-6,h-6);for(let k=0;k<30;k++){const q=l-20+rnd()*30|0;x.fillStyle=`rgba(${q},${q-8|0},${q-20|0},.35)`;x.fillRect(xx+3+rnd()*(w-8),y+3+rnd()*(h-8),2+rnd()*6,2+rnd()*4)}xx+=w}y+=h}
+  for(let xx=-512;xx<512;xx+=512){}});
+ const grass=mk(x=>{x.fillStyle='#c8bfa8';x.fillRect(0,0,512,512);for(let k=0;k<9000;k++){const a=rnd(),l=150+rnd()*90|0,px=rnd()*512,py=rnd()*512,len=4+rnd()*10,an=-Math.PI/2+(rnd()-.5)*1.2;x.strokeStyle=a<.15?`rgba(${l-50|0},${l-40|0},${l-90|0},.6)`:`rgba(${l},${l-12|0},${l-50|0},.5)`;x.lineWidth=1+rnd();x.beginPath();x.moveTo(px,py);x.lineTo(px+Math.cos(an)*len,py+Math.sin(an)*len);x.stroke()}
+  for(let k=0;k<260;k++){const l=170+rnd()*60|0;x.fillStyle=`rgba(${l},${l-6|0},${l-18|0},.8)`;x.beginPath();x.ellipse(rnd()*512,rnd()*512,2+rnd()*5,1.5+rnd()*3,rnd()*3,0,7);x.fill()}});
+ return AMC.det={pave,grass}}
+function ammanTerrain(X0,Z0,X1,Z1,hf,skip,st=4){const A=AMC,nx=Math.ceil((X1-X0)/st)+1,nz=Math.ceil((Z1-Z0)/st)+1,pos=[],col=[],idx=[],pw=[];
+ const dry=new THREE.Color('#b29659'),dry2=new THREE.Color('#8f7c49'),pave=new THREE.Color('#d6c8aa'),pave2=new THREE.Color('#bfae8d'),rock=new THREE.Color('#a39274'),olive=new THREE.Color('#7a7745');
+ const nz2=(x,z)=>Math.sin(x*.13+z*.07)*.5+Math.sin(z*.31-x*.19)*.3+Math.sin((x-z)*.71)*.2;
+ const ruins=[A.temple&&A.temple.c,A.umayyad&&A.umayyad.c,A.church&&A.church.c].filter(Boolean);
+ for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=X0+i*st,z=Z0+j*st;let h=hf(x,z);const top=h>A.H-.6;const v=(nz2(x*1.9,z*1.9)+1)/2,v2=(nz2(x*5.3+3,z*4.7)+1)/2;
+  if(h>.2&&!top)h+=nz2(x,z)*Math.min(1.4,h*.1);pos.push(x,h-.04,z);let c;
+  const pd=A.paths.length&&h>.5?ammanPathD(x,z):99,near=ruins.some(r=>Math.hypot(x-r[0],z-r[1])<34);
+  const isP=top&&(pd<3.2||near&&v>.3);pw.push(isP?1:0);
+  if(isP)c=pave.clone().lerp(pave2,v2*.4);
+  else if(top)c=v>.72?rock.clone().lerp(pave,.4):dry.clone().lerp(dry2,v2*.7).lerp(olive,Math.max(0,v-.55)*.6);
+  else c=(v>.66?rock.clone():dry2.clone().lerp(olive,v*.6)).lerp(dry,v2*.3);col.push(c.r,c.g,c.b)}
+ for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,b=a+1,c=a+nx,d=c+1;if(pos[a*3+1]<.03&&pos[b*3+1]<.03&&pos[c*3+1]<.03&&pos[d*3+1]<.03)continue;
+  if(skip){const cx=X0+(i+.5)*st,cz=Z0+(j+.5)*st;if(skip(cx,cz))continue}idx.push(a,c,b,b,c,d)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('pw',new THREE.Float32BufferAttribute(pw,1));g.setIndex(idx);g.computeVertexNormals();
+ const D=ammanDetail(),mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.95});
+ mat.onBeforeCompile=sh=>{sh.uniforms.tP={value:D.pave};sh.uniforms.tG={value:D.grass};
+  sh.vertexShader='attribute float pw;varying float vPw;varying vec3 vWp;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPw=pw;vWp=(modelMatrix*vec4(position,1.)).xyz;');
+  sh.fragmentShader='uniform sampler2D tP,tG;varying float vPw;varying vec3 vWp;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{vec3 p=texture2D(tP,vWp.xz/7.).rgb;vec3 gr=texture2D(tG,vWp.xz/5.).rgb*.6+texture2D(tG,vWp.xz/23.+.37).rgb*.4;float w=smoothstep(.35,.65,vPw);diffuseColor.rgb*=mix(gr*1.25,p*1.2,w);}')};
+ const m=new THREE.Mesh(g,mat);m.receiveShadow=m.castShadow=true;cityGroup.add(m);return m}
+// stepped limestone houses on a slope: each sits on its downhill corner and rises past the uphill one
+function ammanSlopeHouses(cands,hf){const list=[],cols=[],pal=['#efe6d6','#e6dac4','#f4eee3','#dcd0b8','#ebe1cf'].map(c=>new THREE.Color(c));let k=0;
+ for(const [x,z,rot] of cands){k++;const w=7+((k*37)%5),d=7+((k*53)%5),fl=2+((k*7)%3);const c=Math.cos(rot),s=Math.sin(rot);let lo=1e9,hi=-1e9;
+  for(const [u,v] of[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]]){const gh=hf(x+u*c+v*s,z-u*s+v*c);lo=Math.min(lo,gh);hi=Math.max(hi,gh)}
+  const top=hi+fl*3.2,y0=lo-1;list.push(new THREE.Matrix4().compose(new THREE.Vector3(x,(y0+top)/2,z),new THREE.Quaternion().setFromAxisAngle(UP,rot),new THREE.Vector3(w,top-y0,d)));cols.push(pal[k%pal.length]);
+  addSolid(rectRing({x,z,rot},-w/2,-d/2,w/2,d/2),top);(AMC.roofs=AMC.roofs||[]).push([x,z,rot,top])}
+ if(!list.length)return;const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),ammanHouseMat(),list.length);list.forEach((m,i)=>{im.setMatrixAt(i,m);im.setColorAt(i,cols[i])});im.castShadow=im.receiveShadow=true;cityGroup.add(im)}
+function placeAmman(city){const A=AMC;if(!A||!AMMAN_SET)return;
+ // the hill itself: limestone paving along the paths and around the ruins, dry grass, rock outcrops
+ let i0=A.n,i1=0,j0=A.n,j1=0;for(let j=0;j<A.n;j++)for(let i=0;i<A.n;i++)if(A.D[j*A.n+i]>0){i0=Math.min(i0,i);i1=Math.max(i1,i);j0=Math.min(j0,j);j1=Math.max(j1,j)}
+ ammanTerrain(A.x0+(i0-1)*A.G,A.z0+(j0-1)*A.G,A.x0+(i1+1)*A.G,A.z0+(j1+1)*A.G,ammanCit,null,3);
+ // scattered stones and fallen column drums across the top
+ {const st=[],dr=[];for(let k=0;k<900;k++){const i=(k*7919+13)%A.n,j=(k*104729+7)%A.n;if(A.D[j*A.n+i]<52)continue;const x=A.x0+i*A.G+((k*37)%9-4)*1.1,z=A.z0+j*A.G+((k*53)%9-4)*1.1;if(!okSpot(x,z,1.2))continue;
+   const y=ammanGround(x,z),sz=.35+((k*31)%7)*.14;if(k%7===0)dr.push(new THREE.Matrix4().compose(new THREE.Vector3(x,y+.45,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI/2,k,0)),new THREE.Vector3(.9,1.1+(k%3)*.4,.9)));
+   else st.push(new THREE.Matrix4().compose(new THREE.Vector3(x,y+sz*.35,z),new THREE.Quaternion().setFromAxisAngle(UP,k),new THREE.Vector3(sz*1.6,sz*.8,sz)))}
+  const sm=new THREE.MeshStandardMaterial({color:0xd8c9a8,roughness:.9,map:tex.white_plaster_02?.diff||null});keepGeo(instances(new THREE.BoxGeometry(1,1,1),sm,st));keepGeo(instances(new THREE.CylinderGeometry(.5,.5,1,14),sm,dr))}
+ // the lower slopes: stepped limestone houses like the real hillsides
+ {const cands=[];for(let j=1;j<A.n-1;j++)for(let i=1;i<A.n-1;i++){const k=j*A.n+i,d=A.D[k];if(d<10||d>40||((i*3+j*5)%2))continue;const x=A.x0+i*A.G+((i*j)%5-2),z=A.z0+j*A.G+((i+j*3)%5-2);
+   if(A.paths.length&&ammanPathD(x,z)<6||!okSpot(x,z,4))continue;if([A.temple,A.umayyad].some(r=>r&&Math.hypot(x-r.c[0],z-r.c[1])<40))continue;const gx=A.D[k+1]-A.D[k-1],gz=A.D[k+A.n]-A.D[k-A.n];cands.push([x,z,Math.atan2(gx,gz)])}
+  ammanSlopeHouses(cands,ammanCit)}
+ // the crafted ruins
+ if(A.temple){const {c,ang}=A.temple;ammanCl('am_temple',c[0],c[1],-ang+Math.PI/2);A.templeY=ammanGround(c[0],c[1]);const o={x:c[0],z:c[1],rot:-ang+Math.PI/2};addSolid(rectRing(o,-15,-22,15,22),3.2);
+  for(const x of[-9,-3,3])addSolid(rectRing(o,x-1.2,17.8,x+1.2,20.2),A.templeY+17);A.hand=toWorld(o,7,-2)}
+ if(A.umayyad){const {c,ang}=A.umayyad,o={x:c[0],z:c[1],rot:-ang},y=ammanGround(c[0],c[1]);ammanCl('am_umayyad',c[0],c[1],-ang);addSolid(rectRing(o,-4.2,-12.7,4.2,12.7),y+21);addSolid(rectRing(o,-12.7,-4.2,12.7,4.2),y+21);addSolid(rectRing(o,-6.2,-6.2,6.2,6.2),y+21)}
+ if(A.church){const {c,ang}=A.church;ammanCl('am_church',c[0],c[1],ang)}
+ // ruined citadel walls along the rim of the hill
+ const wm=new THREE.MeshStandardMaterial({color:0xcbb994,roughness:.9,map:tex.plaster_grey_04?.diff||null}),wl=[];
+ for(let j=1;j<A.n-1;j++)for(let i=1;i<A.n-1;i++){const k=j*A.n+i,d=A.D[k];if(!(d>44&&d<=54))continue;const x=A.x0+i*A.G,z=A.z0+j*A.G;if(((i*7+j*13)%5)===0)continue;
+  const gx=A.D[k+1]-A.D[k-1],gz=A.D[k+A.n]-A.D[k-A.n],a=Math.atan2(gz,gx)+Math.PI/2;const hh=1.6+((i*31+j*17)%7)*.45;
+  wl.push(new THREE.Matrix4().compose(new THREE.Vector3(x,ammanGround(x,z)+hh/2-.3,z),new THREE.Quaternion().setFromAxisAngle(UP,-a),new THREE.Vector3(10.4,hh,1.4)))}
+ keepGeo(instances(new THREE.BoxGeometry(1,1,1),wm,wl));
+ // the Roman Theatre and the Odeon, down in the valley
+ if(A.th){const R=A.th.R,dir=A.th.rot;A.thObj=ammanTheatre(A.th.c,dir,R,34,22);A.thR=R;
+  ammanTerrain(A.th.c[0]-A.th.R-80,A.th.c[1]-A.th.R-80,A.th.c[0]+A.th.R+80,A.th.c[1]+A.th.R+80,(x,z)=>ammanTh(x,z,true),(x,z)=>{const T=A.th,dx=x-T.c[0],dz=z-T.c[1],c=Math.cos(T.rot),s=Math.sin(T.rot),lx=dx*c-dz*s,lz=dx*s+dz*c;return Math.hypot(lx,lz)<T.R-1.5&&lz<1})}
+ if(A.th){const T=A.th,cands=[];for(let gx=-T.R-75;gx<=T.R+75;gx+=10)for(let gz=-T.R-75;gz<=T.R*.3;gz+=10){const c=Math.cos(T.rot),s=Math.sin(T.rot),x=T.c[0]+gx*c+gz*s,z=T.c[1]-gx*s+gz*c,r=Math.hypot(gx,gz);
+   if(r<T.R+6||ammanTh(x,z,true)<2||!okSpot(x,z,4)||((Math.round(gx/10)+Math.round(gz/10))&1))continue;cands.push([x+((gx*7)%3),z+((gz*5)%3),T.rot+Math.atan2(gx,gz)])}ammanSlopeHouses(cands,(x,z)=>ammanTh(x,z,true))}
+ if(A.odeon){ammanTheatre(A.odeon.c,A.theatre?Math.atan2(A.theatre.c[0]-A.odeon.c[0],A.theatre.c[1]-A.odeon.c[1]):0,22,16,10)}
+ // the flag above the citadel
+ {let fp=null,bd=-1;if(A.theatre&&A.temple){for(let t=.0;t<.7;t+=.02){const x=A.temple.c[0]+(A.theatre.c[0]-A.temple.c[0])*t,z=A.temple.c[1]+(A.theatre.c[1]-A.temple.c[1])*t;const d=ammanD(x,z);if(d>58&&d>bd*.0){fp=[x,z];bd=d}}}
+  if(fp&&A.theatre){const dx=A.theatre.c[0]-A.temple.c[0],dz=A.theatre.c[1]-A.temple.c[1],l=Math.hypot(dx,dz);for(const s2 of[28,-28,40,-40]){const q=[fp[0]-dz/l*s2,fp[1]+dx/l*s2];if(ammanD(q[0],q[1])>52){fp=q;break}}}
+  if(!fp&&A.temple)fp=[A.temple.c[0]+30,A.temple.c[1]];if(fp){ammanCl('am_flagpole',fp[0],fp[1],0);A.flagP=fp;
+   const cv=document.createElement('canvas');cv.width=384;cv.height=192;const x2=cv.getContext('2d');x2.fillStyle='#111';x2.fillRect(0,0,384,64);x2.fillStyle='#fff';x2.fillRect(0,64,384,64);x2.fillStyle='#007a3d';x2.fillRect(0,128,384,64);
+   x2.fillStyle='#ce1126';x2.beginPath();x2.moveTo(0,0);x2.lineTo(192,96);x2.lineTo(0,192);x2.fill();x2.fillStyle='#fff';x2.beginPath();for(let k=0;k<14;k++){const a=-Math.PI/2+k*Math.PI/7,r=k%2?7:17;x2.lineTo(62+Math.cos(a)*r,96+Math.sin(a)*r)}x2.fill();
+   const ft=new THREE.CanvasTexture(cv);ft.colorSpace=THREE.SRGBColorSpace;const fg=new THREE.PlaneGeometry(18,9,24,8);fg.translate(9,0,0);
+   const fm=new THREE.MeshStandardMaterial({map:ft,side:THREE.DoubleSide,roughness:.8});fm.onBeforeCompile=sh=>{sh.uniforms.uT=AMU.uT;sh.vertexShader='uniform float uT;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nfloat k=position.x/18.;transformed.z+=sin(position.x*.45-uT*3.2)*1.1*k+sin(position.x*.9-uT*5.)*.3*k;transformed.y+=sin(position.x*.3-uT*2.)*.4*k;')};
+   const fl=new THREE.Mesh(fg,fm);fl.position.set(fp[0]+.3,ammanGround(fp[0],fp[1])+45,fp[1]);fl.rotation.y=-.6;fl.castShadow=true;cityGroup.add(fl);addSolid([[fp[0]-1.3,fp[1]-1.3],[fp[0]+1.3,fp[1]-1.3],[fp[0]+1.3,fp[1]+1.3],[fp[0]-1.3,fp[1]+1.3]],ammanGround(fp[0],fp[1])+50)}}
+ // the sunset viewpoint on the rim, looking down to the theatre and across the jabals
+ {const v=[.55,-.83];let best=null,cx=0,cz=0,cn=0;for(let j=0;j<A.n;j++)for(let i=0;i<A.n;i++)if(A.D[j*A.n+i]>40){cx+=A.x0+i*A.G;cz+=A.z0+j*A.G;cn++}cx/=cn;cz/=cn;
+  for(let j=1;j<A.n-1;j++)for(let i=1;i<A.n-1;i++){const d=A.D[j*A.n+i];if(d<54||d>62)continue;const x=A.x0+i*A.G,z=A.z0+j*A.G;if(Math.hypot(x-cx,z-cz)>170)continue;let clear=true;for(let t=8;t<90;t+=6)if(inBuilding(x+v[0]*t,z+v[1]*t,1)){clear=false;break}if(!clear)continue;const sc=(x-cx)*v[0]+(z-cz)*v[1];if(okSpot(x,z,2)&&(!best||sc>best.sc))best={x,z,sc}}
+  if(best){const vp=[best.x,best.z];A.view=vp;A.viewAng=Math.atan2(v[0],v[1]);const be=[];for(const s2 of[-1.6,1.6]){const [bx,bz]=toWorld({x:vp[0],z:vp[1],rot:A.viewAng},s2,-2.2);be.push(place(bx,bz,A.viewAng+Math.PI/2,1,ammanGround(bx,bz)))}if(DT_SET)instanceGLTF(DT_SET.scene.getObjectByName('dt_bench'),be)}}
+ // rooftop life on the city's flat roofs: water tanks and satellite dishes
+ const tk=[],ds=[],bu=[];city.buildings.forEach((b,i)=>{if(b.h>22||b.v===14)return;const c=centroid(b.p[0]),y=b.h+(b.y0||0);if(!inRing(c[0],c[1],b.p[0]))return;const r=(i*2654435761>>>0)%1000/1000;
+  tk.push(place(c[0]+(r-.5)*2,c[1]+(r-.5)*1.5,r*6,1,y));if(r>.45)ds.push(place(c[0]-1.8,c[1]+1.6,r*9,1,y));if(r>.86){const [x,z]=b.p[0][0];bu.push(place(x,z,r*5,.9,b.y0||0))}});
+ for(const [x,z,rot,top] of A.roofs||[]){tk.push(place(x,z,rot,1,top));if((x*13|0)%3===0)ds.push(place(x-1.6,z+1.4,rot,1,top))}instTH2(AMMAN_SET,'am_tank',tk);instTH2(AMMAN_SET,'am_dish',ds);if(DAM_SET)instTH2(DAM_SET,'bush',bu);
+ ammanHills(city);
+ {const tr=[];for(let k=0;k<420;k++){const i=(k*7919)%A.n,j=(k*104729)%A.n,d=A.D[j*A.n+i];if(d<14||d>90)continue;const x=A.x0+i*A.G+((k*37)%9-4),z=A.z0+j*A.G+((k*53)%9-4);if(!okSpot(x,z,2.5))continue;tr.push(place(x,z,k,.8+(k%5)*.1,ammanGround(x,z)-.2))}
+  if(tr.length&&MATS.tree){keepGeo(instances(MATS.tree.trunk,MATS.tree.trunkMat,tr));keepGeo(instances(MATS.tree.crown,MATS.tree.crownMat,tr))}}
+ {const lt=tex.white_plaster_02&&tex.white_plaster_02.diff;if(lt)AMMAN_SET.scene.traverse(k=>{if(k.isMesh&&/^AM_Lime$|AM_Dome/.test(k.material.name)&&!k.material.map){k.material.map=lt;k.material.needsUpdate=true}})}
+ // arrive by the Umayyad gateway on top of the hill
+ if(A.umayyad){const {c,ang}=A.umayyad;const o={x:c[0],z:c[1],rot:-ang};let sp=null,bd=1e9;const T=A.temple?A.temple.c:[c[0]+50,c[1]+50];for(const [lx,lz] of[[0,-34],[0,34],[34,0],[-34,0],[25,25],[-25,25],[25,-25],[-25,-25]]){const [x,z]=toWorld(o,lx,lz);const d=Math.hypot(x-T[0],z-T[1]);if(ammanD(x,z)>40&&okSpot(x,z,1)&&d<bd){sp=[x,z];bd=d}}if(sp)city.spawn=sp;A.gate=c}
+ A.sp=city.spawn}
+function ammanNearView(){const A=AMC;if(!A||!A.view||LOC!=='amman'||A.sun)return false;const P=her.position;return Math.hypot(P.x-A.view[0],P.z-A.view[1])<6}
+function ammanSunset(){const A=AMC;A.sun={t0:performance.now()};if(A.fog0==null)A.fog0=scene.fog.density;scene.fog.density=A.fog0*.45;const P=her.position;ps.face=A.viewAng;her.rotation.y=ps.face;toast('Sunset over Amman');
+ if(SND.ctx&&SND.on){const c=SND.ctx,t0=c.currentTime+.2,D=293.7,f=r=>D*Math.pow(2,r/12);const sc=[0,1,4,5,7,8,10,12];
+  const ph=[[0,4,5,7,5,4,1,0],[7,8,7,5,4,5,4,1],[0,1,4,5,7,10,8,7],[5,4,1,0,1,4,1,0]];let t=t0;tone(D/2,t0,26,.025,'sine');tone(D*.75,t0,26,.012,'sine');
+  for(const p of ph){for(let k=0;k<p.length;k++){const n=sc.indexOf(p[k])>=0?p[k]:p[k];tone(f(n),t,.55,.035,'triangle');tone(f(n)*2,t,.2,.008,'sine');t+=k%4===3?.75:.5}t+=.6}}}
+function ammanTick(dt,t,mv){AMU.uT.value=t;const A=AMC;if(!A||LOC!=='amman'||!A.sun)return;const s=(performance.now()-A.sun.t0)/1000;
+ if(s>24||mv>0&&s>1.5){A.sun=null;if(A.fog0!=null)scene.fog.density=A.fog0;if(!S.got.amman_sunset){S.got.amman_sunset=1;S.hearts++;S.coins+=2;save();$('hc').textContent=S.hearts;toast('+1 heart · a sunset over Amman together');chime('heart')}}}
+function ammanCam(){const A=AMC;if(!A||!A.sun||LOC!=='amman'||dlg)return null;const P=her.position,a=A.viewAng,s=(performance.now()-A.sun.t0)/1000,k=Math.min(1,s/5);
+ const back=6+k*9,up=2+k*4;return[[P.x-Math.sin(a)*back+Math.cos(a)*2,P.y+up,P.z-Math.cos(a)*back-Math.sin(a)*2],[P.x+Math.sin(a)*120,P.y-14+k*4,P.z+Math.cos(a)*120]]}
+function ammanNight(on){AMU.uNight.value=on?1:0}
 
 // ---------- Story: people, quests, places (from the 2D game's data) ----------
 let GD=null,LOC='dubai_oasis';
@@ -1077,11 +1546,11 @@ const PLACES={
  london_westminster:{file:'city_westminster.json',name:'Westminster',region:'uk',crafted:'wm'},
  london_westend:{file:'city_westend.json',name:'West End · Soho',region:'uk',crafted:'we'},
  edinburgh_oldtown:{file:'city_edioldtown.json',name:'Old Town',region:'scot',crafted:'edi'},
- edinburgh_dean:{file:'city_dean.json',name:'Dean Village',region:'scot'},
- edinburgh_uni:{file:'city_hw.json',name:'Heriot-Watt',region:'scot'},
- leicester:{file:'city_oadby.json',name:'Oadby',region:'uk'},
- germany:{file:'city_frankfurt.json',name:'Frankfurt',region:'eu'},
- amman:{file:'city_amman.json',name:'Amman',region:'levant'},
+ edinburgh_dean:{file:'city_dean.json',name:'Dean Village',region:'scot',crafted:'dean'},
+ edinburgh_uni:{file:'city_hw.json',name:'Heriot-Watt',region:'scot',crafted:'hw'},
+ leicester:{file:'city_oadby.json',name:'Oadby',region:'uk',crafted:'oadby'},
+ germany:{file:'city_frankfurt.json',name:'Frankfurt · Römerberg',region:'eu',crafted:'fra'},
+ amman:{file:'city_amman.json',name:'Amman · the Citadel',region:'levant',crafted:'amman'},
  home:{name:'Home · Apartment 1701',region:'gulf',interior:1}};
 const MALLS=['dubai_downtown','dubai_hills','abudhabi_yasmall'];
 const OUTDOOR=Object.keys(PLACES).filter(k=>!PLACES[k].interior);
@@ -1161,6 +1630,9 @@ function spawnPeople(){for(const p of people){cityGroup.remove(p);p.userData.dom
  if(!CITY)return;const sp=CITY.spawn;
  for(const n of GD.npcs.filter(n=>n.location===LOC)){let base=sp;
   if(n.id==='moomoo'&&CR&&LOC==='dubai_oasis'){const [x,z]=toWorld(CR,1.2,SO2D/2+2.2);const m=personMesh(n);m.position.set(x,.45,z);m.rotation.y=CR.rot;m.userData.npc=n;m.userData.baseY=.45;cityGroup.add(m);people.push(m);continue}
+  if((n.id==='hazel'||n.id==='rhiannon')&&EDC&&EDC.fountain&&LOC==='edinburgh_oldtown'){const [fx,fz]=EDC.fountain,sp=CITY.spawn,dx=sp[0]-fx,dz=sp[1]-fz,l=Math.hypot(dx,dz)||1,sd=n.id==='hazel'?1:-1;const x=fx+dx/l*9+(-dz/l)*sd*4.5,z=fz+dz/l*9+(dx/l)*sd*4.5;const m=personMesh(n);m.position.set(x,0,z);m.rotation.y=Math.atan2(sp[0]-x,sp[1]-z);m.userData.npc=n;cityGroup.add(m);people.push(m);continue}
+  if(n.id==='chloe'&&ODC&&ODC.chloe&&LOC==='leicester'){const [x,z]=ODC.chloe;const m=personMesh(n);m.position.set(x,0,z);m.rotation.y=Math.atan2(CITY.spawn[0]-x,CITY.spawn[1]-z);m.userData.npc=n;cityGroup.add(m);people.push(m);continue}
+  if(n.id==='nour'&&FRC&&FRC.nour&&LOC==='germany'){const [x,z]=FRC.nour;const m=personMesh(n);m.position.set(x,0,z);m.rotation.y=FRC.nourRot+Math.PI;m.userData.npc=n;cityGroup.add(m);people.push(m);continue}
   if(n.id==='fadwa'&&LNC&&LNC.fadwa&&LOC==='london_westend'){const [x,z]=LNC.fadwa;const m=personMesh(n);m.position.set(x,0,z);m.rotation.y=Math.atan2(CITY.spawn[0]-x,CITY.spawn[1]-z);m.userData.npc=n;cityGroup.add(m);people.push(m);continue}
   if(n.id==='baba'&&YSC&&YSC.babaSpot&&LOC==='abudhabi_yas'){const [x,z]=YSC.babaSpot;const m=personMesh(n);m.position.set(x,0,z);m.rotation.y=YSC.villa.rot;m.userData.npc=n;cityGroup.add(m);people.push(m);continue}
   if(n.id==='mama'&&DMC&&DMC.mamaSpot&&LOC==='dubai_damac'){const [x,z]=DMC.mamaSpot;const m=personMesh(n);m.position.set(x,0,z);m.rotation.y=DMC.mama.rot;m.userData.npc=n;cityGroup.add(m);people.push(m);continue}
@@ -1169,7 +1641,7 @@ function spawnPeople(){for(const p of people){cityGroup.remove(p);p.userData.dom
 function refreshMarkers(){for(const p of people){const n=p.userData.npc;const st=curStep();
  const offers=!S.active&&GD.quests.some(q=>q.giver===n.id&&questOpen(q)&&questPlayable(q));const target=st&&((st.type==='talk'&&st.target===n.id)||(st.type==='giveItem'&&st.target.startsWith(n.id+':')));
  p.userData.dom.remove();p.userData.dom=domTag(n.name,offers?'!':target?'★':null)}}
-function spotFor(def){let base=CITY.spawn;{const a=adSpot(def);if(a)return a}if(LNC&&LNC.photo&&def===PHOTO.bigben)return LNC.photo.slice();
+function spotFor(def){let base=CITY.spawn;if(DNC&&DNC.stairSpot&&def===INTERACT.well_court&&LOC==='edinburgh_dean')return DNC.stairSpot.slice();{const a=adSpot(def);if(a)return a}if(LNC&&LNC.photo&&def===PHOTO.bigben)return LNC.photo.slice();
  if(def===MINI.coffee&&CR&&CR.cafe&&LOC==='dubai_oasis')return toWorld(CR.cafe,0,5.2);
  if(LOC==='dubai_downtown'&&DTC){if(DTC.kiosk&&(def===MINI.coffee||def===INTERACT.dubai_mall||def===INTERACT.cafe))return toWorld(DTC.kiosk,0,3.6);if(DTC.ent&&def.poi&&def.poi.test('dubai mall'))return toWorld(DTC.ent,def.off?7:0,11)}
  if(def.poi){const poi=(CITY.pois||[]).find(p=>def.poi.test(p.n)&&p.door);if(poi)base=poi.door}
@@ -1217,7 +1689,7 @@ function talkTo(n){const st=curStep();
  if(q){say(n.name,[q.intro],()=>{S.active=q.id;S.step=0;S.count=0;save();refreshQuestCard();spawnQuestThings();toast('New quest: '+q.title);autoSteps()},who);return}
  say(n.name,[n.dialogue[(Math.random()*n.dialogue.length)|0]],null,who)}
 function nearestPerson(){let best=null,bd=2.6;for(const p of people){const d=Math.hypot(p.position.x-her.position.x,p.position.z-her.position.z);if(d<bd){bd=d;best=p}}return best}
-function action(){if(dlg){dlgNext();return}if(document.body.classList.contains('panel'))return;const p=!driving&&nearestPerson();if(p){her.rotation.y=ps.face=Math.atan2(p.position.x-her.position.x,p.position.z-her.position.z);talkTo(p.userData.npc);return}if(!driving&&nearShow()){startShow(true);return}if(!driving&&nearLift()){rideLift();return}if(ADC&&ADC.onRoof)return;if(LOC!=='home')toggleCar()}
+function action(){if(dlg){dlgNext();return}if(document.body.classList.contains('panel'))return;const p=!driving&&nearestPerson();if(p){her.rotation.y=ps.face=Math.atan2(p.position.x-her.position.x,p.position.z-her.position.z);talkTo(p.userData.npc);return}if(!driving&&nearShow()){startShow(true);return}if(!driving&&nearLift()){rideLift();return}if(!driving&&ammanNearView()){ammanSunset();return}if(ADC&&ADC.onRoof)return;if(LOC!=='home')toggleCar()}
 
 // ---------- Panels: map, shop, home editing, minigames, photos ----------
 function openPanel(title,build){$('ptitle').textContent=title;const box=$('pbody');box.innerHTML='';build(box);$('panel').classList.add('on');document.body.classList.add('panel')}
@@ -1332,9 +1804,9 @@ addEventListener('pointerdown',()=>{let pref='1';try{pref=localStorage.getItem('
 let night=false;
 function setNight(on){night=on;$('nightbtn').textContent=on?'Sunset':'Night';
  scene.backgroundIntensity=on?.05:1;scene.environmentIntensity=on?.14:1;if(sun){sun.intensity=on?.35:3;sun.color.set(on?0x8fa8ff:0xffb27a)}
- scene.fog.color.set(on?0x10131f:0xc9a58e);scene.fog.density=on?.0016:.0011;renderer.toneMappingExposure=on?.85:.62;bloom.strength=on?.55:.22;bloom.enabled=high||on;
+ scene.fog.color.set(on?0x10131f:0xc9a58e);scene.fog.density=(on?.0016:.0011)*fogK();renderer.toneMappingExposure=on?.85:.62;bloom.strength=on?.55:.22;bloom.enabled=high||on;
  if(MATS){for(const m of MATS.facades)m.emissiveIntensity=on?1.8:.55;MATS.shop.emissiveIntensity=on?1.6:.9}
- hemiL&&(hemiL.intensity=on?.06:.25);BURJU.uNight.value=on?1:0;damacNight(on);adNight(on);londonNight(on)}
+ hemiL&&(hemiL.intensity=on?.06:(fogK()<1?.55:.25));BURJU.uNight.value=on?1:0;damacNight(on);adNight(on);londonNight(on);ammanNight(on);deanNight(on);fraNight(on);oadNight(on)}
 $('nightbtn').addEventListener('click',()=>setNight(!night));
 function openMenu(){openPanel('Menu',box=>{
  btn(box,night?'Switch to sunset':'Switch to night','Time of day',true,()=>{setNight(!night);openMenu()});
@@ -1359,6 +1831,11 @@ let cine=null,stepAcc=0;const camLook=new THREE.Vector3();
 function startCine(){if(!her)return;let look=new THREE.Vector3(her.position.x,1.5,her.position.z),from;
  if(CR&&LOC==='dubai_oasis'){const [x,z]=toWorld(CR,-6,SO2D/2+48);from=new THREE.Vector3(x,22,z);look=new THREE.Vector3(CR.x,18,CR.z)}
  else if(LNC&&LNC.bigben&&LOC==='london_westminster'){const c=LNC.bigben.c,P=her.position,dx=P.x-c[0],dz=P.z-c[1],l=Math.hypot(dx,dz)||1;from=new THREE.Vector3(c[0]+dx/l*150+dz/l*40,45,c[1]+dz/l*150-dx/l*40);look=new THREE.Vector3(c[0],62,c[1]);cine={t0:performance.now(),dur:6.5,from,look};setTimeout(westminsterChimes,600);return}
+ else if(ODC&&ODC.home&&LOC==='leicester'){const H=ODC.home,[fx,fz]=toWorld(H,26,48),[lx,lz]=toWorld(H,-2,4);from=new THREE.Vector3(fx,16,fz);look=new THREE.Vector3(lx,3,lz);cine={t0:performance.now(),dur:5.5,from,look};return}
+ else if(FRC&&FRC.sq&&LOC==='germany'){const c=FRC.sq;from=new THREE.Vector3(c[0]+40,38,c[1]+120);look=new THREE.Vector3(c[0]-25,10,c[1]);cine={t0:performance.now(),dur:6.5,from,look};setTimeout(fraBells,500);return}
+ else if(DNC&&DNC.court&&LOC==='edinburgh_dean'){const c=DNC.tower||DNC.court,P=her.position,dx=P.x-c[0],dz=P.z-c[1],l=Math.hypot(dx,dz)||1;from=new THREE.Vector3(c[0]+dx/l*70+dz/l*30,26,c[1]+dz/l*70-dx/l*30);look=new THREE.Vector3(c[0],12,c[1]);cine={t0:performance.now(),dur:6,from,look};return}
+ else if(HWC&&HWC.loch&&LOC==='edinburgh_uni'){const c=HWC.loch,P=her.position,dx=P.x-c[0],dz=P.z-c[1],l=Math.hypot(dx,dz)||1;from=new THREE.Vector3(c[0]-dx/l*60,40,c[1]-dz/l*60);look=new THREE.Vector3(P.x,4,P.z);cine={t0:performance.now(),dur:5.5,from,look};return}
+ else if(AMC&&AMC.temple&&LOC==='amman'){const c=AMC.temple.c,P=her.position,th=AMC.theatre?AMC.theatre.c:[c[0]+300,c[1]+200];from=new THREE.Vector3(th[0]+(th[0]-c[0])*.15,70,th[1]+(th[1]-c[1])*.15);look=new THREE.Vector3(c[0],AMC.H+8,c[1]);cine={t0:performance.now(),dur:7,from,look};return}
  else if(EDC&&EDC.c&&LOC==='edinburgh_oldtown'){const c=EDC.c,P=her.position,dx=P.x-c[0],dz=P.z-c[1],l=Math.hypot(dx,dz)||1;from=new THREE.Vector3(c[0]+dx/l*230-dz/l*60,70,c[1]+dz/l*230+dx/l*60);look=new THREE.Vector3(c[0],EDC.H+10,c[1]);cine={t0:performance.now(),dur:6.5,from,look};return}
  else if(ADC&&ADC.c&&LOC==='abudhabi_city'){const C=ADC.c,P=her.position,dx=P.x-C[0],dz=P.z-C[1],l=Math.hypot(dx,dz)||1;from=new THREE.Vector3(C[0]+dx/l*120-dz/l*60,260,C[1]+dz/l*120+dx/l*60);look=new THREE.Vector3(C[0],300,C[1]);cine={t0:performance.now(),dur:7,from,look};return}
  else if(YSC&&YSC.villa&&LOC==='abudhabi_yas'){const V=YSC.villa,[fx,fz]=toWorld(V,18,-75);from=new THREE.Vector3(fx,32,fz);look=new THREE.Vector3(V.x,4,V.z);cine={t0:performance.now(),dur:5.5,from,look};return}
@@ -1402,10 +1879,10 @@ function frame(){
   if(A.Jump)A.Jump.setEffectiveWeight(anim.jump*(1-anim.nod));
   if(A.Nod)A.Nod.setEffectiveWeight(anim.nod);
  }
- const np=!driving&&!dlg&&nearestPerson(),nf=!np&&!driving&&!dlg&&nearShow(),nl=!np&&!driving&&!dlg&&nearLift(),nc=!driving&&nearCar();
- $('hint').textContent=np?(mobile?'Tap Talk':'Press E to talk to ')+(mobile?'':np.userData.npc.name):nf?(mobile?'Tap Watch':'Press E to watch the fountain show'):nl?(mobile?'Tap Lift':ADC.onRoof?'Press E to take the lift down':'Press E to take the lift to the roof'):'Press E to drive';
- $('hint').classList.toggle('on',!!(np||nf||nl||nc)&&!dlg);$('car').style.display=np||nf||nl||nc||driving?'block':'none';$('car').textContent=np?'Talk':nf?'Watch':nl?'Lift':driving?'Exit':'Car';
- fountainTick(dt,t);damacTick(dt,t);yasTick(dt,t);londonTick(dt,t);if(DTF&&DTF.show&&DTF.show.watch&&(Math.abs(ix)+Math.abs(iy)>0||driving))DTF.show.watch=false;
+ const np=!driving&&!dlg&&nearestPerson(),nf=!np&&!driving&&!dlg&&nearShow(),nl=!np&&!driving&&!dlg&&nearLift(),na=!np&&!driving&&!dlg&&ammanNearView(),nc=!driving&&nearCar();
+ $('hint').textContent=np?(mobile?'Tap Talk':'Press E to talk to ')+(mobile?'':np.userData.npc.name):nf?(mobile?'Tap Watch':'Press E to watch the fountain show'):na?(mobile?'Tap Watch':'Press E to watch the sunset over Amman'):nl?(mobile?'Tap Lift':ADC.onRoof?'Press E to take the lift down':'Press E to take the lift to the roof'):'Press E to drive';
+ $('hint').classList.toggle('on',!!(np||nf||nl||na||nc)&&!dlg);$('car').style.display=np||nf||nl||na||nc||driving?'block':'none';$('car').textContent=np?'Talk':nf||na?'Watch':nl?'Lift':driving?'Exit':'Car';ammanTick(dt,t,Math.abs(ix)+Math.abs(iy));
+ fountainTick(dt,t);damacTick(dt,t);yasTick(dt,t);londonTick(dt,t);hwTick(dt,t);fraTick(dt,t);if(DTF&&DTF.show&&DTF.show.watch&&(Math.abs(ix)+Math.abs(iy)>0||driving))DTF.show.watch=false;
  const v3=new THREE.Vector3();
  for(const p of people){const d=p.userData.dom;v3.set(p.position.x,2.1,p.position.z).project(camera);const dist=camera.position.distanceTo(p.position);
   if(v3.z<1&&dist<60){d.style.display='flex';d.style.transform=`translate(${(v3.x*.5+.5)*innerWidth}px,${(-v3.y*.5+.5)*innerHeight}px) translate(-50%,-100%) scale(${Math.max(.6,Math.min(1,8/dist))})`}else d.style.display='none'}
@@ -1436,6 +1913,7 @@ function frame(){
  if(camPos.y<.4)camPos.y=.4;
  if(dlg&&dlg.who&&!driving){const w=dlg.who.position,mx=(P.x+w.x)/2,mz=(P.z+w.z)/2,dx=w.x-P.x,dz=w.z-P.z,l=Math.hypot(dx,dz)||1;let px=-dz/l,pz=dx/l;
   if((camera.position.x-mx)*px+(camera.position.z-mz)*pz<0){px=-px;pz=-pz}camPos.set(mx+px*4.3-dx/l*1.2,2.0+P.y,mz+pz*4.3-dz/l*1.2);tgt.set(mx,1.5+P.y,mz)}
+ {const am=ammanCam();if(am){camPos.set(...am[0]);tgt.set(...am[1])}}
  if(DTF&&DTF.show&&DTF.show.watch&&!dlg){const c=DTF.focus||DTF.c,dx=c[0]-P.x,dz=c[1]-P.z,l=Math.hypot(dx,dz)||1;camPos.set(P.x-dx/l*6+dz/l*1.6,P.y+1.6,P.z-dz/l*6-dx/l*1.6);const B=DTC.burj;tgt.set(P.x+dx/l*30*.88+(B[0]-P.x)*.12*30/Math.hypot(B[0]-P.x,B[1]-P.z),P.y+10,P.z+dz/l*30*.88+(B[1]-P.z)*.12*30/Math.hypot(B[0]-P.x,B[1]-P.z))}
  if(cine){const k=Math.min(1,(performance.now()-cine.t0)/1000/cine.dur),e=k*k*(3-2*k);camera.position.copy(cine.from).lerp(camPos,e);const lk=cine.look.clone().lerp(tgt,e);camera.lookAt(lk);if(k>=1||Math.abs(ix)+Math.abs(iy)>0)cine=null}
  else{camera.position.lerp(camPos,1-Math.exp(-dt*(dlg?3:9)));if(dlg&&dlg.who){camLook.lerp(tgt,1-Math.exp(-dt*4));camera.lookAt(camLook)}else{camLook.copy(tgt);camera.lookAt(tgt)}}
