@@ -166,7 +166,7 @@ def paint_hair(o):
 
 # =====================================================================================================================
 # Body: joints come from the game skeleton, so everything lines up with the rig the game already animates.
-JB = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'her_bones.json')))['bones']
+JB = json.load(open(os.environ.get('OLW_BONES') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'her_bones.json')))['bones']
 def J(n):
     p = JB['mixamorig:' + n][0]; return np.array([p[0] - CX, p[1], p[2]])           # left-side joint, x measured from the body centre
 SH, EL, WR = J('LeftArm'), J('LeftForeArm'), J('LeftHand'); ANK, TOE = J('LeftFoot'), J('LeftToe_End')
@@ -193,14 +193,17 @@ def motif(u, v, p=.016):
 
 TORSO = table([(.76, .186, .136, .002), (.80, .186, .136, .002), (.90, .180, .132, .000), (1.00, .160, .122, .004), (1.08, .139, .110, .008), (1.16, .139, .110, .010), (1.24, .146, .116, .012), (1.30, .142, .104, .000), (1.345, .124, .084, -.008), (1.372, .084, .067, -.017), (1.392, .0615, .0580, -.0185), (1.43, .0585, .0555, -.016), (1.46, .0585, .0555, -.014)])
 HEM_Y = .795; CUFF_T = .90; SLEEVE_END = lerp(EL, WR, CUFF_T)
-NECK_A = (0, 1.330, -.026); NECK_B = (0, 1.468, -.012)
+NECK_A = (0, 1.330, -.026); NECK_B = (0, 1.468, -.012); NECK_GROW = 0.; NECK_DZ = 0.; SHOE_FOOT = True
+# FIT: garment measurements. Defaults are the hand-designed ones; tailor() replaces them with ones measured off a real body.
+FIT = dict(on=False, collar=1.4180, slope=.20, zc=-.014, pl_y0=1.225, btn=(1.345, 1.305, 1.265), ra=(.046, .042, .0370), neck=None, zmid=0.)
 def tunic_parts(P):
     X, Y, Z = P; x = X - CX; Pc = (x, Y, Z); S = (np.abs(x), Y, Z); F = {}
-    d, th = loft(x, Y, Z, TORSO); F['th'] = th
-    d = smin(d, ell(Pc, (0, 1.300, -.008), (.128, .085, .092)), .03)                           # upper chest / back
-    d = smin(d, ell(S, (.062, 1.238, .058), (.064, .060, .056)), .035)                         # bust
-    d = smin(d, cap(S, (.030, 1.358, -.014), tuple(SH + np.array([-.006, .0, 0])), .040, .044), .03)                      # shoulders
-    arm = smin(cap(S, tuple(SH), tuple(EL), .046, .042), cap(S, tuple(EL), tuple(SLEEVE_END), .042, .0370), .012)
+    d, th = loft(x, Y, Z - NECK_DZ * sstep(1.345, 1.385, Y), TORSO, 1 + (NECK_GROW / .058) * sstep(1.355, 1.385, Y)); F['th'] = th
+    if not FIT['on']:
+        d = smin(d, ell(Pc, (0, 1.300, -.008), (.128, .085, .092)), .03)                       # upper chest / back
+        d = smin(d, ell(S, (.062, 1.238, .058), (.064, .060, .056)), .035)                     # bust
+        d = smin(d, cap(S, (.030, 1.358, -.014), tuple(SH + np.array([-.006, .0, 0])), .040, .044), .03)                  # shoulders
+    ra = FIT['ra']; arm = smin(cap(S, tuple(SH), tuple(EL), ra[0], ra[1]), cap(S, tuple(EL), tuple(SLEEVE_END), ra[1], ra[2]), .012)
     t, L, r = along(S, EL, WR); F['ft'] = t; F['fr'] = r; F['fang'] = np.arctan2(Z - lerp(EL[2], WR[2], np.clip(t, 0, 1)), S[0] - lerp(EL[0], WR[0], np.clip(t, 0, 1)))
     cuff = np.exp(-((t - (CUFF_T - .055)) / .050) ** 8) * (r < .06); F['cuff'] = cuff; arm = arm - .0016 * cuff
     rel = np.sqrt((S[0] - EL[0]) ** 2 + (Y - EL[1]) ** 2 + (Z - EL[2]) ** 2)
@@ -213,13 +216,15 @@ def tunic_parts(P):
     d = smax(d, HEM_Y - Y, .003); d = np.where(r > .07, ssub(d, np.maximum(d + .0075, Y - .875), .0015), d)
     # sleeve end: cut square and hollow so the wrist comes out of a real opening
     d = smax(d, (t - CUFF_T) * L, .0025) if False else np.where(r < .07, smax(d, (t - CUFF_T) * L, .0025), d)
-    d = ssub(d, np.maximum(cap(S, tuple(lerp(EL, WR, .55)), tuple(lerp(EL, WR, 1.1)), .0300, .0290), -(t - .60) * L), .0015)
+    d = ssub(d, np.maximum(cap(S, tuple(lerp(EL, WR, .55)), tuple(lerp(EL, WR, 1.1)), FIT['ra'][2] - .0070, FIT['ra'][2] - .0080), -(t - .60) * L), .0015)
     # neck opening and a small stand collar, open at the front
-    top = 1.4180 - .20 * (Z + .014); F['collar'] = top - Y                                    # stand collar: the funnel is cut on a slant, higher at the back
-    d = smax(d, Y - top, .0025); F['neckhole'] = cap(Pc, NECK_A, NECK_B, .0518, .0470); d = ssub(d, np.maximum(F['neckhole'], 1.335 - Y), .0020)
-    d = ssub(d, ell(Pc, (0, 1.4190, .040), (.0075, .0240, .03)), .003)                       # small notch at the front
+    top = FIT['collar'] - FIT['slope'] * (Z - FIT['zc']); F['collar'] = top - Y              # stand collar: the funnel is cut on a slant, higher at the back
+    d = smax(d, Y - top, .0025)
+    if FIT['neck'] is None: F['neckhole'] = cap((x, Y, Z - NECK_DZ), NECK_A, NECK_B, .0518 + NECK_GROW, .0470 + NECK_GROW); d = ssub(d, np.maximum(F['neckhole'], 1.335 - Y), .0020); nz = .040
+    else: ny, ncz, nrx, nrz = FIT['neck']; F['neckhole'] = ell(Pc, (0, ny, ncz), (nrx, .11, nrz)); d = ssub(d, np.maximum(F['neckhole'], FIT['collar'] - FIT['slope'] * (Z - FIT['zc']) - .026 - Y), .0020); nz = ncz + nrz + .004
+    d = ssub(d, ell(Pc, (0, FIT['collar'] + .001, nz), (.0075, .0240, .03)), .003)           # small notch at the front
     # placket with three buttons
-    pl = np.exp(-(x / .0135) ** 8) * sstep(1.225, 1.24, Y) * (Z > 0); F['placket'] = pl; d = d - .0012 * pl * sstep(.02, .0, np.abs(d))
+    pl = np.exp(-(x / .0135) ** 8) * sstep(FIT['pl_y0'], FIT['pl_y0'] + .015, Y) * (Z > FIT['zmid']); F['placket'] = pl; d = d - .0012 * pl * sstep(.02, .0, np.abs(d))
     F['d0'] = d; btn = None
     for by, bz in BTN:
         b = ell(Pc, (0, by, bz), (.0062, .0062, .0030)); btn = b if btn is None else np.minimum(btn, b)
@@ -229,10 +234,45 @@ BTN = []
 def _place_buttons():
     """Find the cloth surface along the centre line so the buttons sit on it."""
     global BTN; BTN = []; out = []
-    for by in (1.345, 1.305, 1.265):
-        z = np.linspace(.0, .2, 801); f = tunic_parts((np.full_like(z, CX), np.full_like(z, by), z))['d0']; k = np.nonzero(f < 0)[0]; out.append((by, float(z[k[-1]]) + .0010))
+    for by in FIT['btn']:
+        z = np.linspace(FIT['zmid'], FIT['zmid'] + .25, 1001); f = tunic_parts((np.full_like(z, CX), np.full_like(z, by), z))['d0']; k = np.nonzero(f < 0)[0]; out.append((by, float(z[k[-1]]) + .0010))
     BTN = out
 _place_buttons()
+def tailor(X, Y, Z):
+    """Cut the tunic and skirt to a real body (arrays of body points, game coords): cross-sections become the garment's
+    ellipses with some ease, the cloth hangs straight down from the bust and shoulder blades, and the collar sits on the neck."""
+    global TORSO, SKIRT, FIT
+    x = np.abs(X - CX); ys = np.arange(.74, 1.60, .01); hw = np.zeros(len(ys)); zf = np.zeros(len(ys)); zb = np.zeros(len(ys))
+    for k, y in enumerate(ys):
+        band = np.abs(Y - y) < .012
+        ax = np.interp(y, [WR[1], EL[1], SH[1]], [WR[0], EL[0], SH[0]]); band &= x < min(ax - .060, SH[0] + .004) if y < SH[1] + .03 else x < SH[0] + .004     # leave the arms out; the sleeves cover them
+        if band.sum() < 3: hw[k], zf[k], zb[k] = hw[k - 1], zf[k - 1], zb[k - 1]; continue
+        hw[k] = x[band].max(); zf[k] = Z[band].max(); zb[k] = Z[band].min()
+    kn = next(k for k, y in enumerate(ys) if y > SH[1] + .04 and hw[k] < .078); yn = ys[kn]                 # where the neck starts
+    nb = (np.abs(Y - (yn + .012)) < .010) & (x < .09); ncz = (Z[nb].max() + Z[nb].min()) / 2; nb &= Z < ncz + .055; nrx = x[nb].max() + .0045; nrz = (Z[nb].max() - Z[nb].min()) / 2 + .0045; ncz = (Z[nb].max() + Z[nb].min()) / 2
+    for k in range(kn, len(ys)): hw[k], zf[k], zb[k] = nrx + .0010, ncz + nrz + .0010, ncz - nrz - .0010                 # collar: a short tube round the neck
+    # drape: below the armpits the cloth hangs from the fullest point above it
+    k0 = int(np.argmin(np.abs(ys - (SH[1] - .09))))
+    for k in range(k0 - 1, -1, -1):
+        zf[k] = max(zf[k], zf[k + 1] - .0022); zb[k] = min(zb[k], zb[k + 1] + .0022); hw[k] = max(hw[k], hw[k + 1] - .0025)
+    ease = .0070 + .0050 * sstep(SH[1], SH[1] - .12, ys); flare = sstep(1.06, .78, ys)
+    rx = hw + ease + .014 * flare; rz = (zf - zb) / 2 + ease + .008 * flare; zc = (zf + zb) / 2
+    TORSO = table([(float(y), float(a), float(b), float(c)) for y, a, b, c in zip(ys, rx, rz, zc)], sig=4)
+    # skirt: at least as wide as the hips and legs, flaring to the hem; centred on the body
+    ys2 = np.arange(.09, 1.05, .02); h2 = np.interp(ys2, ys, hw); f2 = np.interp(ys2, ys, zf); b2 = np.interp(ys2, ys, zb)
+    for k, y in enumerate(ys2):
+        band = (np.abs(Y - y) < .02) & (x < .26) & ((y > .74) | (Y < .76))
+        if y < .74 and band.sum() > 3: h2[k] = x[band].max(); f2[k] = Z[band].max(); b2[k] = Z[band].min()
+    zc_hip = float(np.interp(.9, ys, zc)); srx = np.maximum(np.interp(ys2, SKIRT[0], SKIRT[1]), h2 + .020) ; srz = np.maximum(np.interp(ys2, SKIRT[0], SKIRT[2]), (f2 - b2) / 2 + .022)
+    top = ys2 > .80; srx[top] = np.minimum(srx[top], np.interp(ys2[top], ys, rx) - .010); srz[top] = np.minimum(srz[top], np.interp(ys2[top], ys, rz) - .010)
+    szc = np.where(ys2 > .78, np.interp(ys2, ys, zc), float(np.interp(.78, ys, zc))); SKIRT = table([(float(y), float(a), float(b), float(c)) for y, a, b, c in zip(ys2, srx, srz, szc)], sig=6)
+    # sleeves: measured arm thickness plus ease
+    S = (x, Y, Z); tu, Lu, ru = along(S, SH, EL); tf, Lf, rf = along(S, EL, WR)
+    def rad(t, r, t0, lim): mk = (np.abs(t - t0) < .06) & (r < lim); return float(np.percentile(r[mk], 90)) if mk.sum() > 5 else lim * .6
+    ra = (min(rad(tu, ru, .5, .056), .050) + .010, max(rad(tu, ru, .95, .05), rad(tf, rf, .08, .05)) + .010, rad(tf, rf, .86, .05) + .0105)
+    collar = float(yn + .014); zmid = float(np.interp(SH[1] - .08, ys, zc))
+    FIT = dict(on=True, collar=collar, slope=.24, zc=float(ncz), pl_y0=collar - .185, btn=(collar - .068, collar - .108, collar - .148), ra=ra, neck=(float(yn + .012), float(ncz), float(nrx), float(nrz)), zmid=zmid)
+    _place_buttons(); return FIT
 def tunic_field(P): return tunic_parts(P)['d']
 def tunic_colors(X, Y, Z):
     F = tunic_parts((X, Y, Z)); n = len(X); x = X - CX; col = np.tile(TOP, (n, 1)); orm = np.tile(np.array([1, .78, 0], F32), (n, 1))
@@ -243,8 +283,8 @@ def tunic_colors(X, Y, Z):
     put(srgb('#b877d2'), .25 * (.5 + .5 * vnoise((X, Y, Z), 9.)))                                  # gentle tonal variation
     hv = F['hemv']; hem = (hv > 0) & (hv < 1) & (F['fr'] > .06); put(TRIM, hem * 1.); put(GOLD, hem * motif(F['th'] * .16, hv), .35, .9)
     cv = (F['ft'] - (CUFF_T - .11)) / .11; cuff = (cv > 0) & (cv < 1.05) & (F['fr'] < .06); put(TRIM, cuff * 1.); put(GOLD, cuff * motif(F['fang'] * .04, np.clip(cv, 0, 1), .0125), .35, .9)
-    pv = (x + .0135) / .027; pl = (pv > 0) & (pv < 1) & (Y > 1.238) & (Z > 0); put(TRIM, pl * 1.); put(GOLD, pl * ((np.abs(pv - .1) < .06) | (np.abs(pv - .9) < .06)), .35, .9)
-    cl = (F['collar'] < .0200) & (Y > 1.36) & (F['fr'] > .06); put(TRIM, cl * 1.); put(GOLD, cl * (np.abs(F['collar'] - .0165) < .0016), .35, .9)
+    pv = (x + .0135) / .027; pl = (pv > 0) & (pv < 1) & (Y > FIT['pl_y0'] + .013) & (Z > FIT['zmid']); put(TRIM, pl * 1.); put(GOLD, pl * ((np.abs(pv - .1) < .06) | (np.abs(pv - .9) < .06)), .35, .9)
+    cl = (F['collar'] < .0200) & (Y > FIT['collar'] - .058) & (F['fr'] > .06); put(TRIM, cl * 1.); put(GOLD, cl * (np.abs(F['collar'] - .0165) < .0016), .35, .9)
     put(GOLD, (F['btn'] < .0008) * 1., .28, 1.)
     return col, orm
 
@@ -252,7 +292,7 @@ SKIRT = table([(.09, .242, .200, .0), (.125, .240, .198, .0), (.20, .232, .190, 
 SK_HEM = .118
 def skirt_parts(P):
     X, Y, Z = P; x = X - CX; F = {}
-    th = np.arctan2(Z, x); A = sstep(.80, .12, Y)
+    th = np.arctan2(Z - np.interp(Y, SKIRT[0], SKIRT[3]), x); A = sstep(.80, .12, Y)
     fold = np.sin(th * 9 + .4) + .55 * np.sin(th * 15 + 1.9 + 2.2 * Y) + .40 * np.sin(th * 23 - 1.2) + .25 * np.sin(th * 5 - 2. * Y)
     sc = 1 + .12 * A * fold / 2.2; d, _ = loft(x, Y, Z, SKIRT, sc); F['th'] = th; F['fold'] = fold * A
     d = d - .0008 * vnoise(P, 22.) * A
@@ -308,7 +348,7 @@ def shoe_parts(P):
     d = smax(d, -Y, .003)
     F['open'] = ell(Pl, (0, .092, -.012), (.0290, .050, .056)); d = ssub(d, F['open'], .003)
     foot = smin(ell(Pl, (0, .050, .010), (.0300, .034, .070)), cap(Pl, (ANK[0] - fx, .34, .0), (ANK[0] - fx, ANK[1] - .02, ANK[2]), .050, .0335), .02); foot = smin(foot, ell(Pl, (0, .075, -.030), (.031, .05, .038)), .015); foot = smax(foot, -Y + .012, .002)
-    F['foot'] = foot; d = np.minimum(d, foot)
+    F['foot'] = foot if SHOE_FOOT else foot + 1.; d = np.minimum(d, foot) if SHOE_FOOT else d
     F['buckle'] = torus(Pl, (0, .0612, .0690), .0100, .0024, rot('x', 9)); d = smin(d, F['buckle'], .0006)
     F['d'] = d; return F
 def shoe_field_L(P): return shoe_parts((P[0] - CX, P[1], P[2]))['d']
@@ -325,7 +365,7 @@ def mirrored_c(f): return lambda X, Y, Z: f(2 * CX - X, Y, Z)
 PARTS = [
     dict(name='head', field=head_field, colors=head_colors, lo=(CX - .105, 1.30, -.135), hi=(CX + .105, 1.705, .135), h=.0007, mat=dict(sss=.18)),
     dict(name='hair', field=hair_field, colors=hair_colors, lo=(CX - .11, 1.41, -.195), hi=(CX + .11, 1.72, .12), h=.0007, mat=dict(sheen=.3)),
-    dict(name='tunic', field=tunic_field, colors=tunic_colors, lo=(CX - .38, .775, -.165), hi=(CX + .38, 1.43, .165), h=.0011, mat=dict(sheen=.5)),
+    dict(name='tunic', field=tunic_field, colors=tunic_colors, lo=(CX - max(.38, SLEEVE_END[0] + .06), min(.775, SLEEVE_END[1] - .06), -.165), hi=(CX + max(.38, SLEEVE_END[0] + .06), 1.43, max(.165, SLEEVE_END[2] + .06)), h=.0011, mat=dict(sheen=.5)),
     dict(name='skirt', field=skirt_field, colors=skirt_colors, lo=(CX - .27, .09, -.225), hi=(CX + .27, 1.03, .225), h=.0014, mat=dict(sheen=.35)),
     dict(name='hand_L', field=hand_field_L, colors=hand_colors_L, lo=(CX + .27, .73, -.005), hi=(CX + .40, .98, .125), h=.0005, mat=dict(sss=.18), mirror='hand_R'),
     dict(name='shoe_L', field=shoe_field_L, colors=shoe_colors_L, lo=(CX + .015, -.004, -.095), hi=(CX + .135, .36, .14), h=.0008, mat=dict(coat=.3), mirror='shoe_R'),
