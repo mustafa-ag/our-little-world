@@ -180,18 +180,13 @@ def add_camera(loc, target, lens=70, dof=None):
     if dof: c.dof.use_dof = True; c.dof.focus_distance = v.length; c.dof.aperture_fstop = dof
     return o
 def backdrop(color=(.62, .66, .72)):
-    """Seamless studio sweep: floor curving up into a back wall (behind -z), wide enough for any camera here."""
-    prof = [(9., 0.)] + [(-4.5 - 2.5 * math.sin(a), 2.5 - 2.5 * math.cos(a)) for a in np.linspace(0, math.pi / 2, 24)] + [(-7., 12.)]
-    V = []; Q = []
-    for k, (z, y) in enumerate(prof): V += [(-14, y, z), (14, y, z)]
-    for k in range(len(prof) - 1): Q.append((2 * k, 2 * k + 1, 2 * k + 3, 2 * k + 2))
-    V = np.array(V, F32); Q = np.array(Q, np.int32); objs = []
-    for nm, flip in (('backdrop', False), ('backdrop2', True)):
-        W = V.copy()
-        if flip: W[:, 2] = -W[:, 2]; W[:, 2] = np.where(W[:, 2] < 8.9, W[:, 2], W[:, 2])
-        o = make_mesh(nm, W, Q if not flip else np.ascontiguousarray(Q[:, ::-1])); m = bpy.data.materials.new('bd'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*color, 1); b.inputs['Roughness'].default_value = .9
-        o.data.materials.append(m); objs.append(o)
-        if not flip: break
-    return objs[0]
+    """Seamless studio bowl: a floor that curves up into a wall all the way round, so any camera angle gets a clean background."""
+    prof = [(0., 0.)] + [(6. + 2.5 * math.sin(a), 2.5 - 2.5 * math.cos(a)) for a in np.linspace(0, math.pi / 2, 20)] + [(8.5, 14.)]; seg = 72; V = []; Q = []
+    for (r, y) in prof:
+        for s in range(seg): a = 2 * math.pi * s / seg; V.append((r * math.cos(a), y, r * math.sin(a)))
+    for k in range(len(prof) - 1):
+        for s in range(seg): a = k * seg + s; b = k * seg + (s + 1) % seg; Q.append((a, b, b + seg, a + seg))
+    o = make_mesh('backdrop', np.array(V, F32), np.array(Q, np.int32)); m = bpy.data.materials.new('bd'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = (*color, 1); b.inputs['Roughness'].default_value = .9
+    o.data.materials.append(m); return o
 def render(path):
     bpy.context.scene.render.filepath = path; t = time.time(); bpy.ops.render.render(write_still=True); print('rendered', os.path.basename(path), '%.1fs' % (time.time() - t)); sys.stdout.flush()
