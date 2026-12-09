@@ -208,7 +208,7 @@ def tunic_parts(P):
     cuff = np.exp(-((t - (CUFF_T - .055)) / .050) ** 8) * (r < .06); F['cuff'] = cuff; arm = arm - .0016 * cuff
     rel = np.sqrt((S[0] - EL[0]) ** 2 + (Y - EL[1]) ** 2 + (Z - EL[2]) ** 2)
     arm = arm - .0012 * np.exp(-(rel / .062) ** 2) * np.sin(rel * 2 * np.pi / .019 + 1.) * (.55 + .45 * np.cos(F['fang'] - 2.6))   # soft creases around the elbow
-    d = smin(d, arm, .022)
+    d = smin(d, arm, .022 if not FIT['on'] else .018)
     # soft folds below the bust, deepening toward the hem; a little all-over softness
     A = sstep(1.20, .82, Y); fold = np.sin(th * 7 + 1.1) + .6 * np.sin(th * 12 - .7 + 3 * Y) + .35 * np.sin(th * 19 + 2.)
     body_m = sstep(.05, .0, d) * (r > .05); d = d - .0048 * A * fold * body_m - .0010 * vnoise(P, 28.)
@@ -242,7 +242,8 @@ def tailor(X, Y, Z):
     """Cut the tunic and skirt to a real body (arrays of body points, game coords): cross-sections become the garment's
     ellipses with some ease, the cloth hangs straight down from the bust and shoulder blades, and the collar sits on the neck."""
     global TORSO, SKIRT, FIT
-    x = np.abs(X - CX); ys = np.arange(.74, 1.60, .01); hw = np.zeros(len(ys)); zf = np.zeros(len(ys)); zb = np.zeros(len(ys))
+    x = np.abs(X - CX); x0, Y0, Z0 = x, Y, Z; t_, L_, r_ = along((x, Y, Z), EL, WR); keep = ~((t_ > .35) & (r_ < .085)); X, Y, Z, x = X[keep], Y[keep], Z[keep], x[keep]; Xa, Ya, Za = X, Y, Z   # forearms and hands never count as body width
+    ys = np.arange(.74, 1.60, .01); hw = np.zeros(len(ys)); zf = np.zeros(len(ys)); zb = np.zeros(len(ys))
     for k, y in enumerate(ys):
         band = np.abs(Y - y) < .012
         ax = np.interp(y, [WR[1], EL[1], SH[1]], [WR[0], EL[0], SH[0]]); band &= x < min(ax - .060, SH[0] + .004) if y < SH[1] + .03 else x < SH[0] + .004     # leave the arms out; the sleeves cover them
@@ -254,9 +255,9 @@ def tailor(X, Y, Z):
     # drape: below the armpits the cloth hangs from the fullest point above it
     k0 = int(np.argmin(np.abs(ys - (SH[1] - .09))))
     for k in range(k0 - 1, -1, -1):
-        zf[k] = max(zf[k], zf[k + 1] - .0022); zb[k] = min(zb[k], zb[k + 1] + .0022); hw[k] = max(hw[k], hw[k + 1] - .0025)
-    ease = .0070 + .0050 * sstep(SH[1], SH[1] - .12, ys); flare = sstep(1.06, .78, ys)
-    rx = hw + ease + .014 * flare; rz = (zf - zb) / 2 + ease + .008 * flare; zc = (zf + zb) / 2
+        zf[k] = max(zf[k], zf[k + 1] - .0045); zb[k] = min(zb[k], zb[k + 1] + .0040); hw[k] = max(hw[k], hw[k + 1] - .0040)
+    ease = .0055 + .0035 * sstep(SH[1], SH[1] - .12, ys); flare = sstep(1.02, .78, ys)
+    rx = hw + ease + .012 * flare; rz = (zf - zb) / 2 + ease + .006 * flare; zc = (zf + zb) / 2
     TORSO = table([(float(y), float(a), float(b), float(c)) for y, a, b, c in zip(ys, rx, rz, zc)], sig=4)
     # skirt: at least as wide as the hips and legs, flaring to the hem; centred on the body
     ys2 = np.arange(.09, 1.05, .02); h2 = np.interp(ys2, ys, hw); f2 = np.interp(ys2, ys, zf); b2 = np.interp(ys2, ys, zb)
@@ -267,9 +268,9 @@ def tailor(X, Y, Z):
     top = ys2 > .80; srx[top] = np.minimum(srx[top], np.interp(ys2[top], ys, rx) - .010); srz[top] = np.minimum(srz[top], np.interp(ys2[top], ys, rz) - .010)
     szc = np.where(ys2 > .78, np.interp(ys2, ys, zc), float(np.interp(.78, ys, zc))); SKIRT = table([(float(y), float(a), float(b), float(c)) for y, a, b, c in zip(ys2, srx, srz, szc)], sig=6)
     # sleeves: measured arm thickness plus ease
-    S = (x, Y, Z); tu, Lu, ru = along(S, SH, EL); tf, Lf, rf = along(S, EL, WR)
+    S = (x0, Y0, Z0); tu, Lu, ru = along(S, SH, EL); tf, Lf, rf = along(S, EL, WR)
     def rad(t, r, t0, lim): mk = (np.abs(t - t0) < .06) & (r < lim); return float(np.percentile(r[mk], 90)) if mk.sum() > 5 else lim * .6
-    ra = (min(rad(tu, ru, .5, .056), .050) + .010, max(rad(tu, ru, .95, .05), rad(tf, rf, .08, .05)) + .010, rad(tf, rf, .86, .05) + .0105)
+    ra = (min(rad(tu, ru, .5, .056), .044) + .005, min(max(rad(tu, ru, .95, .05), rad(tf, rf, .08, .05)), .040) + .007, rad(tf, rf, .86, .05) + .0090)
     collar = float(yn + .014); zmid = float(np.interp(SH[1] - .08, ys, zc))
     FIT = dict(on=True, collar=collar, slope=.24, zc=float(ncz), pl_y0=collar - .185, btn=(collar - .068, collar - .108, collar - .148), ra=ra, neck=(float(yn + .012), float(ncz), float(nrx), float(nrz)), zmid=zmid)
     _place_buttons(); return FIT

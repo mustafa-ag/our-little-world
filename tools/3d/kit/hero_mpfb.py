@@ -12,7 +12,7 @@ def mpfb():
     return HumanService, TargetService, AssetService
 def clear():
     for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
-MACRO = dict(gender=.0, age=.60, muscle=.40, weight=.47, height=.46, proportions=.62, cupsize=.50, firmness=.50)
+MACRO = dict(gender=.0, age=.58, muscle=.36, weight=.40, height=.46, proportions=.72, cupsize=.46, firmness=.55)
 RACE = dict(asian=.15, caucasian=.75, african=.10)
 def make_human(HS, TS):
     md = TS.get_default_macro_info_dict(); print('MACRO_DEFAULT', json.dumps(md))
@@ -74,6 +74,7 @@ def fit_rig_to_juju(arm):
         M = Matrix.Translation(H) @ R @ Matrix.Diagonal((s, s, s, 1)) @ Matrix.Translation(-h0) @ b.matrix_local
         pb.matrix = M; bpy.context.view_layer.update(); errs.append((pb.head - H).length)
     bpy.ops.object.mode_set(mode='OBJECT'); print('INFO2 rig fit max err %.5f' % max(errs))
+RELAX = 'pose=rest' not in ARGS
 def is_limb(n):
     n = n.replace('Left', '').replace('Right', ''); return n in ('Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg') or (n.startswith('Hand') and n[-1] in '123')
 def fit_rig_natural(arm, cx=.0033):
@@ -96,6 +97,10 @@ def fit_rig_natural(arm, cx=.0033):
         elif is_limb(n) and c and ('mixamorig:' + c) in JUJU and ('mixamorig:' + n) in JUJU:
             t0 = arm.data.bones['mixamorig:' + c].head_local if ('mixamorig:' + c) in arm.data.bones else b.tail_local
             d0 = Qp @ (t0 - h0); d1 = jv(c) - jv(n)
+            if RELAX:                                                          # a natural standing pose (Blender axes: x side, -y front, z up)
+                sg = 1. if n.startswith('Left') else -1.; k = n.replace('Left', '').replace('Right', '')
+                rel = dict(Arm=(sg * .27, -.02, -1.), ForeArm=(sg * .12, -.13, -1.), Hand=(sg * .06, -.14, -1.), UpLeg=(-sg * .035, 0., -1.), Leg=(-sg * .035, .03, -1.))
+                if k in rel: d1 = Vector(rel[k])
             if d0.length > 1e-6 and d1.length > 1e-6: Q = d0.rotation_difference(d1) @ Qp
         W[b.name] = (H, Q); J[b.name] = H.copy()
         if not b.children: J[b.name + '#tip'] = H + S0 * (Q @ (b.tail_local - h0))
