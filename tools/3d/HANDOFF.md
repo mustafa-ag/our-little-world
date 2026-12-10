@@ -1,0 +1,38 @@
+# Our Little World 3D: handoff (10 Dec 2026)
+
+A 3D gift game Mohammed ("Moomoo") is making for Jasmin ("Juju"). She plays on phone or iPad.
+This note lets a new chat continue without the old conversation.
+
+## Where things are
+- Game: Three.js r0.170 single page, `public/3d/index.html` on branch `claude/3d-world` of this repo.
+  Published as the Claude artifact "Our Little World 3D" (slug f86e1a3b-efc5-4abe-ad4f-78580960d4bf), last game version v17.
+- The game file is built by a chain of Python patch scripts in `tools/3d/` (asserted string replacements; new code goes
+  just before `// ---------- Story: people, quests, places`; functions are overridden by reassignment).
+- Blender work lives on his Mac in `~/Pictures/InkDefenders3D/our-little-world-3d/kit/` (scripts mirrored in `tools/3d/kit/`).
+  Never touch his Ink Defenders Blender file. Ask before downloads. Never type passwords or handle keys.
+
+## Characters: decision made
+After many tries (hand-sculpted, then MakeHuman/MPFB, then a CellCog image-to-3D test), the chosen route is **Avaturn**
+(hub.avaturn.me): avatar from a selfie, exported as GLB. He signed in himself and exported his own avatar.
+- `public/3d/models/avaturn_moomoo.glb`: dressed avatar, T-pose. 5 skinned meshes: `avaturn_body` (trimmed under
+  clothes), `avaturn_hair_0`, `avaturn_hair_1`, `avaturn_shoes_0`, `avaturn_look_0` (outfit). 26.8k tris, 13 textures.
+- `public/3d/models/avaturn_moomoo_idle.glb`: same, plus one animation `IdleV4.2(maya_head)`.
+- `public/3d/models/avaturn_moomoo_body.glb`: full body only (18.2k tris), same skeleton.
+- Skeleton: 52 joints, Mixamo names without prefix (`Hips`, `Spine`..`LeftHandIndex3`, `LeftToeBase`). The game's
+  characters use `mixamorig:` names, so map by stripping the prefix. Height 1.84, Hips at y 0.967. No morph targets.
+- Outfit changes: export another dressed avatar and swap `avaturn_look_0` / `avaturn_shoes_0` onto the same body.
+- Other family members are NOT made yet in Avaturn. He wants: Mama (blonde, fair, glasses, black/blue clothes, shoulder
+  wrap), Baba (fair Jordanian, clean-shaven, black hair), brothers Shan and Nor (college age, brown skin, short hair),
+  sister Fadwa (a bit darker, slim, hijab, normal clothes), himself (olive skin, curly black hair, goatee, promise ring).
+- Older attempts (kept, not in the game): `tools/3d/kit/hero_mama.py`, `hero_mpfb.py` (MakeHuman family builder),
+  CellCog test model in `kit/cellcog/moomoo/`. MPFB add-on and several MakeHuman packs are installed in his Blender.
+
+## What he asked for next
+"Just use him for now, we start with missions":
+1. Put the Avaturn Moomoo avatar into the game on the existing animations (strip `mixamorig:` when binding clips; drop
+   non-hips position tracks if proportions fight; keep the old kit people as far LODs).
+2. Start building missions (the game already has quests such as `q_flowers` with Mama in `dubai_damac`).
+   Ask him what the first missions should be before designing them.
+
+## Not verified
+- Real frame rate on her phone. Avaturn face blendshapes (none in these exports). Whether Avaturn offers a hijab.
