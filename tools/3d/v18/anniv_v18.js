@@ -110,7 +110,7 @@ function fwUser(){if(dlg||SC.on||driving||FW.cool>0||LOC!=='dubai_downtown'||doc
 #trl{position:fixed;inset:0;z-index:8;display:none;place-items:end center;text-align:center;pointer-events:none;padding:14vh 6vw 27vh}#trl.on{display:grid}
 #trl div{opacity:0;transition:opacity .9s;max-width:760px}#trl div.on{opacity:1}
 #trl h2{margin:0;font:700 clamp(30px,7.5vw,60px)/1.05 Fredoka,system-ui,sans-serif;text-shadow:0 3px 18px #000,0 0 4px #000;text-wrap:balance}
-#dnd{position:fixed;inset:0;z-index:16;background:#0b0c18;display:grid;place-items:center;text-align:center;opacity:0;pointer-events:none;transition:opacity .8s;padding:24px}#dnd.on{opacity:1}
+#dnd{position:fixed;inset:0;z-index:16;background:#0b0c18;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;opacity:0;pointer-events:none;transition:opacity .8s;padding:24px}#dnd.on{opacity:1}
 #dnd b{display:block;width:min(230px,60vw);margin:0 auto 22px;padding:58px 18px 26px;border-radius:26px;background:#ff4f93;color:#fff;font:700 clamp(24px,6vw,32px)/1.1 Fredoka,system-ui,sans-serif;position:relative;transform:rotate(-4deg);box-shadow:0 14px 40px rgba(255,79,147,.35)}
 #dnd b::before{content:'';position:absolute;left:50%;top:16px;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:#0b0c18}
 #dnd span{font:500 clamp(16px,3.8vw,20px)/1.4 Fredoka,system-ui,sans-serif;color:#ffd1e3}
@@ -154,7 +154,7 @@ function sceneAnnivDance(done){const sp=MS.spot,F=scnFrame(sp.x,sp.z,sp.face),hs
      if(((sec/2.6)|0)!==(((sec-dt)/2.6)|0))fwSay('♥',{dir,eye,color:FW_COLS[(Math.random()*6)|0],side:(Math.random()*2-1)*34,y:34+Math.random()*22,maxW:14,hold:1.6,quiet:1})}},
    // the kiss: side on, from the waist up; she is lifted until their faces meet, with a heart going off behind them
    {dur:4.6,enter(){flag={};kiss.a=a0+Math.PI*1.4;kiss.r=.34;kiss.lift=0;scCap();scnPose(hs,{LA:[.2,.5,1],LF:[-.2,.55,.7],RA:[-.2,.5,1],RF:[.2,.55,.7],NK:[0,1,-.3]});
-     if(mm)scnPose(ms,{LA:[.3,-.45,.85],LF:[-.25,-.1,1],RA:[-.3,-.45,.85],RF:[.25,-.1,1],SP:[0,1,.28],NK:[0,1,.5]});
+     if(mm)scnPose(ms,{LA:[.3,-.4,.85],LF:[-.9,-.05,.4],RA:[-.3,-.4,.85],RF:[.9,-.05,.4],SP:[0,1,.28],NK:[0,1,.5]});// his arms wrap round her back
      hs.after=B=>{if(!mm||!B.Head||!MM.bones.Head)return;poseHips(B,0,kiss.lift,0);const h=B.Head.getWorldPosition(new THREE.Vector3()),m=MM.bones.Head.getWorldPosition(new THREE.Vector3());
       kiss.lift=Math.max(0,Math.min(.5,kiss.lift+(m.y-.03-h.y)*.3));kiss.r=Math.max(.1,Math.min(.45,kiss.r+(Math.hypot(m.x-h.x,m.z-h.z)-.19)*-.12))};
      const pa=kiss.a+Math.PI/2;fwSay('♥',{dir:new THREE.Vector3(-Math.sin(pa),0,-Math.cos(pa)),eye,color:0xff3f86,y:9,maxW:9,hold:6,quiet:1,dist:30,rise:.6})},
