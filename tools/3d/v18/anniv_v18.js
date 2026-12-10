@@ -47,15 +47,16 @@ function fwBloom(o={}){const f=o.dir||fwView(),right=new THREE.Vector3(-f.z,0,f.
 // ================= Mission: Happy Anniversary (starts by itself on 11 December; also in Menu → Missions) =================
 // 1 the sky says it (cutscene) · 2 catch six falling hearts, each one a memory written in fireworks · 3 a dance and a
 // photo · 4 her turn to light the sky · 5 the "trailer" end card: this world is still being built.
-const ANV_SKY=['Happy Anniversary','my love','I adore u','Ur the only thing that matters to me','Princess :)'];
-const ANV_MEM=[['Coffee at Saddle','Two cups. Same order. Every time.'],['Karak on the Corniche','The water, the cups, the quiet.'],['Downtown, just us','Burj in the background. You in the middle of it.'],
- ['Big Ben','Us two, London, forever.'],['18 Well Court','The stairs were so much. You went anyway.'],['A night walk','The city belonged to us for a minute.']];
-const ANV_USER=['I adore u','My love','Princess :)','Juju + Moomoo','The only thing that matters','Happy Anniversary'];
+// all the words are Moomoo's own. Fireworks carry the short version; his full sentence shows underneath
+const ANV_SKY=['I love you','Happy Anniversary',"It's all for u",'my princess da babi'];
+const ANV_MEM=[['Thank you','Thank you for always being there for me.'],['Ur mine','I am always grateful that ur mine.'],['To dala3 u','That I have u to dala3,'],
+ ['To take care of u','to take care of,'],['For everything','and to be there with me for everything.'],['Every day with you',"I can't wait for our 1 year, and for every single day with you."]];
+const ANV_USER=['I love you','I adore u','My princess','Da babi','My girl','My wife','My everything','Ur mine'];
 function annivToday(){const d=new Date();return d.getMonth()===11&&d.getDate()===11}
 {const _mi=mqInject;mqInject=function(){_mi();if(!GD||GD._anv)return;GD._anv=1;
   (GD.memories.MEMORIES=GD.memories.MEMORIES||[]).push({id:'mem_anniv',title:'Our anniversary',description:'Fireworks over the lake. The whole sky said it for me.'});
   GD.quests.unshift({id:'q_anniv',title:'Happy Anniversary',giver:'moomoo',intro:'',steps:[{type:'mission',target:'anniv',hint:'Look up'}],
-   complete:"Happy anniversary, my love. This little world is still being built. So are we.",rewardHearts:11,rewardCoins:0,rewardNpc:'moomoo',rewardMemory:'mem_anniv'});
+   complete:"I adore u. My princess, my girl, my wife, my everything.",rewardHearts:11,rewardCoins:0,rewardNpc:'moomoo',rewardMemory:'mem_anniv'});
   const y=new Date().getFullYear();if(annivToday()&&S.got.anniv!==y)setTimeout(()=>{if(S.got.anniv!==y&&!(MS.on&&MS.id==='anniv'))annivStart()},1800)}}
 // the anniversary quest is never "offered": it only runs when it has been started (by the date, or from the Menu)
 {const _ok=stepOk;stepOk=function(st){if(st.type==='mission'&&st.target==='anniv')return S.active==='q_anniv';return _ok(st)}}
@@ -77,6 +78,12 @@ MISSIONS.anniv={
  // 2 ---- six falling hearts
  startHearts(){const M=MS;if(!this.mine())return;M.phase='hearts';M.n=0;M.wait=.6;M.heart=null;const s=M.spot;M.pts=freeNear(s.x,s.z,7,30,6,.8);while(M.pts.length<6)M.pts.push([s.x+(M.pts.length-2.5)*2.2,s.z]);
   mqGoal(s.x,s.z,'A falling heart',true);toast('Catch the falling hearts')},
+ // 3 ---- a fun battle: grumpy rain clouds try to ruin the night; she pops them with a heart wand (they only soak, nobody loses)
+ startClouds(){const M=MS,s=M.spot;if(!this.mine())return;M.phase='clouds';M.kills=0;cbStart();mqHud(false);
+  if(!CB.wand){const w=new THREE.Group(),st=tMesh(new THREE.CylinderGeometry(.018,.022,.55,8),0xfff1e0);st.position.y=.28;w.add(st);const h=new THREE.Mesh(HEART.g,HEART.m);h.scale.setScalar(.3);h.position.y=.68;w.add(h);w.visible=false;scene.add(w);CB.wand=w}
+  CB.tool=CB.wand;CB.onHurt=()=>toast('Soaked! Shake it off');CB.onKill=b=>{M.kills++;fwLaunch({c:new THREE.Vector3(b.x,groundAt(b.x,b.z)+5+Math.random()*3,b.z),from:new THREE.Vector3(b.x,groundAt(b.x,b.z)+1,b.z),rise:.35,n:110,R:3.5,size:.45,color:FW_COLS[M.kills%6],quiet:1})};
+  const pts=freeNear(s.x,s.z,7,22,7,.8);while(pts.length<5)pts.push([s.x+(pts.length-2)*2.5,s.z-6]);M.total=pts.length;pts.forEach(([x,z],i)=>beanSpawn(x,z,{cloud:true,big:i%3===2,agro:14}));
+  mqGoal(pts[0][0],pts[0][1],'Rain cloud',true);toast(mobile?'Pop the rain clouds! Tap Hit':'Pop the rain clouds! Press F')},
  startDance(){const M=MS,s=M.spot;M.phase='dance';mqGoal(s.x,s.z,'Moomoo');mqCard('Dance with Moomoo');if(MM.ready)MM.goal={x:s.x,z:s.z,speed:3.4,stop:.4};
   for(let i=0;i<16;i++){const t=i/16*6.283,hx=16*Math.pow(Math.sin(t),3)/16*2.6,hz=(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/16*2.6,c=Math.cos(s.face),sn=Math.sin(s.face);
    const l=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),new THREE.MeshBasicMaterial({color:0xffc98a}));l.position.set(s.x+c*hx+sn*hz,.12,s.z-sn*hx+c*hz);l.userData.keepGeo=true;mqAdd(l,false)}},
@@ -87,7 +94,10 @@ MISSIONS.anniv={
    else{const h=M.heart;h.y=Math.max(1.25,h.y-dt*4.2);h.g.position.y=h.y+Math.sin(t*3)*.12;h.g.children[0].rotation.y=t*2;h.g.userData.halo.rotation.x=Math.PI/2+Math.sin(t*2)*.4;if(markers[0])markers[0].position.set(h.x,0,h.z);
     if(Math.hypot(P.x-h.x,P.z-h.z)<1.35&&Math.abs(P.y+1-h.y)<1.7){const m=ANV_MEM[M.n];_hv.set(h.x,h.y,h.z);splash(_hv,16,0xff6fa5,1.4);h.g.parent&&h.g.parent.remove(h.g);M.heart=null;M.n++;M.wait=2.2;chime('heart');
      fwSay(m[0],{color:FW_COLS[M.n%6],hold:3,dist:100,y:32});FW.lookT=4.6;scCap('Moomoo',m[1],4.6);
-     if(M.n>=6){M.phase='talk';setTimeout(()=>{if(!this.mine())return;say('Moomoo',['Six memories. I have about a million more.','Come here. Dance with me.'],()=>this.startDance(),MM.root)},5200)}}}}
+     if(M.n>=6){M.phase='talk';setTimeout(()=>{if(!this.mine())return;say('Moomoo',['Wait. Is that… rain?','Rain clouds. On OUR night?','Take the heart wand. Nobody rains on my princess.'],()=>this.startClouds(),MM.root)},5200)}}}}
+  else if(M.phase==='clouds'){let near=null,nd=1e9;for(const b of CB.beans){const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<nd){nd=d;near=b}if(Math.random()<dt*5){_hv.set(b.x+(Math.random()-.5)*.6,groundAt(b.x,b.z)+.9,b.z+(Math.random()-.5)*.4);splash(_hv,1,0x7fb2ff,.25)}}
+   if(near&&markers[0])markers[0].position.set(near.x,0,near.z);mqCard(`Pop the rain clouds · ${M.kills}/${M.total}`);
+   if(!CB.beans.length){M.phase='talk';mqNoGoal();cbStop();chime('quest');say('Moomoo',["That's my girl.",'Now. Where were we. Dance with me?'],()=>this.startDance(),MM.root)}}
   else if(M.phase==='dance'){const s=M.spot;if(Math.hypot(P.x-s.x,P.z-s.z)<2.1&&!driving){M.phase='talk';mqNoGoal();MM.goal=null;try{sceneAnnivDance(()=>this.startLaunch())}catch(e){dbgNote('dance',e);if(SC.on)scEnd();this.startLaunch()}}}
   else if(M.phase==='launch'){mqCard(`Light the sky (${mobile?'Boom':'F'}) · ${Math.min(FW.shots,7)}/7`);M.idle+=dt;
    if(FW.shots>=7&&FW.cool<-1.6){M.phase='talk';try{sceneAnnivTrailer(()=>{S.got.anniv=new Date().getFullYear();save();mqWin()})}catch(e){dbgNote('trailer',e);if(SC.on)scEnd();S.got.anniv=new Date().getFullYear();mqWin()}}}}};
@@ -100,7 +110,12 @@ function fwUser(){if(dlg||SC.on||driving||FW.cool>0||LOC!=='dubai_downtown'||doc
 #trl{position:fixed;inset:0;z-index:8;display:none;place-items:end center;text-align:center;pointer-events:none;padding:14vh 6vw 27vh}#trl.on{display:grid}
 #trl div{opacity:0;transition:opacity .9s;max-width:760px}#trl div.on{opacity:1}
 #trl h2{margin:0;font:700 clamp(30px,7.5vw,60px)/1.05 Fredoka,system-ui,sans-serif;text-shadow:0 3px 18px #000,0 0 4px #000;text-wrap:balance}
+#dnd{position:fixed;inset:0;z-index:16;background:#0b0c18;display:grid;place-items:center;text-align:center;opacity:0;pointer-events:none;transition:opacity .8s;padding:24px}#dnd.on{opacity:1}
+#dnd b{display:block;width:min(230px,60vw);margin:0 auto 22px;padding:58px 18px 26px;border-radius:26px;background:#ff4f93;color:#fff;font:700 clamp(24px,6vw,32px)/1.1 Fredoka,system-ui,sans-serif;position:relative;transform:rotate(-4deg);box-shadow:0 14px 40px rgba(255,79,147,.35)}
+#dnd b::before{content:'';position:absolute;left:50%;top:16px;width:30px;height:30px;margin-left:-15px;border-radius:50%;background:#0b0c18}
+#dnd span{font:500 clamp(16px,3.8vw,20px)/1.4 Fredoka,system-ui,sans-serif;color:#ffd1e3}
 #trl p{margin:12px 0 0;font:500 clamp(16px,3.6vw,22px)/1.4 Fredoka,system-ui,sans-serif;color:#ffd1e3;text-shadow:0 2px 10px #000,0 0 3px #000;text-wrap:balance}`;document.head.append(st);
+ {const n=document.createElement('div');n.id='dnd';const b=document.createElement('b');b.textContent='Do not disturb';const s=document.createElement('span');s.textContent='Apartment 1701 · the rest of tonight is just for us';n.append(b,s);document.body.append(n)}
  const d=document.createElement('div');d.id='trl';const i=document.createElement('div');i.append(document.createElement('h2'),document.createElement('p'));d.append(i);document.body.append(d)}
 {const _pf=placesFrame;placesFrame=function(dt){_pf(dt);try{fwTick(dt);FW.cool-=dt;
    MM.beside=!!(FW.free||(MS.on&&MS.id==='anniv'))&&LOC==='dubai_downtown';const can=(FW.free||(MS.on&&MS.id==='anniv'&&MS.phase==='launch'))&&LOC==='dubai_downtown'&&!SC.on&&!driving;FW.btn.style.display=can?'block':'none';
@@ -115,19 +130,18 @@ function sceneAnnivIntro(done){const sp=MS.spot,F=scnFrame(sp.x,sp.z,sp.face),hs
   const hearts=()=>{sky('♥',{color:0xff3f86,side:-26,y:58,maxW:15,hold:2.2,quiet:1});sky('♥',{color:0xff3f86,side:26,y:58,maxW:15,hold:2.2,quiet:1})};
   const steps=[
    {dur:.5,enter(){scnFade(true)},exit(){place();scnFade(false);back(0,true)}},
-   {dur:5.4,enter(){flag={};scnPose(hs,up);if(mm)scnPose(ms,up)},tick(k,dt,sec){back(k*.3);if(sec>.3&&!flag.a){flag.a=1;sky(ANV_SKY[0],{color:0xffd36b,hold:3.6,y:50})}if(sec>2.7&&!flag.b){flag.b=1;scCap('Moomoo','Look up, Juju.',2.4)}}},
-   {dur:5,enter(){flag={}},tick(k,dt,sec){back(.3+k*.3);if(sec>.2&&!flag.a){flag.a=1;sky(ANV_SKY[1],{color:0xff6fa5,hold:3,y:46})}if(sec>1.4&&!flag.b){flag.b=1;hearts();scnPose(hs,Object.assign({},POSES.cheer,up))}}},
-   {dur:4.6,enter(){flag={};front(0,true);scnPose(hs,null);hs.face=sp.face-1.1;if(mm){scnPose(ms,null);MM.hold.face=sp.face+1.1;mmNod(1)}scCap('Moomoo','Happy anniversary, princess.',3.4);fwBloom({dir,eye,quiet:1});fwBloom({dir,eye,quiet:1})},tick(k){front(k)},
+   {dur:5.2,enter(){flag={};scnPose(hs,up);if(mm)scnPose(ms,up)},tick(k,dt,sec){back(k*.3);if(sec>.3&&!flag.a){flag.a=1;sky(ANV_SKY[0],{color:0xff6fa5,hold:3.4,y:48})}if(sec>2.7&&!flag.b){flag.b=1;scCap('Moomoo','Look up, Juju.',2.4)}}},
+   {dur:5.6,enter(){flag={}},tick(k,dt,sec){back(.3+k*.3);if(sec>.2&&!flag.a){flag.a=1;sky(ANV_SKY[1],{color:0xffd36b,hold:3.6,y:50})}if(sec>1.4&&!flag.b){flag.b=1;hearts();scnPose(hs,Object.assign({},POSES.cheer,up))}}},
+   {dur:4.6,enter(){flag={};front(0,true);scnPose(hs,null);hs.face=sp.face-1.1;if(mm){scnPose(ms,null);MM.hold.face=sp.face+1.1;mmNod(1)}scCap('Moomoo','Happy anniversary, my princess.',3.4);fwBloom({dir,eye,quiet:1});fwBloom({dir,eye,quiet:1})},tick(k){front(k)},
     exit(){hs.face=sp.face;if(mm&&MM.hold)MM.hold.face=sp.face}},
-   {dur:5.6,enter(){flag={};back(.6,true);scnPose(hs,up);if(mm)scnPose(ms,up)},tick(k,dt,sec){back(.6+k*.2);if(sec>.2&&!flag.a){flag.a=1;sky(ANV_SKY[2],{color:0x7fd4ff,hold:3.6,y:50})}}},
-   {dur:6.6,enter(){flag={}},tick(k,dt,sec){back(.8+k*.2);if(sec>.2&&!flag.a){flag.a=1;sky(ANV_SKY[3],{color:0xffd36b,hold:4,y:52})}}},
-   {dur:5,enter(){flag={}},tick(k,dt,sec){back(1);if(sec>.2&&!flag.a){flag.a=1;sky(ANV_SKY[4],{color:0xff6fa5,hold:3,y:46})}if(sec>1.3&&!flag.b){flag.b=1;hearts()}}},
-   {dur:2.8,enter(){scnPose(hs,null);if(mm)scnPose(ms,null);scCap(null,'Catch the falling hearts. Each one is a memory.',2.6)},tick(){back(1)}}];
+   {dur:5.4,enter(){flag={};back(.6,true);scnPose(hs,up);if(mm)scnPose(ms,up)},tick(k,dt,sec){back(.6+k*.2);if(sec>.2&&!flag.a){flag.a=1;sky(ANV_SKY[2],{color:0x7fd4ff,hold:3.4,y:50})}}},
+   {dur:5.4,enter(){flag={}},tick(k,dt,sec){back(.8+k*.2);if(sec>.2&&!flag.a){flag.a=1;sky(ANV_SKY[3],{color:0xff6fa5,hold:3.4,y:48})}if(sec>1.3&&!flag.b){flag.b=1;hearts()}}},
+   {dur:2.8,enter(){scnPose(hs,null);if(mm)scnPose(ms,null);scCap('Moomoo','Catch the falling hearts. I have things to tell u.',2.6)},tick(){back(1)}}];
   scStart();ACT.her=scnActor(hs,true);ACT.mm=scnActor(ms,false);ACT.extra.push(()=>{if(dlg)closeDlg()});// nothing else gets to talk over this
   scPlay(scnSteps('anniversary intro',steps,bail),fin,()=>{});
  }catch(e){dbgNote('anniversary intro',e);fin()}}
 // ---- scene 2: a dance, and a photo ----
-function sceneAnnivDance(done){const sp=MS.spot,F=scnFrame(sp.x,sp.z,sp.face),hs={sit:0,pose:null,pw:0},ms={sit:0,pose:null,pw:0},mm=scnMM();let flag={},a0=sp.face+Math.PI/2;
+function sceneAnnivDance(done){const sp=MS.spot,F=scnFrame(sp.x,sp.z,sp.face),hs={sit:0,pose:null,pw:0},ms={sit:0,pose:null,pw:0},mm=scnMM(),kiss={a:0,r:.34,lift:0};let flag={},a0=sp.face+Math.PI/2;
  const fin=scnOnce(()=>{try{scnFade(false);scEnd()}catch(e){}SC.lock=false;try{done&&done()}catch(e){dbgNote('dance',e)}}),bail=()=>setTimeout(()=>{if(SC.steps)scSkip();else fin()},0);
  try{hbInit();const dir=new THREE.Vector3(Math.sin(sp.face),0,Math.cos(sp.face)),eye=new THREE.Vector3(sp.x,2,sp.z);
   const pair=(a,r=.36)=>{const sx=Math.sin(a)*r,sz=Math.cos(a)*r;hs.pin=[sp.x+sx,sp.z+sz];hs.face=a+Math.PI;if(mm)MM.hold={x:sp.x-sx,z:sp.z-sz,face:a}};
@@ -136,26 +150,37 @@ function sceneAnnivDance(done){const sp=MS.spot,F=scnFrame(sp.x,sp.z,sp.face),hs
    {dur:.5,enter(){scnFade(true)},exit(){pair(a0);her.position.x=hs.pin[0];her.position.z=hs.pin[1];ps.face=hs.face;if(mm){MM.goal=null;MM.root.position.x=MM.hold.x;MM.root.position.z=MM.hold.z;MM.face=MM.hold.face}try{if(DTF&&!DTF.show)startShow(false,0)}catch(e){}scnFade(false);scnCam(F,2.6,1.6,2.4,0,1.2,0,true)}},
    {dur:13,enter(){flag={};scnPose(hs,sway(1));if(mm)scnPose(ms,hold(-1))},
     tick(k,dt,sec){const a=a0+k*Math.PI*1.4;pair(a);const b=sp.face+2.4-k*1.6;scCam(sp.x+Math.sin(b)*3.6,F.y+1.55+.2*k,sp.z+Math.cos(b)*3.6,sp.x,F.y+1.2,sp.z);
-     if(sec>1.2&&!flag.a){flag.a=1;scCap('Moomoo','I adore u.',3)}if(sec>5.6&&!flag.b){flag.b=1;scCap('Moomoo','Ur the only thing that matters to me.',3.6)}if(sec>10&&!flag.c){flag.c=1;scCap('Moomoo','One for the wall. Smile.',2.6);const bd=dir.clone().negate();for(const sd of[-10,0,10])fwSay('♥',{dir:bd,eye,color:sd?0xff6fa5:0xff3f86,side:sd,y:sd?13:17,maxW:9,hold:7,quiet:1,dist:44})}
+     if(sec>1.2&&!flag.a){flag.a=1;scCap('Moomoo','I adore u.',3)}if(sec>5.4&&!flag.b){flag.b=1;scCap('Moomoo','My princess. My girl. My wife. My everything.',4.4)}if(sec>10.4&&!flag.c){flag.c=1;const bd=dir.clone().negate();for(const sd of[-10,0,10])fwSay('♥',{dir:bd,eye,color:sd?0xff6fa5:0xff3f86,side:sd,y:sd?13:17,maxW:9,hold:7,quiet:1,dist:44})}
      if(((sec/2.6)|0)!==(((sec-dt)/2.6)|0))fwSay('♥',{dir,eye,color:FW_COLS[(Math.random()*6)|0],side:(Math.random()*2-1)*34,y:34+Math.random()*22,maxW:14,hold:1.6,quiet:1})}},
+   // the kiss: side on, from the waist up; she is lifted until their faces meet, with a heart going off behind them
+   {dur:4.6,enter(){flag={};kiss.a=a0+Math.PI*1.4;kiss.r=.34;kiss.lift=0;scCap();scnPose(hs,{LA:[.2,.5,1],LF:[-.2,.55,.7],RA:[-.2,.5,1],RF:[.2,.55,.7],NK:[0,1,-.3]});
+     if(mm)scnPose(ms,{LA:[.3,-.45,.85],LF:[-.25,-.1,1],RA:[-.3,-.45,.85],RF:[.25,-.1,1],SP:[0,1,.28],NK:[0,1,.5]});
+     hs.after=B=>{if(!mm||!B.Head||!MM.bones.Head)return;poseHips(B,0,kiss.lift,0);const h=B.Head.getWorldPosition(new THREE.Vector3()),m=MM.bones.Head.getWorldPosition(new THREE.Vector3());
+      kiss.lift=Math.max(0,Math.min(.5,kiss.lift+(m.y-.03-h.y)*.3));kiss.r=Math.max(.1,Math.min(.45,kiss.r+(Math.hypot(m.x-h.x,m.z-h.z)-.19)*-.12))};
+     const pa=kiss.a+Math.PI/2;fwSay('♥',{dir:new THREE.Vector3(-Math.sin(pa),0,-Math.cos(pa)),eye,color:0xff3f86,y:9,maxW:9,hold:6,quiet:1,dist:30,rise:.6})},
+    tick(k,dt,sec){pair(kiss.a,kiss.r);const pa=kiss.a+Math.PI/2,d=2.1-.5*k;scCam(sp.x+Math.sin(pa)*d,F.y+1.62,sp.z+Math.cos(pa)*d,sp.x,F.y+1.6,sp.z,sec<dt*1.5);if(k>.45&&!flag.k){flag.k=1;chime('heart')}},
+    exit(){hs.after=null}},
    // the photo: both turn to the camera, out over the water
    {enter(){const h=F.pt(.34,0),m=F.pt(-.38,0);hs.pin=h;hs.face=sp.face;if(mm)MM.hold={x:m[0],z:m[1],face:sp.face};scnPose(hs,{NK:[-.25,1,.05],SP:[-.1,1,0]});if(mm)scnPose(ms,{LA:[.75,-.2,.2],LF:[.9,-.1,.3]});
      scnCam(F,.1,1.45,3.1,0,1.25,0,true);
-     try{takePhoto('Our anniversary',()=>{if(!S.memories.includes('mem_anniv')){/* added with the reward */}scNext()})}catch(e){scNext()}},tick(){scnCam(F,.1,1.45,3.1,0,1.25,0)}},
+     scCap('Moomoo','One for the wall. Smile.',2.4);try{takePhoto('Our anniversary',()=>{if(!S.memories.includes('mem_anniv')){/* added with the reward */}scNext()})}catch(e){scNext()}},tick(){scnCam(F,.1,1.45,3.1,0,1.25,0)}},
    {dur:1.2,enter(){scnPose(hs,null);if(mm)scnPose(ms,null)}}];
   scStart();ACT.her=scnActor(hs,true);ACT.mm=scnActor(ms,false);scPlay(scnSteps('dance scene',steps,bail),fin,()=>{if(document.body.classList.contains('panel'))closePanel();photoReq=null});
  }catch(e){dbgNote('dance scene',e);fin()}}
 // ---- scene 3: the end card. This is the trailer; the rest is still being built ----
 function sceneAnnivTrailer(done){const sp=MS.spot,F=scnFrame(sp.x,sp.z,sp.face),hs={sit:0,pose:null,pw:0},ms={sit:0,pose:null,pw:0},mm=scnMM(),box=$('trl'),card=box.firstChild;let last=-1;
- const fin=scnOnce(()=>{box.classList.remove('on');card.classList.remove('on');try{scEnd()}catch(e){}SC.lock=false;try{done&&done()}catch(e){dbgNote('trailer',e)}}),bail=()=>setTimeout(()=>{if(SC.steps)scSkip();else fin()},0);
- const CARDS=[['Our Little World','made by Moomoo, for his Juju'],['Still a work in progress','this was only the trailer'],['Coming soon','Flowers for Mama · The Great Jewel Heist · Food trucks at sunset · and every place that is ours'],['Happy anniversary, my love','ur the only thing that matters to me, princess :)']];
+ const fin=scnOnce(()=>{box.classList.remove('on');card.classList.remove('on');$('dnd').classList.remove('on');try{scEnd()}catch(e){}SC.lock=false;try{done&&done()}catch(e){dbgNote('trailer',e)}}),bail=()=>setTimeout(()=>{if(SC.steps)scSkip();else fin()},0);
+ const CARDS=[['Our Little World','made by Moomoo, for his Juju'],["It's a work in progress",'but I hope u love it'],["It's all for u",'my princess da babi'],["I can't wait for our 1 year",'and for every single day with you'],['I love you','happy anniversary']];
  try{hbInit();const dir=new THREE.Vector3(Math.sin(sp.face),0,Math.cos(sp.face)),eye=new THREE.Vector3(sp.x,2,sp.z),up={NK:[0,1,-.4]};
   const show=i=>{card.classList.remove('on');setTimeout(()=>{if(!SC.on)return;card.firstChild.textContent=CARDS[i][0];card.lastChild.textContent=CARDS[i][1];card.classList.add('on')},i?700:50)};
   const steps=[
    {dur:.4,enter(){const h=F.pt(.42,0),m=F.pt(-.46,0);hs.pin=h;hs.face=sp.face;if(mm){MM.goal=null;MM.hold={x:m[0],z:m[1],face:sp.face}}scnPose(hs,up);if(mm)scnPose(ms,up);box.classList.add('on');scnCam(F,2.4,3.1,-7.5,0,15,60,true)}},
-   {dur:21,tick(k,dt,sec){scnCam(F,2.4-4.8*k,3.1+.4*k,-7.5-1.5*k,0,15+3*k,60);const i=Math.min(3,Math.floor(sec/5));if(i!==last){last=i;show(i);
-      if(i===3){fwSay(ANV_SKY[0],{dir,eye,dist:105,color:0xffd36b,hold:4.4,y:56});}}
+   {dur:25.5,tick(k,dt,sec){scnCam(F,2.4-4.8*k,3.1+.4*k,-7.5-1.5*k,0,15+3*k,60);const i=Math.min(4,Math.floor(sec/5));if(i!==last){last=i;show(i);
+      if(i===4){fwSay(ANV_SKY[0],{dir,eye,dist:105,color:0xffd36b,hold:4.4,y:56});}}
      if(((sec/1.15)|0)!==(((sec-dt)/1.15)|0)){if(Math.random()<.35)fwSay('♥',{dir,eye,color:0xff3f86,side:(Math.random()*2-1)*40,y:30+Math.random()*20,maxW:13,hold:1.4,quiet:1,dist:110});else fwBloom({dir,eye,quiet:Math.random()<.6,y:26})}}},
-   {dur:1.4,enter(){card.classList.remove('on')}}];
+   {dur:1.2,enter(){card.classList.remove('on')}},
+   // and then they went home. The camera stays outside.
+   {dur:5.2,enter(){$('dnd').classList.add('on');chime('heart')},exit(){$('dnd').classList.remove('on')}},
+   {dur:.9}];
   scStart();ACT.her=scnActor(hs,true);ACT.mm=scnActor(ms,false);scPlay(scnSteps('trailer',steps,bail),fin,()=>{});
  }catch(e){dbgNote('trailer',e);fin()}}

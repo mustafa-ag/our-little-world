@@ -10,7 +10,7 @@ function cbInit(){if(CB.root)return;CB.root=new THREE.Group();scene.add(CB.root)
 function cbLives(){const e=$('mlives');if(e)e.textContent='♥'.repeat(Math.max(0,CB.lives))+'♡'.repeat(Math.max(0,5-CB.lives))}
 function cbStart(o){cbInit();CB.on=true;CB.armed=!o||o.armed!==false;CB.lives=5;CB.inv=0;CB.kb=null;$('atk').style.display=CB.armed?'block':'none';cbLives()}
 function cbStop(keepBuddy){if(!CB.root)return;for(const c of CB.root.children.slice())if(!(keepBuddy&&CB.buddy&&c===CB.buddy.g))CB.root.remove(c);
- CB.beans=[];CB.drops=[];CB.rings=[];CB.shots=[];CB.boss=null;if(!keepBuddy)CB.buddy=null;CB.on=false;CB.atk=CB.mmAtk=-1;CB.kb=null;CB.inv=0;CB.spoon.visible=CB.pin.visible=CB.hbag.visible=false;CB.onHurt=null;CB.extraHit=null;CB.tool=null;$('atk').style.display='none';if(MM.goal&&MM.goal.cb)MM.goal=null;if(her&&!driving)her.visible=true}
+ CB.beans=[];CB.drops=[];CB.rings=[];CB.shots=[];CB.boss=null;if(!keepBuddy)CB.buddy=null;CB.on=false;CB.atk=CB.mmAtk=-1;CB.kb=null;CB.inv=0;CB.spoon.visible=CB.pin.visible=CB.hbag.visible=false;if(CB.wand)CB.wand.visible=false;CB.onHurt=null;CB.onKill=null;CB.extraHit=null;CB.tool=null;$('atk').style.display='none';if(MM.goal&&MM.goal.cb)MM.goal=null;if(her&&!driving)her.visible=true}
 function cbTip(k,text,cd=5){const now=performance.now()/1000;if((CB.tips[k]||0)>now)return;CB.tips[k]=now+cd;toast(text)}
 // ---- her swing
 const SWING_A={RA:[-.25,.85,-.2],RF:[-.1,.8,.5]},SWING_B={RA:[-.1,-.15,1],RF:[.12,-.35,1]};
@@ -30,11 +30,17 @@ function toolAt(tool,B,side,face,up){handPos(B,side,_hv);const fa=B[side+'ForeAr
 // poses and tools, every frame (called from poseTick)
 function cbPose(dt,t,vis){if(!CB.root)return;
  if(CB.atk>=0&&vis&&HB.Hips){const u=CB.atk/.4;swingPose(HB,ps.face,u)}
- const show=CB.on&&CB.armed&&vis&&!MS.cups.length&&!SC.on&&HB.Hips,tool=CB.tool||CB.spoon;CB.spoon.visible=CB.hbag.visible=false;tool.visible=!!show;if(show)toolAt(tool,HB,'Right',ps.face,CB.atk>=0?Math.max(0,1-CB.atk/.14)*.6:(tool===CB.hbag?.1:.75));
+ const show=CB.on&&CB.armed&&vis&&!MS.cups.length&&!SC.on&&HB.Hips,tool=CB.tool||CB.spoon;CB.spoon.visible=CB.hbag.visible=false;if(CB.wand)CB.wand.visible=false;tool.visible=!!show;if(show)toolAt(tool,HB,'Right',ps.face,CB.atk>=0?Math.max(0,1-CB.atk/.14)*.6:(tool===CB.hbag?.1:.8));
  const ms=CB.on&&MM.ready&&MM.root.visible&&!SC.on&&!MM.carry&&!MM.carry2;CB.pin.visible=!!ms;
  if(ms){if(CB.mmAtk>=0)swingPose(MM.bones,MM.face,CB.mmAtk/.4);toolAt(CB.pin,MM.bones,'Right',MM.face,CB.mmAtk>=0?.1:.75)}}
 // ---- the Bean Gang
-function beanMesh(o){const g=new THREE.Group(),body=tMesh(new THREE.SphereGeometry(.22,14,10),o.thief?0x8a4a1c:0x6b3d1e);body.scale.set(1,1.3,.85);body.position.y=.36;g.add(body);
+function cloudMesh(){const g=new THREE.Group(),k=new THREE.Group();k.position.y=1.05;g.add(k);const c=0x8b93a7;
+ for(const [x,y,z,r] of[[0,0,0,.34],[-.3,-.04,0,.25],[.3,-.04,0,.25],[.05,.2,0,.26]]){const s=tMesh(new THREE.SphereGeometry(r,12,10),c);s.position.set(x,y,z);k.add(s)}
+ const dark=new THREE.MeshBasicMaterial({color:0x1c1410}),white=new THREE.MeshBasicMaterial({color:0xffffff});
+ for(const sx of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),white);e.position.set(sx*.13,.03,.3);k.add(e);const p=new THREE.Mesh(new THREE.SphereGeometry(.035,8,6),dark);p.position.set(sx*.13,.02,.36);k.add(p);
+  const b=new THREE.Mesh(new THREE.BoxGeometry(.13,.03,.03),dark);b.position.set(sx*.14,.13,.33);b.rotation.z=sx*.5;k.add(b)}
+ const m=new THREE.Mesh(new THREE.BoxGeometry(.14,.03,.03),dark);m.position.set(0,-.12,.33);k.add(m);return g}
+function beanMesh(o){if(o.cloud)return cloudMesh();const g=new THREE.Group(),body=tMesh(new THREE.SphereGeometry(.22,14,10),o.thief?0x8a4a1c:0x6b3d1e);body.scale.set(1,1.3,.85);body.position.y=.36;g.add(body);
  const dark=new THREE.MeshBasicMaterial({color:0x24120a}),white=new THREE.MeshBasicMaterial({color:0xffffff});
  const cr=new THREE.Mesh(new THREE.BoxGeometry(.028,.4,.03),dark);cr.position.set(0,.36,.178);g.add(cr);
  for(const sx of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),white);e.position.set(sx*.09,.44,.15);g.add(e);const p=new THREE.Mesh(new THREE.SphereGeometry(.028,8,6),dark);p.position.set(sx*.085,.435,.195);g.add(p);
@@ -43,11 +49,11 @@ function beanMesh(o){const g=new THREE.Group(),body=tMesh(new THREE.SphereGeomet
  if(o.thief){const tin=ingredient('tin');tin.children[tin.children.length-1].visible=false;tin.scale.setScalar(1.25);tin.position.y=.62;g.add(tin);
   const m=new THREE.Mesh(new THREE.BoxGeometry(.34,.07,.2),dark);m.position.set(0,.45,.1);g.add(m)}// a bandit mask
  return g}
-function beanSpawn(x,z,o={}){const s=o.big?1.7:o.thief?1.25:1,b={g:beanMesh(o),x,z,y:0,hx:x,hz:z,wx:x,wz:z,wt:0,hp:o.big?2:1,big:!!o.big,thief:!!o.thief,agro:o.agro||10,s,st:'live',ph:Math.random()*2,face:Math.random()*6.28,cd:0,stun:0,dir:Math.random()*6.28,st2:0,age:0,vx:0,vz:0,vy:0,life:0,dead:false};
+function beanSpawn(x,z,o={}){const s=o.big?1.7:o.thief?1.25:1,b={g:beanMesh(o),x,z,y:0,hx:x,hz:z,wx:x,wz:z,wt:0,hp:o.big?2:1,big:!!o.big,thief:!!o.thief,cloud:!!o.cloud,agro:o.agro||10,s,st:'live',ph:Math.random()*2,face:Math.random()*6.28,cd:0,stun:0,dir:Math.random()*6.28,st2:0,age:0,vx:0,vz:0,vy:0,life:0,dead:false};
  b.g.scale.setScalar(s);b.g.position.set(x,groundAt(x,z),z);CB.root.add(b.g);CB.beans.push(b);return b}
-function beanHit(b,dx,dz){b.hp--;sfx('bonk');CB.shake=Math.max(CB.shake,.12);_hv.set(b.x,groundAt(b.x,b.z)+.4,b.z);splash(_hv,6,0xc9975b,.8);
+function beanHit(b,dx,dz){b.hp--;sfx('bonk');CB.shake=Math.max(CB.shake,.12);_hv.set(b.x,groundAt(b.x,b.z)+.4,b.z);splash(_hv,6,b.cloud?0xbfd4ff:0xc9975b,.8);
  if(b.hp<=0){b.st='fly';b.vx=dx*7;b.vz=dz*7;b.vy=6.5;b.life=.7;b.y=.3}else{b.stun=.7;const nx=b.x+dx*1.2,nz=b.z+dz*1.2;if(navOk(nx,nz)){b.x=nx;b.z=nz}}}
-function beanDie(b,quiet){if(b.dead)return;b.dead=true;CB.root.remove(b.g);CB.beans=CB.beans.filter(x=>x!==b);_hv.set(b.x,groundAt(b.x,b.z)+Math.max(.2,b.y),b.z);splash(_hv,10,0x6b3d1e);if(quiet)return;
+function beanDie(b,quiet){if(b.dead)return;b.dead=true;CB.root.remove(b.g);CB.beans=CB.beans.filter(x=>x!==b);_hv.set(b.x,groundAt(b.x,b.z)+Math.max(.2,b.y),b.z);splash(_hv,10,b.cloud?0xbfd4ff:0x6b3d1e);if(quiet)return;if(CB.onKill)CB.onKill(b);if(b.cloud)return;
  let x=b.x,z=b.z;if(!navOk(x,z)){x=b.hx;z=b.hz}
  if(b.thief)dropSpawn(x,z,'tin');else for(let i=0;i<(b.big?3:1);i++)dropSpawn(x,z,'bean')}
 function dropSpawn(x,z,kind){const a=Math.random()*6.283,d={g:ingredient(kind),x,z,y:.4,vx:Math.cos(a)*1.6,vz:Math.sin(a)*1.6,vy:4,kind,t:0};d.g.position.set(x,groundAt(x,z)+.4,z);CB.root.add(d.g);CB.drops.push(d)}
