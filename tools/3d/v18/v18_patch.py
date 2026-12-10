@@ -25,6 +25,7 @@ R("if(dlg||document.body.classList.contains('panel')){ix=iy=0}",
   "if(dlg||SC.lock||document.body.classList.contains('panel')){ix=iy=0}{const a=scInput(yaw);if(a&&!dlg){ix=a[0];iy=a[1]}}")
 # test hook: only when the page is opened with ?dbg (never the case inside the artifact viewer)
 code += "\nif(location.search.includes('dbg'))window.__ev=c=>eval(c);"
+R("<title>Our Little World 3D</title>", "<title>Our Little World 3D</title>\n<meta name=\"claude:search\" content=\"A third-person 3D adventure game set in stylised cities. The player walks, runs, jumps and drives with a companion, and plays missions with small fights, bosses and cutscenes, such as a coffee run and a mall shopping spree. Cartoon look with a frosted-glass HUD; an open-world life-sim.\">")
 A = "// ---------- Story: people, quests, places"
 R(A, code + "\n" + A)
 open(sys.argv[2], 'w').write(s)
