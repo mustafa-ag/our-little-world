@@ -292,7 +292,7 @@ def _shell(P):
     ix = np.clip(np.rint((X - ROBE['gx'][0]) / h).astype(int), 0, D.shape[0] - 1); iy = np.clip(np.rint((Y - ROBE['gy'][0]) / h).astype(int), 0, D.shape[1] - 1); iz = np.clip(np.rint((Z - ROBE['gz'][0]) / h).astype(int), 0, D.shape[2] - 1); return D[ix, iy, iz]
 def robe_parts(P, plain=False):
     X, Y, Z = P; x = X - CX; S = (np.abs(x), Y, Z); F = {}; ra = FIT['ra']
-    dl, th = loft(x, Y, Z, ROBE['tab']); F['th'] = th; dl = smax(dl, Y - ROBE['top'], .04)
+    dl, th = loft(x, Y, Z, ROBE['tab']); F['th'] = th; dl = smax(dl - .017, Y - ROBE['top'], .04)      # the hanging cloth sits outside the body shell, so the torso stays smooth
     t, L, r = along(S, EL, WR); F['ft'] = t; F['fr'] = r; F['fang'] = np.arctan2(Z - lerp(EL[2], WR[2], np.clip(t, 0, 1)), S[0] - lerp(EL[0], WR[0], np.clip(t, 0, 1)))
     end = lerp(EL, WR, CT2); arm = smin(cap(S, tuple(SH), tuple(EL), ra[0] + .002, ra[1] + .006), cap(S, tuple(EL), tuple(end), ra[1] + .006, ra[2] + .018), .012)
     d = smin(smin(_shell(P), dl, .022), arm, .016)
