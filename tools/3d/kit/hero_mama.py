@@ -276,7 +276,7 @@ def tailor(X, Y, Z):
     _place_buttons(); return FIT
 # ---- robe + shawl: cut straight from the body. The cloth is the body's own surface pushed outward (so shoulders, chest and
 # arms are anatomically right), joined to a hanging skirt and loose sleeves.
-ROBE = {}; ROBE_COL = srgb('#15151b'); SHAWL_COL = srgb('#c9a368'); HEMR = .075; CT2 = .93
+ROBE = {}; ROBE_COL = srgb('#15151b'); SHAWL_COL = srgb('#b78d55'); HEMR = .075; CT2 = .93
 def setup_robe(pts, lo, hi, h, r=.018):
     g = Grid(lo, hi, h); R = r + .016; D2 = np.full(g.shape, R * R, F32); gx, gy, gz = g.X.ravel(), g.Y.ravel(), g.Z.ravel()
     for p in pts:
@@ -319,7 +319,7 @@ def shawl_parts(P):
     """A wide wrap over the shoulders that covers the whole chest: it hangs from a smooth barrel around the upper body,
     so nothing of the figure underneath shows through, and dips to a soft point at the front and back."""
     X, Y, Z = P; x = X - CX; ax = np.abs(x); S = (ax, Y, Z); F = {}; base = robe_parts(P, plain=True)['d']; zm = FIT['zmid']
-    dl2, th = loft(x, Y, Z, TORSO); dl2 = smax(dl2 - .030, Y - SH[1], .05); base = smin(base - .011, dl2, .03)
+    dl2, th = loft(x, Y, Z, TORSO); dl2 = smax(dl2 - .046, Y - (SH[1] + .01), .05); base = smin(base - .011, dl2, .04)
     tu, Lu, ru = along(S, SH, EL); front = np.maximum((1.04 + .75 * ax) - Y, (zm - .012) - Z); back = np.maximum((SH[1] - .30 + 2.2 * x * x) - Y, Z - (zm + .012))
     mask = np.minimum(front, back); mask = np.maximum(mask, np.where((ru < .12) & (ax > SH[0] - .03), (tu - .80) * Lu, -1.))
     top = FIT['collar'] - FIT['slope'] * (Z - FIT['zc']); mask = np.maximum(mask, Y - (top - .020))
