@@ -36,3 +36,20 @@ After many tries (hand-sculpted, then MakeHuman/MPFB, then a CellCog image-to-3D
 
 ## Not verified
 - Real frame rate on her phone. Avaturn face blendshapes (none in these exports). Whether Avaturn offers a hijab.
+
+## Update, 10 Dec 2026 (late): v18
+- `tools/3d/v18/` builds v18 from v17: `python3 tools/3d/v18/v18_patch.py <v17 index.html> <out> <moomoo glb url>`
+  (repo copy: url `models/avaturn_moomoo_idle.glb`; artifact: its `/_blob/…` asset url, currently `/_blob/3b111e343009484be209f760f8ceb3aa`).
+  Files, in load order: `core` (toon materials, limb poses, cutscene control), `moomoo` (Avaturn companion, animation
+  retarget, grid A* pathing), `mission` (mission framework, Coffee Run), `combat` (swing, Bean Gang, Full Fat boss),
+  `look` (Cartoon / Realistic), `scenes` (latte and bench cutscenes, charades), `mall` (Yas Mall interior, Baba's Card).
+- Moomoo's avatar follows Juju everywhere. Missions start from Menu → Missions, or from the giver (Moomoo anywhere, Baba at Yas Acres).
+- Old quests removed: `q_date`, `q_coffee_run`, `q_baba_card`, `q_baba_spree` (replaced by `q_coffee_run3d`, `q_baba_spree3d`).
+- Cartoon look is the default (Menu → Look): toon characters, flat ground textures, brighter light, a screen filter.
+  Buildings still use the v15 facade textures.
+- **How to test** (no 3D in the cloud tools, and the artifact needs a Claude sign-in): push the branch, then open
+  `https://rawcdn.githack.com/mustafa-ag/our-little-world/<commit>/public/3d/index.html?dbg` in the desktop app's browser pane.
+  `?dbg` exposes `window.__ev(code)` (eval inside the game's scope) for driving and inspecting the game. The pane must be
+  displayed for screenshots. Errors in the new code show as a red line bottom-left (`dbgNote`).
+- Juju's model is short (head at 1.36 m) and her idle leans forward; that is her clip, not a bug.
+- Next ideas he liked: Flowers for Mama, the Edinburgh jewel heist, food trucks at Hudayriyat. Family avatars still to make in Avaturn.

@@ -4568,7 +4568,7 @@ function sceneBench(stars,done){
   const seatH=F.pt(SCN.SEAT_X,SCN.SEAT_Z),seatM=F.pt(-SCN.SEAT_X,SCN.SEAT_Z),frontH=F.pt(SCN.SEAT_X,.6),frontM=F.pt(-SCN.SEAT_X,.6),spot=F.pt(0,SCN.ACT_FW);
   const hisPos=()=>[MM.root.position.x,MM.root.position.z],sitK=k=>scnEase((k-.3)/.7);
   const line={3:'Still steaming and full to the lid. Who ARE you?',2:"Warm, and mostly in the cup. I'm proud of you.",1:"It's… coffee-adjacent. Still my favourite delivery."}[stars];
-  const camLake=cut=>scnCam(F,2.5,1.6,2.5,0,.85,.15,cut),camBack=(k,cut)=>scnCam(F,.95,1.7,-2.3+.4*k,0,1.5,14,cut),camActor=cut=>scnCam(F,-.35,1.6,-1.9,-.05,1.15,SCN.ACT_FW,cut);
+  const camLake=cut=>scnCam(F,2.5,1.6,2.5,0,.85,.15,cut),camBack=(k,cut)=>scnCam(F,0,1.95,-2.9+.4*k,0,1.4,14,cut),camActor=cut=>scnCam(F,-.35,1.6,-1.9,-.05,1.15,SCN.ACT_FW,cut);
   // one round of charades: he loops the act until she taps the right answer
   const round=(item,idx)=>{let win=-1,tries=0;return{
    enter(){win=-1;scnPose(ms,item.fn);const opts=scnShuffle([item,...scnShuffle(CHARADES.filter(c=>c!==item)).slice(0,2)]);scCap(null,idx?'And this one?':'What is Moomoo doing?',999);
