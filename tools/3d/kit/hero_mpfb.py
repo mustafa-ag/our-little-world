@@ -165,6 +165,17 @@ def build(HS, TS, AS, skin, hair, hair_grey=True):
         V, Q = sculpt_np(name, HM.ROBE['g'], field, 2); col, orm = chunked(colors, V[:, 0], V[:, 1], V[:, 2]); o = make_mesh(name, V, Q); set_colors(o, col, orm); o.data.materials.append(skin_material(name, **mk)); objs[name] = o
     gold = np.array([[HM.GOLD[0], HM.GOLD[1], HM.GOLD[2]]], 'f'); a = (HM.WR - HM.EL) / np.linalg.norm(HM.WR - HM.EL)
     o = torus_mesh('bangle', HM.lerp(HM.EL, HM.WR, .975) + np.array([HM.CX, 0, 0]), a + np.array([.10, 0, .06]), .0310, .0026, squash=1.5); n = len(o.data.vertices); set_colors(o, np.tile(gold, (n, 1)), np.tile(np.array([1, .22, 1.], 'f'), (n, 1))); o.data.materials.append(skin_material('bangle'))
+    if 'noglasses' not in ARGS and parts.get('eyes'):                              # glasses: round rims, bridge and temple arms, placed from the eyes
+        ex, ey, ez = gverts(parts['eyes']); R_ = .0235; zf = float(ez.max()) + .011; cs = []
+        def tube(nm, p0, p1, rr, k=10):
+            p0, p1 = np.array(p0, float), np.array(p1, float); a_ = (p1 - p0) / np.linalg.norm(p1 - p0); u = np.cross(a_, (0, 1, 0)); u /= np.linalg.norm(u); v = np.cross(a_, u); an = np.linspace(0, 2 * np.pi, k, endpoint=False); ring = np.cos(an)[:, None] * u + np.sin(an)[:, None] * v
+            return make_mesh(nm, np.concatenate([p0 + rr * ring, p1 + rr * ring]).astype('f'), np.array([(i, (i + 1) % k, k + (i + 1) % k, k + i) for i in range(k)], np.int32))
+        gl = []
+        for sg in (1, -1):
+            mk = (ex - HM.CX) * sg > 0; c = np.array([float((ex[mk].max() + ex[mk].min()) / 2), float((ey[mk].max() + ey[mk].min()) / 2) - .002, zf]); cs.append(c)
+            gl.append(torus_mesh('rim%d' % sg, c, (0, 0, 1), R_, .0015, seg=64, ring=10)); gl.append(tube('temple%d' % sg, c + np.array([sg * R_, .004, 0]), c + np.array([sg * (R_ + .012), .008, -.105]), .0013))
+        gl.append(tube('bridge', cs[0] + np.array([-R_, .006, 0]), cs[1] + np.array([R_, .006, 0]), .0014)); gm = skin_material('glasses')
+        for o in gl: n = len(o.data.vertices); set_colors(o, np.tile(np.array([[.05, .04, .04]], 'f'), (n, 1)), np.tile(np.array([1, .3, 1.], 'f'), (n, 1))); o.data.materials.append(gm)
     # ---- hide the body wherever cloth covers it ----
     S = (np.abs(x), Y, Z); t, L, r = HM.along(S, HM.EL, HM.WR); hand = (t > HM.CUFF_T - .03) & (r < .07); top = fit['collar'] - fit['slope'] * (Z - fit['zc'])
     hide = (Y > .11) & (Y < top - .014) & ~((t > .72) & (r < .07))
@@ -201,7 +212,7 @@ def shoot(views, samples=64, prefix='mama2_'):
 def main():
     HS, TS, AS = mpfb(); clear()
     if STAGE == 'build':
-        skin = ([a[5:] for a in ARGS if a.startswith('skin=')] or ['onlytheghosts_middle_aged_eurasian_female/onlytheghosts_middle_aged_eurasian_female.mhmat'])[0]; hair = ([a[5:] for a in ARGS if a.startswith('hair=')] or ['ponytail01/ponytail01.mhclo'])[0]
+        skin = ([a[5:] for a in ARGS if a.startswith('skin=')] or ['onlytheghosts_middle_aged_eurasian_female/onlytheghosts_middle_aged_eurasian_female.mhmat'])[0]; hair = ([a[5:] for a in ARGS if a.startswith('hair=')] or ['long01/long01.mhclo'])[0]
         build(HS, TS, AS, skin, None if hair == 'none' else hair, hair_grey='nogrey' not in ARGS); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'mama_mh.blend')); print('saved build'); return
     if STAGE == 'render':
         bpy.ops.wm.open_mainfile(filepath=os.path.join(OUT, 'mama_mh.blend')); shoot([a for a in ARGS[2:] if a in VIEWS] or ['full', 'portrait']); return

@@ -276,7 +276,7 @@ def tailor(X, Y, Z):
     _place_buttons(); return FIT
 # ---- robe + shawl: cut straight from the body. The cloth is the body's own surface pushed outward (so shoulders, chest and
 # arms are anatomically right), joined to a hanging skirt and loose sleeves.
-ROBE = {}; ROBE_COL = srgb('#15151b'); SHAWL_COL = srgb('#5f86b8'); HEMR = .075; CT2 = .93
+ROBE = {}; ROBE_COL = srgb('#15151b'); SHAWL_COL = srgb('#c9a368'); HEMR = .075; CT2 = .93
 def setup_robe(pts, lo, hi, h, r=.018):
     g = Grid(lo, hi, h); R = r + .016; D2 = np.full(g.shape, R * R, F32); gx, gy, gz = g.X.ravel(), g.Y.ravel(), g.Z.ravel()
     for p in pts:
@@ -300,7 +300,7 @@ def robe_parts(P, plain=False):
         A = sstep(1.16, .25, Y); fold = np.sin(th * 8 + .4) + .55 * np.sin(th * 13 + 1.9 + 2.2 * Y) + .40 * np.sin(th * 21 - 1.2) + .25 * np.sin(th * 5 - 2. * Y)
         d = d - (.0006 + .0036 * A ** 1.5) * fold * sstep(.035, .0, np.abs(dl)) * (r > .075) - .0008 * vnoise(P, 24.)
         rel = np.sqrt((S[0] - EL[0]) ** 2 + (Y - EL[1]) ** 2 + (Z - EL[2]) ** 2); d = d - .0014 * np.exp(-(rel / .07) ** 2) * np.sin(rel * 2 * np.pi / .021 + 1.) * (r < .09)
-        d = smax(d, (HEMR + .004 * np.sin(th * 8 + .4)) - Y, .002); d = ssub(d, np.maximum(d + .0120, Y - .36), .0015)
+        d = smax(d, (HEMR + .004 * np.sin(th * 8 + .4)) - Y, .002)
         d = np.where(r < .09, smax(d, (t - CT2) * L, .0025), d); d = ssub(d, np.maximum(cap(S, tuple(lerp(EL, WR, .5)), tuple(lerp(EL, WR, 1.1)), ra[2] + .010, ra[2] + .010), -(t - .55) * L), .0015)
     F['hemv'] = (Y - HEMR) / .055; F['d'] = d; return F
 def robe_field(P): return robe_parts(P)['d']
@@ -316,15 +316,18 @@ def robe_colors(X, Y, Z):
     pv = (x + .017) / .034; pl = (pv > 0) & (pv < 1) & (Y > .98) & (Y < top) & (Z > FIT['zmid']); put(GOLD, pl * motif(Y, pv, .018), .35, .9)
     return col, orm
 def shawl_parts(P):
+    """A wide wrap over the shoulders that covers the whole chest: it hangs from a smooth barrel around the upper body,
+    so nothing of the figure underneath shows through, and dips to a soft point at the front and back."""
     X, Y, Z = P; x = X - CX; ax = np.abs(x); S = (ax, Y, Z); F = {}; base = robe_parts(P, plain=True)['d']; zm = FIT['zmid']
-    tu, Lu, ru = along(S, SH, EL); front = np.maximum(np.maximum(.97 - Y, .026 - ax), (zm - .012) - Z); back = np.maximum((SH[1] - .30 + 2.2 * x * x) - Y, Z - (zm + .012))
-    mask = np.minimum(front, back); mask = np.maximum(mask, np.where((ru < .11) & (ax > SH[0] - .03), (tu - .78) * Lu, -1.))
+    dl2, th = loft(x, Y, Z, TORSO); dl2 = smax(dl2 - .030, Y - SH[1], .05); base = smin(base - .011, dl2, .03)
+    tu, Lu, ru = along(S, SH, EL); front = np.maximum((1.04 + .75 * ax) - Y, (zm - .012) - Z); back = np.maximum((SH[1] - .30 + 2.2 * x * x) - Y, Z - (zm + .012))
+    mask = np.minimum(front, back); mask = np.maximum(mask, np.where((ru < .12) & (ax > SH[0] - .03), (tu - .80) * Lu, -1.))
     top = FIT['collar'] - FIT['slope'] * (Z - FIT['zc']); mask = np.maximum(mask, Y - (top - .020))
-    wave = np.sin((Y * 55 + ax * 30)) * .0016 + np.sin(Y * 120 + x * 40) * .0007; F['mask'] = mask; F['d'] = smax(base - .0110 - wave, mask, .005); return F
+    wave = (np.sin(th * 9 + 2.5 * Y) + .5 * np.sin(th * 17 - 1.)) * .0022 * sstep(SH[1], SH[1] - .12, Y); F['mask'] = mask; F['d'] = smax(base - wave, mask, .005); return F
 def shawl_field(P): return shawl_parts(P)['d']
 def shawl_colors(X, Y, Z):
     F = shawl_parts((X, Y, Z)); n = len(X); col = np.tile(SHAWL_COL, (n, 1)); e = -F['mask']
-    st = (((e > .012) & (e < .020)) | ((e > .028) & (e < .033))).astype(F32); col = mix(col, np.tile(srgb('#e9e2d2'), (n, 1)), st); col = mix(col, np.tile(srgb('#4f74a6'), (n, 1)), (.3 * (.5 + .5 * np.sin(Y * 900))).astype(F32) * (1 - st))
+    st = (((e > .012) & (e < .020)) | ((e > .028) & (e < .033))).astype(F32); col = mix(col, np.tile(srgb('#f1e7cf'), (n, 1)), st); col = mix(col, np.tile(srgb('#b48d52'), (n, 1)), (.3 * (.5 + .5 * np.sin(Y * 900))).astype(F32) * (1 - st))
     return col, np.tile(np.array([1, .8, 0], F32), (n, 1))
 
 def tunic_field(P): return tunic_parts(P)['d']
