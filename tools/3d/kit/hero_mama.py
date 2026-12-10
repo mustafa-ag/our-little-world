@@ -277,22 +277,26 @@ def tailor(X, Y, Z):
 # ---- robe + shawl: cut straight from the body. The cloth is the body's own surface pushed outward (so shoulders, chest and
 # arms are anatomically right), joined to a hanging skirt and loose sleeves.
 ROBE = {}; ROBE_COL = srgb('#15151b'); SHAWL_COL = srgb('#b78d55'); HEMR = .075; CT2 = .93
-def setup_robe(pts, lo, hi, h, r=.018):
+def shell_grid(pts, lo, hi, h, r):
+    """Distance to a cloud of surface points minus r, on a grid: that surface pushed outward by r."""
     g = Grid(lo, hi, h); R = r + .016; D2 = np.full(g.shape, R * R, F32); gx, gy, gz = g.X.ravel(), g.Y.ravel(), g.Z.ravel()
     for p in pts:
         i0, i1 = np.searchsorted(gx, (p[0] - R, p[0] + R)); j0, j1 = np.searchsorted(gy, (p[1] - R, p[1] + R)); k0, k1 = np.searchsorted(gz, (p[2] - R, p[2] + R))
         if i1 <= i0 or j1 <= j0 or k1 <= k0: continue
         sub = D2[i0:i1, j0:j1, k0:k1]; np.minimum(sub, ((gx[i0:i1] - p[0]) ** 2)[:, None, None] + ((gy[j0:j1] - p[1]) ** 2)[None, :, None] + ((gz[k0:k1] - p[2]) ** 2)[None, None, :], out=sub)
+    return g, np.sqrt(D2) - r
+def setup_robe(pts, lo, hi, h, r=.018):
+    g, D_ = shell_grid(pts, lo, hi, h, r); gx, gy, gz = g.X.ravel(), g.Y.ravel(), g.Z.ravel()
     ys = np.arange(.05, SH[1] - .05, .01); tr = np.interp(ys, TORSO[0], TORSO[1]); sr = np.interp(ys, SKIRT[0], SKIRT[1]); w = sstep(.80, .95, ys)
     rx = np.where(ys > .95, tr, np.maximum(sr, tr * w)); rz = np.where(ys > .95, np.interp(ys, TORSO[0], TORSO[2]), np.maximum(np.interp(ys, SKIRT[0], SKIRT[2]), np.interp(ys, TORSO[0], TORSO[2]) * w)); zc = np.where(ys > .80, np.interp(ys, TORSO[0], TORSO[3]), np.interp(ys, SKIRT[0], SKIRT[3]))
-    ROBE.update(g=g, D=np.sqrt(D2) - r, gx=gx, gy=gy, gz=gz, h=h, tab=table([(float(a), float(b), float(c), float(d_)) for a, b, c, d_ in zip(ys, rx, rz, zc)], sig=6), top=SH[1] - .055)
+    ROBE.update(g=g, D=D_, gx=gx, gy=gy, gz=gz, h=h, tab=table([(float(a), float(b), float(c), float(d_)) for a, b, c, d_ in zip(ys, rx, rz, zc)], sig=6), top=SH[1] - .055)
 def _shell(P):
     X, Y, Z = P; D = ROBE['D']; h = ROBE['h']
     if np.ndim(Y) == 3 and Y.shape[0] == 1: a = int(round((float(Y.flat[0]) - ROBE['gy'][0]) / h)); return D[:, a:a + Y.shape[1], :]
     ix = np.clip(np.rint((X - ROBE['gx'][0]) / h).astype(int), 0, D.shape[0] - 1); iy = np.clip(np.rint((Y - ROBE['gy'][0]) / h).astype(int), 0, D.shape[1] - 1); iz = np.clip(np.rint((Z - ROBE['gz'][0]) / h).astype(int), 0, D.shape[2] - 1); return D[ix, iy, iz]
 def robe_parts(P, plain=False):
     X, Y, Z = P; x = X - CX; S = (np.abs(x), Y, Z); F = {}; ra = FIT['ra']
-    dl, th = loft(x, Y, Z, ROBE['tab']); F['th'] = th; dl = smax(dl - .017, Y - ROBE['top'], .04)      # the hanging cloth sits outside the body shell, so the torso stays smooth
+    dl, th = loft(x, Y, Z, ROBE['tab']); F['th'] = th; dl = smax(dl - .042, Y - ROBE['top'], .04)      # the hanging cloth sits outside the body shell, so the torso stays smooth
     t, L, r = along(S, EL, WR); F['ft'] = t; F['fr'] = r; F['fang'] = np.arctan2(Z - lerp(EL[2], WR[2], np.clip(t, 0, 1)), S[0] - lerp(EL[0], WR[0], np.clip(t, 0, 1)))
     end = lerp(EL, WR, CT2); arm = smin(cap(S, tuple(SH), tuple(EL), ra[0] + .002, ra[1] + .006), cap(S, tuple(EL), tuple(end), ra[1] + .006, ra[2] + .018), .012)
     d = smin(smin(_shell(P), dl, .022), arm, .016)
