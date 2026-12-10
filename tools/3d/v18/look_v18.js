@@ -40,10 +40,11 @@ function lookToon(m){let t=LOOK.tm.get(m);if(t)return t;t=new THREE.MeshToonMate
 function lookInk(th){const m=new THREE.MeshBasicMaterial({color:0x2a1a12,side:THREE.BackSide});m.userData.th={value:th};m.onBeforeCompile=sh=>{sh.uniforms.uTh=m.userData.th;
   sh.vertexShader='uniform float uTh;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\ntransformed+=normalize(normal)*uTh;')};m.customProgramCacheKey=()=>'olwInk';return m}
 function lookChar(root,on){if(!root)return;const add=[];root.traverse(o=>{if(!o.isMesh||o.userData.ink||o.userData.outline)return;const m=o.material;if(!m||Array.isArray(m))return;
-  if(on){if(!o.userData.m0){if(!m.isMeshStandardMaterial)return;o.userData.m0=m;o.material=lookToon(m);
-    if(o.isSkinnedMesh&&!m.transparent&&!(m.alphaTest>0)&&!o.userData.inkMesh)add.push(o)}
+  if(on){if(!o.userData.m0){if(!m.isMeshStandardMaterial)return;o.userData.m0=m;o.userData.rs0=o.receiveShadow;o.receiveShadow=false;o.material=lookToon(m);
+    // no ink shell on two-sided cloth (its inside faces would paint over the character) or on see-through hair
+    if(o.isSkinnedMesh&&m.side!==THREE.DoubleSide&&!m.transparent&&!(m.alphaTest>0)&&!o.userData.inkMesh)add.push(o)}
    if(o.userData.inkMesh)o.userData.inkMesh.visible=true}
-  else{if(o.userData.m0){o.material=o.userData.m0;o.userData.m0=null}if(o.userData.inkMesh)o.userData.inkMesh.visible=false}});
+  else{if(o.userData.m0){o.material=o.userData.m0;o.userData.m0=null;o.receiveShadow=!!o.userData.rs0}if(o.userData.inkMesh)o.userData.inkMesh.visible=false}});
  for(const o of add){try{const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();const s=g.boundingBox.getSize(new THREE.Vector3()),h=Math.max(s.x,s.y,s.z)||1.7;
    const k=new THREE.SkinnedMesh(g,lookInk(h/1.7*.011*(o.userData.inkK||1)));k.userData.ink=1;k.userData.keepGeo=true;k.frustumCulled=false;o.add(k);k.bind(o.skeleton,o.bindMatrix);o.userData.inkMesh=k}catch(e){dbgNote('ink',e)}}}
 function lookOne(g,on){if(g&&g.userData.lk!==on){g.userData.lk=on;try{lookChar(g,on)}catch(e){dbgNote('look chars',e)}}}

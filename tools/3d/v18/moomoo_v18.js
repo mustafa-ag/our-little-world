@@ -144,7 +144,7 @@ function mmTick(dt){if(!MM.ready||!her)return;const R=MM.root,P=her.position,t=p
  if(A2.Run){A2.Run.setEffectiveWeight(runW*free);A2.Run.timeScale=Math.min(1.3,Math.max(.8,s/5))}
  if(A2.Idle)A2.Idle.setEffectiveWeight(Math.max(0,1-(A2.Walk?walkW:0)-(A2.Run?runW:0))*(A2.Jump?free:1));if(A2.Jump)A2.Jump.setEffectiveWeight(MM.jumpW*(1-MM.nodW));if(A2.Nod)A2.Nod.setEffectiveWeight(MM.nodW);
  MM.mixer.update(dt);
- if(MM.carry>0)carryPose(MM.bones,MM.face,MM.carry,['Right']);
+ if(MM.carry2)carryPose(MM.bones,MM.face,1);else if(MM.carry>0)carryPose(MM.bones,MM.face,MM.carry,['Right']);
  if(ACT.mm)try{ACT.mm(MM.bones,MM.face,t,dt)}catch(e){dbgNote('moomoo pose',e);ACT.mm=null}
  const tag=R.userData.dom;if(tag)tag.style.visibility=tag.querySelector('i')?'visible':'hidden'}
 function mmJump(){if(MM.air||!MM.ready)return;MM.air=true;MM.vy=6.6;if(MM.A.Jump){MM.A.Jump.reset();MM.A.Jump.timeScale=MM.A.Jump.getClip().duration/1.0;MM.A.Jump.play()}}

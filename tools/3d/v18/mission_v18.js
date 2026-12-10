@@ -16,7 +16,7 @@ function mqInject(){if(!GD||GD._v18)return;GD._v18=1;
 {const _rq=refreshQuestCard;refreshQuestCard=function(){_rq();if(MS.on&&MS.card)$('qtext').textContent=MS.card}}
 function mqCard(t){if(MS.card===t)return;MS.card=t;$('qtext').textContent=t}
 function mqStop(keepHud){for(const o of MS.objs){o.parent&&o.parent.remove(o);o.userData.dom&&o.userData.dom.remove()}MS.objs=[];markers=markers.filter(m=>m.parent);
- MS.on=false;MS.phase='';MS.card='';MM.goal=null;cbStop();if(SC.on)scEnd();if(!keepHud)mqHud(false)}
+ MS.on=false;MS.phase='';MS.card='';MM.goal=null;MM.carry2=0;cbStop();if(SC.on)scEnd();if(!keepHud)mqHud(false)}
 function mqWin(){mqStop();advance()}
 function mqGoal(x,z,label,hidden){for(const m of markers)m.parent&&m.parent.remove(m);const g=beamAt(x,z,{type:'mission',label});g.visible=!hidden;markers=[g];MS.objs.push(g);return g}
 function mqNoGoal(){for(const m of markers)m.parent&&m.parent.remove(m);markers=[]}
@@ -26,7 +26,7 @@ function mqHud(mode){if(!MS.hud){const d=document.createElement('div');d.id='mhu
   d.innerHTML='<div class="mr" id="mrl"><span class="ml">You</span><b id="mlives"></b></div><div class="mr" id="mrb"><span class="ml" id="mbn">Full Fat</span><div class="mb"><i id="mhb"></i></div></div><div class="mr mdl"><span class="ml">Heat</span><div class="mb"><i id="mh1"></i></div></div><div class="mr mdl"><span class="ml">Coffee</span><div class="mb"><i id="mh2"></i></div></div><div class="mr mdl"><span class="ml">Slosh</span><div class="mb"><i id="mh3"></i></div></div>';
   document.body.append(d);MS.hud=d}
  MS.hud.style.display=mode?'block':'none';if(!mode)return;
- $('mrl').style.display=mode==='deliver'?'none':'flex';$('mrb').style.display=mode==='boss'?'flex':'none';for(const e of MS.hud.querySelectorAll('.mdl'))e.style.display=mode==='deliver'?'flex':'none';cbLives()}
+ $('mrl').style.display=mode==='deliver'||mode==='bar'?'none':'flex';$('mrb').style.display=mode==='boss'||mode==='bar'?'flex':'none';for(const e of MS.hud.querySelectorAll('.mdl'))e.style.display=mode==='deliver'?'flex':'none';cbLives()}
 function mqHudSet(h,c,s){$('mh1').style.width=Math.max(0,h)+'%';$('mh2').style.width=Math.max(0,c)+'%';$('mh3').style.width=Math.min(100,s*100)+'%';
  $('mh3').style.background=s>.75?'#ff4f5e':s>.45?'#ffc23f':'#5fd39a';$('mh1').style.background=h<25?'#7fb2ff':'linear-gradient(90deg,#ff8a3d,#ff4f5e)'}
 // ---- props ----
@@ -89,6 +89,7 @@ function poseTick(dt,t){hbInit();const vis=her.visible&&!driving;
  if(vis&&HB.Hips){if(MS.herCarry&&MS.cups.length)poseApply(HB,ps.face,POSES.carry,1);
   if(ACT.her)try{ACT.her(HB,ps.face,t,dt)}catch(e){dbgNote('her pose',e);ACT.her=null}}
  cbPose(dt,t,vis);
+ for(const f of ACT.extra.slice())try{f(t,dt)}catch(e){dbgNote('extra pose',e);ACT.extra.length=0}
  MS.cups.forEach((c,i)=>{if(c.userData.free)return;c.visible=vis;if(!vis||!HB.Hips)return;handPos(HB,i?'Right':'Left',_hv);c.position.copy(_hv);c.position.y-=.03;c.rotation.set(0,ps.face,0);
   c.userData.steam.visible=(MS.heat==null?100:MS.heat)>20;c.userData.steam.position.y=.12+Math.sin(t*3+i)*.01});
  if(MS.cupsMm&&MM.ready&&!MS.cupsMm.userData.free){handPos(MM.bones,'Right',_hv);MS.cupsMm.position.copy(_hv);MS.cupsMm.position.y-=.03;MS.cupsMm.rotation.set(0,MM.face,0);MS.cupsMm.visible=MM.root.visible}
@@ -194,11 +195,13 @@ MISSIONS.coffee_run={
   try{poseTick(dt,t);splashTick(dt)}catch(e){dbgNote('poses',e)}
   try{lookTick()}catch(e){dbgNote('look',e)}}}
 // Menu → Missions: start (or replay) a mission straight away; Menu → Look
-function mqStartNow(qid,loc){closePanel();const q=GD.quests.find(q=>q.id===qid);if(!q)return;if(dlg)closeDlg();S.done=S.done.filter(d=>d!==qid);S.active=qid;S.step=0;S.count=0;S.got.coffee_stage=0;save();toast('Mission: '+q.title);
+function mqStartNow(qid,loc,stageKey){closePanel();const q=GD.quests.find(q=>q.id===qid);if(!q)return;if(dlg)closeDlg();S.done=S.done.filter(d=>d!==qid);S.active=qid;S.step=0;S.count=0;S.got[stageKey||'coffee_stage']=0;save();toast('Mission: '+q.title);
  if(LOC!==loc)travel(loc);else{refreshQuestCard();spawnQuestThings()}}
 function mqMenuAdd(){if(!GD||!$('panel').classList.contains('on')||$('ptitle').textContent!=='Menu'||$('mqmenu'))return;const box=$('pbody'),wrap=document.createElement('div');wrap.id='mqmenu';
  const done=S.done.includes('q_coffee_run3d'),st=S.got.coffee_stars||0;head(wrap,'Missions');
  btn(wrap,'Coffee Run'+(st?' '+'★'.repeat(st)+'☆'.repeat(3-st):''),done?'Play it again · Downtown Dubai':(S.got.coffee_stage?'Start over · Downtown Dubai':'Play now · Downtown Dubai'),true,()=>mqStartNow('q_coffee_run3d','dubai_downtown'));
+ {const d2=S.done.includes('q_baba_spree3d');btn(wrap,"Baba's Card",d2?'Play it again · Yas Mall':(S.got.spree_stage?'Start over · Yas Mall':'Play now · Yas Mall'),true,()=>mqStartNow('q_baba_spree3d',MALL,'spree_stage'))}
+ if(MS.on)btn(wrap,'Leave this mission','You can pick it up again later',true,()=>{closePanel();const back=LOC===MALL;S.active=null;S.step=0;save();mqStop();refreshQuestCard();spawnQuestThings();if(back)travel('abudhabi_yasmall')});
  head(wrap,'Look');btn(wrap,LOOK.on?'Look: Cartoon':'Look: Realistic',LOOK.on?'Tap for the realistic look':'Tap for the cartoon look',true,()=>{lookSet(!LOOK.on);openMenu()});box.prepend(wrap)}
 {const _om=openMenu;openMenu=function(){_om();mqMenuAdd()}}
 $('menubtn').addEventListener('click',()=>setTimeout(mqMenuAdd,0));

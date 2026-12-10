@@ -31,7 +31,7 @@ const POSES={
  cheer:{LA:[.45,.9,.1],LF:[.15,1,.1],RA:[-.45,.9,.1],RF:[-.15,1,.1]},
  tpose:{LA:[1,0,0],LF:[1,0,0],RA:[-1,0,0],RF:[-1,0,0]}};
 // per-frame pose hooks: ACT.her / ACT.mm = function(B,face,t,dt) called after the animation update, before drawing
-const ACT={her:null,mm:null};
+const ACT={her:null,mm:null,extra:[]};
 const HB={};// Juju's bones by plain name (Hips, LeftArm…); Moomoo's are MM.bones
 function hbInit(){if(!HB.Hips&&her)her.traverse(o=>{if(o.isBone)HB[o.name.replace(/^mixamorig:?/,'')]=o})}
 // ---- cutscenes ----
@@ -54,7 +54,7 @@ body.cut #cskip.on{display:block}
 // shows a one-line note on screen if something in the new code throws, so it can be reported from a phone
 function dbgNote(where,e){if(SC.dbg&&SC.dbg[where])return;(SC.dbg=SC.dbg||{})[where]=1;console.warn(where,e);const d=$('dbg');d.style.display='block';d.textContent+=(d.textContent?'\n':'')+'⚠ '+where+': '+String(e&&e.message||e).slice(0,140)}
 function scStart(){SC.on=SC.lock=true;cine=null;if(driving)toggleCar();if(mini&&mini.bags)mini=null;document.body.classList.add('cut')}
-function scEnd(){SC.on=SC.lock=false;SC.cam=null;SC.auto=null;SC.steps=null;keys.ShiftLeft=0;document.body.classList.remove('cut');scCap();$('cskip').classList.remove('on');ACT.her=ACT.mm=null;MM.hold=null}
+function scEnd(){SC.on=SC.lock=false;SC.cam=null;SC.auto=null;SC.steps=null;keys.ShiftLeft=0;document.body.classList.remove('cut');scCap();$('cskip').classList.remove('on');ACT.her=ACT.mm=null;ACT.extra.length=0;MM.hold=null}
 function scCam(px,py,pz,tx,ty,tz,cut){SC.cam=[[px,py,pz],[tx,ty,tz]];if(cut){camera.position.set(px,py,pz);camera.lookAt(tx,ty,tz)}}
 function scCap(name,text,sec=3.2){const c=$('cap');if(!text){c.classList.remove('on');SC.capT=0;return}c.innerHTML='';if(name){const b=document.createElement('b');b.textContent=name;c.append(b)}c.append(document.createTextNode(text));c.classList.add('on');SC.capT=sec}
 function scPlay(steps,done,onSkip){SC.steps=steps.slice();SC.i=-1;SC.st=0;SC.done=done;SC.onSkip=onSkip;$('cskip').classList.toggle('on',!!onSkip);scNext()}

@@ -3,13 +3,14 @@ const CB={on:false,armed:true,root:null,atk:-1,cool:0,hitDone:true,beans:[],drop
  mmAtk:-1,mmCool:0,mmHitDone:true,spoon:null,pin:null,shake:0,buddy:null,onKO:null,onDrop:null,onBoss:null,tip:0,tips:{}};
 function cbInit(){if(CB.root)return;CB.root=new THREE.Group();scene.add(CB.root);
  const sp=new THREE.Group(),h=tMesh(new THREE.CylinderGeometry(.022,.028,.62,8),0xc9975b);h.position.y=.31;sp.add(h);const bw=tMesh(new THREE.SphereGeometry(.11,12,8),0xd6a468);bw.scale.set(1,1.25,.45);bw.position.y=.7;sp.add(bw);sp.visible=false;scene.add(sp);CB.spoon=sp;
+ {const hb=new THREE.Group(),st=tMesh(new THREE.TorusGeometry(.16,.018,6,14,Math.PI),0x8a5a33);st.position.y=.3;hb.add(st);const bd=tMesh(new THREE.BoxGeometry(.36,.26,.14),0xff4f93);bd.position.y=.5;hb.add(bd);const cl=new THREE.Mesh(new THREE.BoxGeometry(.1,.06,.15),toonMat(0xffc23f));cl.position.y=.6;hb.add(cl);hb.visible=false;scene.add(hb);CB.hbag=hb}
  const pn=new THREE.Group(),r=tMesh(new THREE.CylinderGeometry(.05,.05,.42,12),0xe2c08f);r.position.y=.4;pn.add(r);const hd=tMesh(new THREE.CylinderGeometry(.018,.018,.8,8),0x8a5a33);hd.position.y=.4;pn.add(hd);pn.visible=false;scene.add(pn);CB.pin=pn;
  const b=document.createElement('button');b.id='atk';b.textContent='Hit';b.style.display='none';document.querySelector('.btns').prepend(b);b.addEventListener('pointerdown',e=>{e.stopPropagation();cbAttack()});
  addEventListener('keydown',e=>{if(e.repeat)return;if(e.code==='KeyF'||e.code==='KeyJ')cbAttack()});$('keys').textContent+=' · F swing'}
 function cbLives(){const e=$('mlives');if(e)e.textContent='♥'.repeat(Math.max(0,CB.lives))+'♡'.repeat(Math.max(0,5-CB.lives))}
 function cbStart(o){cbInit();CB.on=true;CB.armed=!o||o.armed!==false;CB.lives=5;CB.inv=0;CB.kb=null;$('atk').style.display=CB.armed?'block':'none';cbLives()}
 function cbStop(keepBuddy){if(!CB.root)return;for(const c of CB.root.children.slice())if(!(keepBuddy&&CB.buddy&&c===CB.buddy.g))CB.root.remove(c);
- CB.beans=[];CB.drops=[];CB.rings=[];CB.shots=[];CB.boss=null;if(!keepBuddy)CB.buddy=null;CB.on=false;CB.atk=CB.mmAtk=-1;CB.kb=null;CB.inv=0;CB.spoon.visible=CB.pin.visible=false;$('atk').style.display='none';if(MM.goal&&MM.goal.cb)MM.goal=null;if(her&&!driving)her.visible=true}
+ CB.beans=[];CB.drops=[];CB.rings=[];CB.shots=[];CB.boss=null;if(!keepBuddy)CB.buddy=null;CB.on=false;CB.atk=CB.mmAtk=-1;CB.kb=null;CB.inv=0;CB.spoon.visible=CB.pin.visible=CB.hbag.visible=false;CB.onHurt=null;CB.extraHit=null;CB.tool=null;$('atk').style.display='none';if(MM.goal&&MM.goal.cb)MM.goal=null;if(her&&!driving)her.visible=true}
 function cbTip(k,text,cd=5){const now=performance.now()/1000;if((CB.tips[k]||0)>now)return;CB.tips[k]=now+cd;toast(text)}
 // ---- her swing
 const SWING_A={RA:[-.25,.85,-.2],RF:[-.1,.8,.5]},SWING_B={RA:[-.1,-.15,1],RF:[.12,-.35,1]};
@@ -21,15 +22,16 @@ function cbAttack(){if(!CB.on||!CB.armed||dlg||SC.lock||driving||CB.cool>0||docu
  if(best)ps.face=Math.atan2(best.x-P.x,best.z-P.z);CB.atk=0;CB.cool=.42;CB.hitDone=false;sfx('swing')}
 function cbHit(px,pz,face,reach,who){let any=false;const fx=Math.sin(face),fz=Math.cos(face);
  for(const b of CB.beans.slice()){if(b.st==='fly')continue;const dx=b.x-px,dz=b.z-pz,d=Math.hypot(dx,dz)||.01;if(d<reach&&(d<.9||(dx*fx+dz*fz)/d>.15)){beanHit(b,dx/d,dz/d);any=true}}
- const B=CB.boss;if(B&&!B.gone){const dx=B.x-px,dz=B.z-pz,d=Math.hypot(dx,dz)||.01;if(d<reach+B.rad&&(dx*fx+dz*fz)/d>.1){bossHit(who);any=true}}
+ const B=CB.boss;if(B&&!B.gone){const dx=B.x-px,dz=B.z-pz,d=Math.hypot(dx,dz)||.01;if(d<reach+B.rad&&(dx*fx+dz*fz)/d>.1){(B.hitFn||bossHit)(who);any=true}}
+ if(CB.extraHit&&CB.extraHit(px,pz,face,reach,who))any=true;
  return any}
 function toolAt(tool,B,side,face,up){handPos(B,side,_hv);const fa=B[side+'ForeArm'];if(!fa)return;fa.getWorldPosition(_cp.c);const d=_cp.d.copy(_hv).sub(_cp.c).normalize();
  d.multiplyScalar(1-up).add(_cp.a.set(Math.sin(face)*.45,1,Math.cos(face)*.45).multiplyScalar(up)).normalize();tool.position.copy(_hv);tool.quaternion.setFromUnitVectors(_cp.b.set(0,1,0),d)}
 // poses and tools, every frame (called from poseTick)
 function cbPose(dt,t,vis){if(!CB.root)return;
  if(CB.atk>=0&&vis&&HB.Hips){const u=CB.atk/.4;swingPose(HB,ps.face,u)}
- const show=CB.on&&CB.armed&&vis&&!MS.cups.length&&!SC.on&&HB.Hips;CB.spoon.visible=!!show;if(show)toolAt(CB.spoon,HB,'Right',ps.face,CB.atk>=0?Math.max(0,1-CB.atk/.14)*.6:.75);
- const ms=CB.on&&MM.ready&&MM.root.visible&&!SC.on&&!MM.carry;CB.pin.visible=!!ms;
+ const show=CB.on&&CB.armed&&vis&&!MS.cups.length&&!SC.on&&HB.Hips,tool=CB.tool||CB.spoon;CB.spoon.visible=CB.hbag.visible=false;tool.visible=!!show;if(show)toolAt(tool,HB,'Right',ps.face,CB.atk>=0?Math.max(0,1-CB.atk/.14)*.6:(tool===CB.hbag?.1:.75));
+ const ms=CB.on&&MM.ready&&MM.root.visible&&!SC.on&&!MM.carry&&!MM.carry2;CB.pin.visible=!!ms;
  if(ms){if(CB.mmAtk>=0)swingPose(MM.bones,MM.face,CB.mmAtk/.4);toolAt(CB.pin,MM.bones,'Right',MM.face,CB.mmAtk>=0?.1:.75)}}
 // ---- the Bean Gang
 function beanMesh(o){const g=new THREE.Group(),body=tMesh(new THREE.SphereGeometry(.22,14,10),o.thief?0x8a4a1c:0x6b3d1e);body.scale.set(1,1.3,.85);body.position.y=.36;g.add(body);
@@ -51,6 +53,7 @@ function beanDie(b,quiet){if(b.dead)return;b.dead=true;CB.root.remove(b.g);CB.be
 function dropSpawn(x,z,kind){const a=Math.random()*6.283,d={g:ingredient(kind),x,z,y:.4,vx:Math.cos(a)*1.6,vz:Math.sin(a)*1.6,vy:4,kind,t:0};d.g.position.set(x,groundAt(x,z)+.4,z);CB.root.add(d.g);CB.drops.push(d)}
 function cbHurt(sx,sz,pow=7){if(CB.inv>0||driving||SC.lock)return false;const P=her.position;let dx=P.x-sx,dz=P.z-sz;const d=Math.hypot(dx,dz)||1;dx/=d;dz/=d;
  CB.kb={x:dx*pow,z:dz*pow,t:.22};CB.inv=1.3;CB.shake=.25;sfx('ouch');
+ if(CB.onHurt){CB.onHurt();return true}
  if(MS.phase==='deliver'){MS.slosh=(MS.slosh||0)+.55;return true}
  ps.vy=4.2;ps.ground=false;CB.lives--;cbLives();if(CB.lives<=0){CB.lives=5;cbLives();CB.onKO&&CB.onKO()}return true}
 function beanTick(b,dt,t,P){const g=b.g,gy=groundAt(b.x,b.z);
@@ -115,7 +118,7 @@ function bossTick(B,dt,t,P){let sq=1;B.t+=dt;const toP=Math.atan2(P.x-B.x,P.z-B.
  // she can't walk through him; touching him while he is up hurts
  if(!driving&&!B.air){const dx=P.x-B.x,dz=P.z-B.z,d=Math.hypot(dx,dz)||.01,m=B.rad+.45;if(d<m&&P.y-gyP<B.S*.5){P.x=B.x+dx/d*m;P.z=B.z+dz/d*m;if(B.st==='hop'||B.st==='wind'||B.st==='squirt')cbHurt(B.x,B.z,7)}}}
 // ---- Moomoo fights too (rolling pin), and the low-fat buddy tags along
-function cbMm(dt,P){if(!MM.ready||!MM.root.visible||MM.hold)return;const R=MM.root.position;CB.mmCool-=dt;let tgt=null,stop=1,reach=1.6;const B=CB.boss;
+function cbMm(dt,P){if(!MM.ready||!MM.root.visible||MM.hold||MM.carry2)return;const R=MM.root.position;CB.mmCool-=dt;let tgt=null,stop=1,reach=1.6;const B=CB.boss;
  if(B&&!B.gone&&MS.phase==='boss'){if(B.st==='dizzy'){tgt=B;stop=B.rad+.9;reach=B.rad+1.7}else{const a=Math.atan2(P.x-B.x,P.z-B.z)+2,x=B.x+Math.sin(a)*(B.AR*.8),z=B.z+Math.cos(a)*(B.AR*.8);MM.goal=navOk(x,z)?{x,z,speed:5,stop:.6,cb:1}:null;return}}
  else{let bd=1e9,nh=null,nd=1e9;for(const b of CB.beans)if(b.st==='live'){const dh=Math.hypot(b.x-P.x,b.z-P.z);if(dh<nd){nd=dh;nh=b}}
   for(const b of CB.beans){if(b.st!=='live')continue;const dh=Math.hypot(b.x-P.x,b.z-P.z);if(dh>15)continue;if(b===nh&&CB.beans.length>1&&MS.phase!=='deliver')continue;const d=Math.hypot(b.x-R.x,b.z-R.z);if(d<bd){bd=d;tgt=b}}}
@@ -142,7 +145,7 @@ function cbTick(dt,t){if(!CB.root)return;const P=her.position;
   const dx=P.x-d.x,dz=P.z-d.z,dd=Math.hypot(dx,dz);if(d.t>.35&&dd<3.4&&!driving){d.x+=dx/dd*Math.min(dd,9*dt);d.z+=dz/dd*Math.min(dd,9*dt)}
   d.g.position.set(d.x,gy+d.y+.08+Math.sin(t*4+d.x)*.05,d.z);d.g.rotation.y+=dt*3;
   if(d.t>.35&&dd<(driving?2.5:.85)){CB.root.remove(d.g);CB.drops=CB.drops.filter(x=>x!==d);CB.onDrop&&CB.onDrop(d.kind)}}
- const B=CB.boss;if(B&&!B.gone)bossTick(B,dt,t,P);
+ const B=CB.boss;if(B&&!B.gone)(B.tickFn||bossTick)(B,dt,t,P);
  for(const r of CB.rings.slice()){r.r+=r.spd*dt;r.g.scale.set(r.r,1,r.r);r.g.material.opacity=Math.max(0,1-r.r/r.max);const d=Math.hypot(P.x-r.x,P.z-r.z);
   if(!r.hit&&!driving&&Math.abs(d-r.r)<.36&&P.y-groundAt(P.x,P.z)<.3){r.hit=true;cbHurt(r.x,r.z,6)}
   if(MM.ready&&!MM.air&&MM.root.visible){const dm=Math.hypot(MM.root.position.x-r.x,MM.root.position.z-r.z);if(dm>r.r&&dm-r.r<1.3)mmJump()}
