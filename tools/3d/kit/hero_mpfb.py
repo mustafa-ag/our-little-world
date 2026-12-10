@@ -136,11 +136,11 @@ FACE_M = {'mouth-angles-up': .55}
 def MM(**k): d = dict(gender=1., age=.47, muscle=.55, weight=.48, height=.5, proportions=.62, cupsize=.5, firmness=.5); d.update(k); return d
 PEOPLE = dict(
     mama=dict(macro=dict(gender=.0, age=.58, muscle=.36, weight=.40, height=.46, proportions=.72, cupsize=.46, firmness=.55), sh=1.334, skin='onlytheghosts_middle_aged_eurasian_female', hair='long01', haircol='blonde', browcol='brown', robe='#15151b', shawl=True, glasses=True, bangle=True, shoes='shoes03', face=FACE_F),
-    baba=dict(macro=MM(age=.68, muscle=.48, weight=.57), sh=1.425, skin='middleage_caucasian_male', hair='short04', haircol='black', clothes=['male_casualsuit01'], shoes='shoes01', face=FACE_M),
+    baba=dict(macro=MM(age=.72, muscle=.46, weight=.58), sh=1.425, skin='middleage_caucasian_male', hair='short04', haircol='black', clothes=['male_casualsuit05'], shoes='shoes01', face=FACE_M),
     bro1=dict(macro=MM(age=.46, muscle=.60), sh=1.455, skin='young_caucasian_male', tint=(.74, .57, .43), hair='short02', haircol='black', clothes=['male_casualsuit03'], shoes='shoes05', face=FACE_M),
     bro2=dict(macro=MM(age=.45, muscle=.52, weight=.52), sh=1.435, skin='young_caucasian_male2', tint=(.70, .53, .39), hair='short04', haircol='black', clothes=['male_casualsuit06'], shoes='shoes06', face=FACE_M),
-    sister=dict(macro=dict(gender=.0, age=.47, muscle=.38, weight=.28, height=.46, proportions=.8, cupsize=.40, firmness=.6), sh=1.315, skin='callharvey3d_midtoned_female', hair=None, robe='#15151b', hijab='#c9a98a', turban=True, shoes='shoes03', face=FACE_F),
-    moomoo=dict(macro=MM(age=.47, muscle=.58, weight=.47), sh=1.465, skin='young_caucasian_male', tint=(.86, .72, .54), hair='short01', haircol='black', clothes=['male_casualsuit05'], shoes='shoes04', face=FACE_M, goatee=True, ring=True))
+    sister=dict(macro=dict(gender=.0, age=.47, muscle=.38, weight=.28, height=.46, proportions=.8, cupsize=.40, firmness=.6), sh=1.315, skin='callharvey3d_midtoned_female', hair=None, clothes=['male_casualsuit02'], cloth_tint=(.07, .07, .08), hijab='#9a5a4a', turban=True, shoes='shoes03', face=FACE_F),
+    moomoo=dict(macro=MM(age=.47, muscle=.58, weight=.47), sh=1.465, skin='young_caucasian_male', tint=(.84, .68, .50), hair='culturalibre_hair_02', haircol='black', beard='grinsegold_beard_sigmund_wip', clothes=['male_casualsuit01'], shoes='shoes04', face=dict(FACE_M, **{'nose-scale-horiz-incr': .35, 'mouth-lowerlip-volume-incr': .4, 'mouth-upperlip-volume-incr': .3}), ring=True))
 def tint_skin(o, tint):
     n_ = 0
     for ms in o.material_slots:
@@ -162,7 +162,7 @@ def build(HS, TS, AS, who):
     try: TS.bake_targets(bm)
     except Exception as e: print('WARN2 bake', e)
     rk = dict(set_up_rigging=True, interpolate_weights=True, import_subrig=False, import_weights=True, subdiv_levels=1)
-    for c in cfg.get('clothes', []): equip(HS, AS, bm, 'clothes', A(c), 'Clothes', **rk)
+    worn = [equip(HS, AS, bm, 'clothes', A(c), 'Clothes', **rk) for c in cfg.get('clothes', [])]; beard = equip(HS, AS, bm, 'clothes', A(cfg['beard']), 'Clothes', **rk) if cfg.get('beard') else None
     shoes = equip(HS, AS, bm, 'clothes', A(cfg['shoes']), 'Clothes', **rk)
     JN = fit_rig_natural(arm, sh=cfg['sh']); meshes = [o for o in bpy.data.objects if o.type == 'MESH']; apply_armature(meshes, arm)
     for o in meshes: o.parent = None
@@ -171,6 +171,9 @@ def build(HS, TS, AS, who):
     for o in meshes: o.location.z -= gy
     bpy.context.view_layer.update(); X, Y, Z = gverts(bm); bones = os.path.join(OUT, who + '_bones.json'); Jg = joints_json(JN, -gy, bones); os.environ['OLW_BONES'] = bones; print('INFO2 %s height %.3f' % (who, Y[isb].max()))
     if cfg.get('tint'): tint_skin(bm, cfg['tint'])
+    if beard: grey_hair(beard, 'black')
+    for o in worn:
+        if o and cfg.get('cloth_tint'): grey_hair(o, 'grey'); tint_skin(o, cfg['cloth_tint'])
     if parts.get('hair'): grey_hair(parts['hair'], cfg.get('haircol', 'black'))
     if parts.get('brows') and cfg.get('browcol'): grey_hair(parts['brows'], cfg['browcol'])
     av = sys.argv; sys.argv = ['x', '--', OUT, 'none']; import hero_mama as HM; sys.argv = av
@@ -182,6 +185,19 @@ def build(HS, TS, AS, who):
         def f(P):
             a = int(round((float(P[1].flat[0]) - float(g.Y.flat[0])) / g.h)); d = D[:, a:a + P[1].shape[1], :]; return d if carve is None else np.maximum(d, carve(P))
         V, Q = sculpt_np(name, g, f, smooth); o = make_mesh(name, V, Q); n = len(V); set_colors(o, np.tile(np.array([col], 'f'), (n, 1)), np.tile(np.array([orm], 'f'), (n, 1))); o.data.materials.append(skin_material(name, **mk)); return o
+    if cfg.get('turban') and not cfg.get('robe'):                                      # a wrapped turban, sculpted: cap, crossing bands of cloth with fold lines, and a knot at the front
+        fx = float((ex.max() + ex.min()) / 2); C = np.array([fx, eyy + .040, ezf - .098]); yb = lambda z: eyy + .036 + .42 * (z - (ezf - .012))
+        bands = [np.array(HM.rot('z', b)) @ np.array(HM.rot('x', a)) for a, b in ((-24, 0), (-30, 26), (-30, -26), (-12, 14), (-12, -14))]
+        def tparts(P):
+            X_, Y_, Z_ = P; d = HM.ell(P, tuple(C + np.array([0, .018, 0])), (.094, .100, .110)); acc = 0.
+            for k, Rm in enumerate(bands):
+                c = tuple(C + np.array([0, .014 + .010 * (k > 2), 0])); t_ = HM.torus(P, c, .086 - .006 * (k > 2), .0200, Rm, 1.25); u = HM.local(P, c, Rm)[1]; d = HM.smin(d, t_, .005); acc = acc + np.exp(-(np.maximum(t_, 0) / .008) ** 2) * np.sin(u * 620 + k)
+            kn = HM.smin(HM.ell(P, (fx - .012, eyy + .098, ezf - .040), (.034, .019, .020), HM.rot('z', 28)), HM.ell(P, (fx + .012, eyy + .098, ezf - .040), (.034, .019, .020), HM.rot('z', -28)), .004); u2 = (X_ - fx)
+            d = HM.smin(d, kn, .006); acc = acc + np.exp(-(np.maximum(kn, 0) / .008) ** 2) * np.sin(u2 * 700)
+            d = d - .0013 * acc; return HM.smax(d, yb(Z_) - Y_, .005), acc
+        g = Grid(tuple(C - np.array([.14, .11, .15])), tuple(C + np.array([.14, .16, .15])), .0009 * scale); V, Q = sculpt_np('turban', g, lambda P: tparts(P)[0], 1)
+        base = np.array(HM.srgb(cfg['hijab'])); col, orm = chunked(lambda a, b, c: (np.outer(.80 + .20 * np.clip(tparts((a, b, c))[1], -1, 1), base).astype('f'), np.tile(np.array([1, .8, 0], 'f'), (len(a), 1))), V[:, 0], V[:, 1], V[:, 2])
+        o = make_mesh('turban', V, Q); set_colors(o, col, orm); o.data.materials.append(skin_material('turban', sheen=.5, weave=.2)); hide |= (Y > yb(Z) + .012) & (Y > eyy - .07)
     if cfg.get('robe'):
         fit = HM.tailor(X[isb], Y[isb], Z[isb]); HM.ROBE_COL = HM.srgb(cfg['robe'])
         pS = (np.abs(pts[:, 0] - CX), pts[:, 1], pts[:, 2]); pt, pL, pr = HM.along(pS, HM.EL, HM.WR); ptop = fit['collar'] - fit['slope'] * (pts[:, 2] - fit['zc'])
