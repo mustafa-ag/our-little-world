@@ -156,37 +156,40 @@ def build(HS, TS, AS, skin, hair, hair_grey=True):
     from hero_lib import Grid, sculpt_np, chunked, make_mesh, set_colors, skin_material, torus_mesh
     x = X - HM.CX; fit = HM.tailor(X[isb], Y[isb], Z[isb]); print('INFO2 fit', {k: (np.round(v, 4).tolist() if not isinstance(v, bool) else v) for k, v in fit.items()})
     HM.SHOE_FOOT = False; scale = float(([a[2:] for a in ARGS if a.startswith('s=')] or ['1'])[0]); objs = {}
-    for p in HM.PARTS:
-        if p['name'] not in ('tunic', 'skirt'): continue
-        T = HM.TORSO if p['name'] == 'tunic' else HM.SKIRT; zl = float((T[3] - T[2]).min()) - .035; zh = float((T[3] + T[2]).max()) + .035; xw = float(T[1].max()) + .04
-        if p['name'] == 'tunic': xw = max(xw, float(HM.SLEEVE_END[0]) + .07); zh = max(zh, float(HM.SLEEVE_END[2]) + .07); lo = (HM.CX - xw, min(.775, float(HM.SLEEVE_END[1]) - .06), zl); hi = (HM.CX + xw, fit['collar'] + .05, zh)
-        else: lo = (HM.CX - xw - .03, .09, zl - .03); hi = (HM.CX + xw + .03, 1.03, zh + .03)
-        g = Grid(lo, hi, p['h'] * scale); V, Q = sculpt_np(p['name'], g, p['field'], 1); col, orm = chunked(p['colors'], V[:, 0], V[:, 1], V[:, 2]); mat = skin_material(p['name'], **HM.MATS[p['name']])
-        o = make_mesh(p['name'], V, Q); set_colors(o, col, orm); o.data.materials.append(mat); objs[p['name']] = o
-        if p.get('mirror'):
-            V2 = V.copy(); V2[:, 0] = 2 * HM.CX - V2[:, 0]; o2 = make_mesh(p['mirror'], V2, np.ascontiguousarray(Q[:, ::-1])); set_colors(o2, col, orm); o2.data.materials.append(mat)
+    mw = bm.matrix_world; G = np.stack([X, Y, Z], 1); quads = np.array([list(p.vertices) for p in bm.data.polygons if len(p.vertices) == 4 and all(isb[v] for v in p.vertices)]); qa, qb, qc, qd = (G[quads[:, k]] for k in range(4))
+    pts = np.concatenate([G[isb]] + [(1 - u) * (1 - v) * qa + u * (1 - v) * qb + u * v * qc + (1 - u) * v * qd for u in (.25, .75) for v in (.25, .75)])
+    pS = (np.abs(pts[:, 0] - HM.CX), pts[:, 1], pts[:, 2]); pt, pL, pr = HM.along(pS, HM.EL, HM.WR); ptop = fit['collar'] - fit['slope'] * (pts[:, 2] - fit['zc'])
+    cover = (pts[:, 1] < ptop - .004) & (pts[:, 1] > .11) & ~((pt > .5) & (pr < .075)); cp = pts[cover]; xw = float(max(np.abs(cp[:, 0] - HM.CX).max(), HM.WR[0] + .03)) + .07
+    lo = (HM.CX - xw, .05, float(cp[:, 2].min()) - .08); hi = (HM.CX + xw, fit['collar'] + .04, float(cp[:, 2].max()) + .10); HM.setup_robe(cp, lo, hi, .0013 * scale); print('INFO2 robe grid', HM.ROBE['g'].shape, len(cp))
+    for name, field, colors, mk in (('robe', HM.robe_field, HM.robe_colors, dict(sheen=.4, weave=.10)), ('shawl', HM.shawl_field, HM.shawl_colors, dict(sheen=.6, weave=.22))):
+        V, Q = sculpt_np(name, HM.ROBE['g'], field, 2); col, orm = chunked(colors, V[:, 0], V[:, 1], V[:, 2]); o = make_mesh(name, V, Q); set_colors(o, col, orm); o.data.materials.append(skin_material(name, **mk)); objs[name] = o
     gold = np.array([[HM.GOLD[0], HM.GOLD[1], HM.GOLD[2]]], 'f'); a = (HM.WR - HM.EL) / np.linalg.norm(HM.WR - HM.EL)
     o = torus_mesh('bangle', HM.lerp(HM.EL, HM.WR, .975) + np.array([HM.CX, 0, 0]), a + np.array([.10, 0, .06]), .0310, .0026, squash=1.5); n = len(o.data.vertices); set_colors(o, np.tile(gold, (n, 1)), np.tile(np.array([1, .22, 1.], 'f'), (n, 1))); o.data.materials.append(skin_material('bangle'))
     # ---- hide the body wherever cloth covers it ----
     S = (np.abs(x), Y, Z); t, L, r = HM.along(S, HM.EL, HM.WR); hand = (t > HM.CUFF_T - .03) & (r < .07); top = fit['collar'] - fit['slope'] * (Z - fit['zc'])
-    hide = (Y > HM.SK_HEM + .07) & (Y < top - .022) & ~hand
+    hide = (Y > .11) & (Y < top - .014) & ~((t > .72) & (r < .07))
     vg = bm.vertex_groups.new(name='olw_hide'); vg.add([int(i) for i in np.nonzero(hide)[0]], 1., 'REPLACE'); mk = bm.modifiers.new('olw_hide', 'MASK'); mk.vertex_group = 'olw_hide'; mk.invert_vertex_group = True
     while bm.modifiers.find('olw_hide') > 1: 
         with bpy.context.temp_override(object=bm, active_object=bm): bpy.ops.object.modifier_move_up(modifier='olw_hide')
     print('INFO2 hidden body verts', int(hide.sum()), 'of', len(hide))
-    if hair_grey and parts.get('hair'): grey_hair(parts['hair'])
+    if parts.get('hair'): grey_hair(parts['hair'], ([a[8:] for a in ARGS if a.startswith('haircol=')] or ['blonde'])[0])
+    if parts.get('brows'): grey_hair(parts['brows'], 'brown')
     return bm, parts
-def grey_hair(o, value=1.0):
-    """Turn the hair texture grey: desaturate it just before the shader."""
+HAIRCOL = dict(grey=((1, 1, 1), .06, [(.25, .42), (.6, .80)]), blonde=((1., .80, .46), .0, [(.2, .55), (.5, .88)]), black=((.16, .13, .12), .0, [(.5, .45)]), brown=((.42, .27, .17), .0, [(.4, .5)]), darkbrown=((.24, .16, .11), .0, [(.4, .5)]))
+def grey_hair(o, name='grey'):
+    """Recolour the hair texture: take its light/dark pattern, lift it, then tint it."""
+    tint, sat, pts = HAIRCOL[name]
     for ms in o.material_slots:
         nt = ms.material.node_tree
         for n in list(nt.nodes):
             if n.type == 'BSDF_PRINCIPLED':
                 inp = n.inputs['Base Color']
                 if inp.links:
-                    src = inp.links[0].from_socket; hsv = nt.nodes.new('ShaderNodeHueSaturation'); hsv.inputs['Saturation'].default_value = .06; hsv.inputs['Value'].default_value = value
-                    cur = nt.nodes.new('ShaderNodeRGBCurve'); c = cur.mapping.curves[3]; c.points.new(.25, .42); c.points.new(.6, .80); cur.mapping.update()
-                    nt.links.new(src, hsv.inputs['Color']); nt.links.new(hsv.outputs['Color'], cur.inputs['Color']); nt.links.new(cur.outputs['Color'], inp)
+                    src = inp.links[0].from_socket; hsv = nt.nodes.new('ShaderNodeHueSaturation'); hsv.inputs['Saturation'].default_value = sat
+                    cur = nt.nodes.new('ShaderNodeRGBCurve'); c = cur.mapping.curves[3]
+                    for p in pts: c.points.new(*p)
+                    cur.mapping.update(); mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs[0].default_value = 1.; mx.inputs[7].default_value = (*tint, 1)
+                    nt.links.new(src, hsv.inputs['Color']); nt.links.new(hsv.outputs['Color'], cur.inputs['Color']); nt.links.new(cur.outputs['Color'], mx.inputs[6]); nt.links.new(mx.outputs[2], inp)
 VIEWS = dict(full=((1.25, 1.12, 3.35), (0, .86, 0), 64, (1000, 1500)), back=((-1.3, 1.15, -3.3), (0, .86, 0), 64, (1000, 1500)), portrait=((.40, 1.54, .98), (0, 1.47, 0), 85, (1000, 1250)),
              face=((-.12, 1.56, .80), (0, 1.545, .02), 100, (1000, 1250)), hands=((.78, .93, .52), (.325, .845, .04), 90, (1100, 1000)), front=((0, 1.0, 3.6), (0, .86, 0), 64, (1000, 1500)))
 def shoot(views, samples=64, prefix='mama2_'):
@@ -198,7 +201,7 @@ def shoot(views, samples=64, prefix='mama2_'):
 def main():
     HS, TS, AS = mpfb(); clear()
     if STAGE == 'build':
-        skin = ([a[5:] for a in ARGS if a.startswith('skin=')] or ['callharvey3d_midtoned_female/callharvey3d_midtoned_female.mhmat'])[0]; hair = ([a[5:] for a in ARGS if a.startswith('hair=')] or ['ponytail01/ponytail01.mhclo'])[0]
+        skin = ([a[5:] for a in ARGS if a.startswith('skin=')] or ['onlytheghosts_middle_aged_eurasian_female/onlytheghosts_middle_aged_eurasian_female.mhmat'])[0]; hair = ([a[5:] for a in ARGS if a.startswith('hair=')] or ['ponytail01/ponytail01.mhclo'])[0]
         build(HS, TS, AS, skin, None if hair == 'none' else hair, hair_grey='nogrey' not in ARGS); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'mama_mh.blend')); print('saved build'); return
     if STAGE == 'render':
         bpy.ops.wm.open_mainfile(filepath=os.path.join(OUT, 'mama_mh.blend')); shoot([a for a in ARGS[2:] if a in VIEWS] or ['full', 'portrait']); return
