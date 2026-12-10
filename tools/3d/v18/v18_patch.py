@@ -8,7 +8,7 @@ def R(a, b):
     global s
     assert s.count(a) == 1, a[:90]
     s = s.replace(a, b)
-code = "\n".join(open(os.path.join(here, f + '_v18.js')).read() for f in ['core', 'moomoo', 'mission', 'combat', 'look', 'scenes', 'mall'] if os.path.exists(os.path.join(here, f + '_v18.js')))
+code = "\n".join(open(os.path.join(here, f + '_v18.js')).read() for f in ['core', 'moomoo', 'mission', 'combat', 'look', 'scenes', 'mall', 'anniv'] if os.path.exists(os.path.join(here, f + '_v18.js')))
 R("import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';",
   "import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';\nimport * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';")
 R("tex:'tex/',base:''};", "mm:'%s',tex:'tex/',base:''};" % sys.argv[3])

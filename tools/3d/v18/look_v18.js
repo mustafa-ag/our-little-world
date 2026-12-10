@@ -3,8 +3,8 @@
 // light and colour · a screen pass that smooths fine texture, bands the colour softly and inks strong edges.
 const LOOK={on:true,pass:null,world:null,chars:0,n:0,tm:new Map(),tex:{}};
 {let pref='1';try{pref=localStorage.getItem('olw3d_look')??'1'}catch(e){}LOOK.on=pref==='1';
- LOOK.pass=new ShaderPass({uniforms:{tDiffuse:{value:null},uRes:{value:new THREE.Vector2(innerWidth,innerHeight)}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 uRes;varying vec2 vUv;
+ LOOK.pass=new ShaderPass({uniforms:{tDiffuse:{value:null},uRes:{value:new THREE.Vector2(innerWidth,innerHeight)},uInk:{value:1}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`uniform sampler2D tDiffuse;uniform vec2 uRes;uniform float uInk;varying vec2 vUv;
 vec3 S(vec2 o){return texture2D(tDiffuse,vUv+o*2./uRes).rgb;}
 float Y(vec3 c){return dot(c,vec3(.299,.587,.114));}
 void main(){vec4 c0=texture2D(tDiffuse,vUv);vec3 c=c0.rgb;
@@ -17,7 +17,7 @@ void main(){vec4 c0=texture2D(tDiffuse,vUv);vec3 c=c0.rgb;
  col=clamp(mix(vec3(l),col,1.32),0.,1.);
  vec3 q=floor(col*8.+.5)/8.;col=mix(col,q,.35);
  float gx=-Y(s0)-2.*Y(s3)-Y(s5)+Y(s2)+2.*Y(s4)+Y(s7),gy=-Y(s0)-2.*Y(s1)-Y(s2)+Y(s5)+2.*Y(s6)+Y(s7);float ed=smoothstep(.9,2.,sqrt(gx*gx+gy*gy));
- col=mix(col,col*vec3(.24,.2,.22),ed*.65);
+ col=mix(col,col*vec3(.24,.2,.22),ed*.65*uInk);
  gl_FragColor=vec4(col,c0.a);}`});
  LOOK.pass.enabled=LOOK.on;composer.addPass(LOOK.pass)}
 function lookSet(on){LOOK.on=on;LOOK.pass.enabled=on;try{localStorage.setItem('olw3d_look',on?'1':'0')}catch(e){}try{skyApply()}catch(e){}}
@@ -54,6 +54,6 @@ function lookChars(on){lookOne(her,on);if(MM.ready)lookOne(MM.inner,on);for(cons
   if(!night){renderer.toneMappingExposure*=1.16;hemiL.intensity=Math.max(.75,hemiL.intensity*1.45);sun.intensity*=.92;scene.fog.density*=.6;SKYU.uFogQ.value.w*=.55;bloom.strength*=.6}
   else hemiL.intensity*=1.5;
   if(SKY.grade){const g=SKY.grade.uniforms;g.uSat.value*=1.12;g.uCon.value*=.97;g.uVig.value*=.5}}catch(e){dbgNote('look sky',e)}}}
-function lookTick(){if(LOOK.on)LOOK.pass.uniforms.uRes.value.set(renderer.domElement.width,renderer.domElement.height);
+function lookTick(){if(LOOK.on){LOOK.pass.uniforms.uRes.value.set(renderer.domElement.width,renderer.domElement.height);LOOK.pass.uniforms.uInk.value=night?.15:1}
  if(MATS&&LOOK.world!==LOOK.on){LOOK.world=LOOK.on;try{lookWorld(LOOK.on);skyApply()}catch(e){dbgNote('look world',e)}}
  if(her)lookChars(LOOK.on)}
