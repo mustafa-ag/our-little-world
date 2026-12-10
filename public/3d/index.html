@@ -4912,7 +4912,7 @@ function fwUser(){if(dlg||SC.on||driving||FW.cool>0||LOC!=='dubai_downtown'||doc
 function sceneAnnivIntro(done){const sp=MS.spot,F=scnFrame(sp.x,sp.z,sp.face),hs={sit:0,pose:null,pw:0},ms={sit:0,pose:null,pw:0},mm=scnMM();let flag={};
  const fin=scnOnce(()=>{try{scnFade(false);scEnd()}catch(e){}SC.lock=false;try{done&&done()}catch(e){dbgNote('anniversary',e)}}),bail=()=>setTimeout(()=>{if(SC.steps)scSkip();else fin()},0);
  try{hbInit();const dir=new THREE.Vector3(Math.sin(sp.face),0,Math.cos(sp.face)),eye=new THREE.Vector3(sp.x,2,sp.z),sky=(text,o={})=>fwSay(text,Object.assign({dir,eye,dist:92},o));
-  const back=(k,cut)=>scnCam(F,1.25-.4*k,2.7,-5.8-.5*k,0,20,60,cut),front=(k,cut)=>scnCam(F,1.5-.6*k,1.5,4.3-.3*k,0,1.3,0,cut),up={NK:[0,1,-.45]};
+  const back=(k,cut)=>scnCam(F,1.25-.4*k,2.7,-5.8-.5*k,0,15,60,cut),front=(k,cut)=>scnCam(F,1.5-.6*k,1.5,4.3-.3*k,0,1.3,0,cut),up={NK:[0,1,-.45]};
   const place=()=>{const h=F.pt(.45,0),m=F.pt(-.5,0);hs.pin=h;hs.face=sp.face;her.position.x=h[0];her.position.z=h[1];ps.face=sp.face;her.rotation.y=sp.face;if(mm){MM.goal=null;MM.hold={x:m[0],z:m[1],face:sp.face};MM.root.position.x=m[0];MM.root.position.z=m[1];MM.face=sp.face}
    if(!night)setNight(true);try{if(DTF&&!DTF.show)startShow(false,0)}catch(e){}};
   const hearts=()=>{sky('♥',{color:0xff3f86,side:-26,y:58,maxW:15,hold:2.2,quiet:1});sky('♥',{color:0xff3f86,side:26,y:58,maxW:15,hold:2.2,quiet:1})};

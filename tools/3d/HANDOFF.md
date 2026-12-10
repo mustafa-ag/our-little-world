@@ -53,3 +53,6 @@ After many tries (hand-sculpted, then MakeHuman/MPFB, then a CellCog image-to-3D
   displayed for screenshots. Errors in the new code show as a red line bottom-left (`dbgNote`).
 - Juju's model is short (head at 1.36 m) and her idle leans forward; that is her clip, not a bug.
 - Next ideas he liked: Flowers for Mama, the Edinburgh jewel heist, food trucks at Hudayriyat. Family avatars still to make in Avaturn.
+- `anniv` (loaded last): word fireworks (`fwSay(text)`, `fwBloom()`) and the mission "Happy Anniversary" (`q_anniv`).
+  It starts by itself when the game is opened on 11 December (once per year per device, `S.got.anniv`), and is always
+  in Menu → Missions. The sky lines are `ANV_SKY`, the memory lines `ANV_MEM`, the end cards `CARDS` in `sceneAnnivTrailer`.
