@@ -192,7 +192,7 @@ MISSIONS.coffee_run={
   try{if(MS.on&&MISSIONS[MS.id]&&MISSIONS[MS.id].tick&&!dlg&&!SC.on)MISSIONS[MS.id].tick(dt,t)}catch(e){dbgNote('mission',e)}
   try{cbTick(dt,t)}catch(e){dbgNote('combat',e)}
   try{poseTick(dt,t);splashTick(dt)}catch(e){dbgNote('poses',e)}
-  try{lookTick()}catch(e){}}}
+  try{lookTick()}catch(e){dbgNote('look',e)}}}
 // Menu → Missions: start (or replay) a mission straight away; Menu → Look
 function mqStartNow(qid,loc){closePanel();const q=GD.quests.find(q=>q.id===qid);if(!q)return;if(dlg)closeDlg();S.done=S.done.filter(d=>d!==qid);S.active=qid;S.step=0;S.count=0;S.got.coffee_stage=0;save();toast('Mission: '+q.title);
  if(LOC!==loc)travel(loc);else{refreshQuestCard();spawnQuestThings()}}
