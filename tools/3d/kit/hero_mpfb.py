@@ -139,8 +139,8 @@ PEOPLE = dict(
     baba=dict(macro=MM(age=.72, muscle=.46, weight=.58), sh=1.425, skin='middleage_caucasian_male', hair='short04', haircol='black', clothes=['male_casualsuit05'], shoes='shoes01', face=FACE_M),
     bro1=dict(macro=MM(age=.46, muscle=.60), sh=1.455, skin='young_caucasian_male', tint=(.74, .57, .43), hair='short02', haircol='black', clothes=['male_casualsuit03'], shoes='shoes05', face=FACE_M),
     bro2=dict(macro=MM(age=.45, muscle=.52, weight=.52), sh=1.435, skin='young_caucasian_male2', tint=(.70, .53, .39), hair='short04', haircol='black', clothes=['male_casualsuit06'], shoes='shoes06', face=FACE_M),
-    sister=dict(macro=dict(gender=.0, age=.47, muscle=.38, weight=.28, height=.46, proportions=.8, cupsize=.40, firmness=.6), sh=1.315, skin='callharvey3d_midtoned_female', hair=None, clothes=[('female_elegantsuit01', 'top'), ('female_casualsuit01', 'bottom')], cloth_tint=(.09, .09, .10), hijab='#cdb89a', shoes='shoes03', face=FACE_F),
-    moomoo=dict(macro=MM(age=.47, muscle=.58, weight=.47), sh=1.465, skin='young_caucasian_male', tint=(.84, .68, .50), hair='culturalibre_hair_05', haircol='black', beard='grinsegold_beard_sigmund_wip', beard_trim=True, clothes=['male_casualsuit01'], shoes='shoes04', face=dict(FACE_M, **{'nose-scale-horiz-incr': .35, 'mouth-lowerlip-volume-incr': .4, 'mouth-upperlip-volume-incr': .3}), ring=True))
+    sister=dict(macro=dict(gender=.0, age=.47, muscle=.38, weight=.28, height=.46, proportions=.8, cupsize=.40, firmness=.6), sh=1.315, skin='callharvey3d_midtoned_female', hair=None, clothes=[('female_elegantsuit01', 'top'), ('female_casualsuit01', 'bottom')], cloth_tint=(.09, .09, .10), hijab='#b99c8a', shoes='shoes03', face=FACE_F),
+    moomoo=dict(macro=MM(age=.47, muscle=.58, weight=.47), sh=1.465, skin='young_caucasian_male', tint=(.84, .68, .50), hair='culturalibre_hair_05', haircol='black', beard_paint=True, clothes=['male_casualsuit01'], shoes='shoes04', face=dict(FACE_M, **{'nose-scale-horiz-incr': .35, 'mouth-lowerlip-volume-incr': .4, 'mouth-upperlip-volume-incr': .3}), ring=True))
 def tint_skin(o, tint):
     n_ = 0
     for ms in o.material_slots:
@@ -187,9 +187,11 @@ def build(HS, TS, AS, who):
     G = np.stack([X, Y, Z], 1); quads = np.array([list(p.vertices) for p in bm.data.polygons if len(p.vertices) == 4 and all(isb[v] for v in p.vertices)]); qa, qb, qc, qd = (G[quads[:, k]] for k in range(4))
     pts = np.concatenate([G[isb]] + [(1 - u) * (1 - v) * qa + u * (1 - v) * qb + u * v * qc + (1 - u) * v * qd for u in (.25, .75) for v in (.25, .75)])
     ex, ey, ez = gverts(parts['eyes']); eyy = float((ey.max() + ey.min()) / 2); ezf = float(ez.max())
-    def mesh_from(name, g, D, col, orm, smooth=3, carve=None, **mk):
+    def mesh_from(name, g, D, col, orm, smooth=3, carve=None, extra=None, **mk):
         def f(P):
-            a = int(round((float(P[1].flat[0]) - float(g.Y.flat[0])) / g.h)); d = D[:, a:a + P[1].shape[1], :]; return d if carve is None else np.maximum(d, carve(P))
+            a = int(round((float(P[1].flat[0]) - float(g.Y.flat[0])) / g.h)); d = D[:, a:a + P[1].shape[1], :]
+            if extra is not None: dp, disp = extra(P); d = HM.smin(d, dp, .02) - disp
+            return d if carve is None else np.maximum(d, carve(P))
         V, Q = sculpt_np(name, g, f, smooth); o = make_mesh(name, V, Q); n = len(V); set_colors(o, np.tile(np.array([col], 'f'), (n, 1)), np.tile(np.array([orm], 'f'), (n, 1))); o.data.materials.append(skin_material(name, **mk)); return o
     if cfg.get('turban') and not cfg.get('robe'):                                      # a wrapped turban, sculpted: cap, crossing bands of cloth with fold lines, and a knot at the front
         fx = float((ex.max() + ex.min()) / 2); C = np.array([fx, eyy + .040, ezf - .098]); yb = lambda z: eyy + .036 + .42 * (z - (ezf - .012))
@@ -230,12 +232,36 @@ def build(HS, TS, AS, who):
     if beard and cfg.get('beard_trim'):                                             # trim to a chin beard and moustache
         bx, by, bz = gverts(beard); fxm = float((ex.max() + ex.min()) / 2); ym = eyy - .071; dx = np.abs(bx - fxm)
         keep_only(beard, ((dx < .031) | ((by < ym - .028) & (dx < .043))) & (by < ym + .024))
-    if cfg.get('hijab') and not cfg.get('robe') and not cfg.get('turban'):          # hijab over ordinary clothes: covers hair, ears and neck, with a clean oval opening for the face
-        fx = float((ex.max() + ex.min()) / 2); fy = eyy - .034; rx_, ry_ = .060, .088; yc = Jg['mixamorig:Neck'][0][1] - .050
-        hp = pts[(pts[:, 1] > yc) & (np.abs(pts[:, 0] - CX) < .135)]
-        def carve(P): q = np.sqrt(((P[0] - fx) / rx_) ** 2 + ((P[1] - fy) / ry_) ** 2); return np.where(P[2] > ezf - .075, (1 - q) * rx_, -1.) + 0 * P[1]
-        g, D = HM.shell_grid(hp, tuple(hp.min(0) - .045), tuple(hp.max(0) + .045), .0013 * scale, .021); mesh_from('hijab', g, D, list(HM.srgb(cfg['hijab'])), [1, .78, 0], 6, carve=carve, sheen=.5, weave=.15)
+    if cfg.get('hijab') and not cfg.get('robe') and not cfg.get('turban'):          # draped hijab, sculpted smooth: head cover, wrap under the chin, cape over the shoulders, soft folds, rolled edge round the face
+        fx = float((ex.max() + ex.min()) / 2); fy = eyy - .034; rx_, ry_ = .058, .086; yc = Jg['mixamorig:Neck'][0][1] - .050; shj = np.array(Jg['mixamorig:LeftArm'][0]); shY = float(shj[1]); shX = float(shj[0] - CX)
+        hp = pts[(pts[:, 1] > yc) & (np.abs(pts[:, 0] - CX) < .135)]; bandz = pts[(np.abs(pts[:, 1] - shY) < .03) & (np.abs(pts[:, 0] - CX) < .1)][:, 2]; zc = float((bandz.max() + bandz.min()) / 2); Cs = (fx, eyy + .035, ezf - .098)
+        def qf(P): return np.sqrt(((P[0] - fx) / rx_) ** 2 + ((P[1] - fy) / ry_) ** 2)
+        def extra(P):
+            X_, Y_, Z_ = P; d = HM.ell(P, Cs, (.091, .110, .111)); d = HM.smin(d, HM.ell(P, (fx, eyy - .135, ezf - .088), (.068, .075, .076)), .03)
+            cape = HM.ell(P, (CX, shY + .012, zc), (shX + .034, .080, .128)); hem = shY - .062 + 1.6 * (X_ - CX) ** 2 - .012 * np.exp(-((X_ - CX) / .06) ** 2) * (Z_ > zc); cape = HM.smax(cape, hem - Y_, .006); d = HM.smin(d, cape, .035)
+            th = np.arctan2(Z_ - zc, X_ - CX); lower = HM.sstep(eyy - .11, eyy - .17, Y_); disp = .0020 * (np.sin(th * 13 + 1.) + .5 * np.sin(th * 22 - .6 + 20 * Y_)) * lower
+            disp = disp + .0007 * np.sin((Y_ + (X_ - fx) * .7) * 230.) * HM.sstep(eyy + .02, eyy + .06, Y_) + .0032 * np.exp(-(((qf(P) - 1) * rx_) / .0075) ** 2) * (Z_ > ezf - .09)
+            return d, disp
+        def carve(P): return np.where(P[2] > ezf - .075, (1 - qf(P)) * rx_, -1.) + 0 * P[1]
+        lo = np.minimum(hp.min(0), [CX - shX - .06, shY - .11, zc - .16]) - .03; hi = np.maximum(hp.max(0), [CX + shX + .06, 0, zc + .16]) + .04
+        g, D = HM.shell_grid(hp, tuple(lo), tuple(hi), .0013 * scale, .012); mesh_from('hijab', g, D, list(HM.srgb(cfg['hijab'])), [1, .78, 0], 2, carve=carve, extra=extra, sheen=.5, weave=.15)
         hide |= (Y > yc + .035) & ~((((X - fx) / (rx_ + .004)) ** 2 + ((Y - fy) / (ry_ + .004)) ** 2 < 1) & (Z > ezf - .075))
+    if cfg.get('beard_paint'):                                                     # short beard grown into the skin: thin moustache, lines down past the mouth corners, full chin and a little along the jaw
+        fxm = float((ex.max() + ex.min()) / 2); ym = eyy - .071; dx = np.abs(X - fxm); s = HM.sstep; fr = s(ezf - .085, ezf - .070, Z)
+        mou = s(.036, .028, dx) * s(ym + .0045, ym + .008, Y) * s(ym + .0185 - .10 * dx, ym + .0145 - .10 * dx, Y)
+        side = s(.021, .025, dx) * s(.038, .033, dx) * s(ym - .034, ym - .026, Y) * s(ym + .012, ym + .006, Y)
+        chin = s(ym - .0215, ym - .0275, Y) * s(.044 + .9 * np.maximum(ym - .045 - Y, 0), .037 + .9 * np.maximum(ym - .045 - Y, 0), dx) * s(ym - .088, ym - .078, Y)
+        soul = s(.008, .005, dx) * s(ym - .024, ym - .020, Y) * s(ym - .0105, ym - .013, Y)
+        w = np.clip(np.maximum(np.maximum(mou, side), np.maximum(chin, soul)) * fr, 0, 1); ca = bm.data.color_attributes.new('beard', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.stack([w, w, w, np.ones_like(w)], 1).astype('f').ravel())
+        for ms in bm.material_slots:
+            nt = ms.material.node_tree
+            for n in list(nt.nodes):
+                if n.type == 'BSDF_PRINCIPLED' and n.inputs['Base Color'].links:
+                    inp = n.inputs['Base Color']; src = inp.links[0].from_socket; at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'beard'; nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2600.; nz.inputs['Detail'].default_value = 2.
+                    tc = nt.nodes.new('ShaderNodeTexCoord'); nt.links.new(tc.outputs['Object'], nz.inputs['Vector']); mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value = .30; mr.inputs[2].default_value = .62; mr.inputs[3].default_value = .55; mr.inputs[4].default_value = 1.; nt.links.new(nz.outputs['Fac'], mr.inputs[0])
+                    ml = nt.nodes.new('ShaderNodeMath'); ml.operation = 'MULTIPLY'; ml.use_clamp = True; nt.links.new(at.outputs['Color'], ml.inputs[0]); nt.links.new(mr.outputs[0], ml.inputs[1])
+                    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.inputs[7].default_value = (.018, .014, .012, 1); nt.links.new(ml.outputs[0], mx.inputs[0]); nt.links.new(src, mx.inputs[6]); nt.links.new(mx.outputs[2], inp)
+        print('INFO2 beard verts', int((w > .5).sum()))
     if cfg.get('goatee'):                                                              # chin beard and moustache joined round the mouth
         ym = eyy - .071; px, py, pz = pts[:, 0] - CX, pts[:, 1], pts[:, 2]; ring_ = ((px / .029) ** 2 + ((py - ym + .016) / .040) ** 2 < 1) & ~((px / .0215) ** 2 + ((py - ym + .001) / .0135) ** 2 < 1) & (pz > ezf - .06) & (py < ym + .013)
         gp = pts[ring_]
