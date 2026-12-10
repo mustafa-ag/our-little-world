@@ -4409,7 +4409,7 @@ function lookTick(){if(LOOK.on)LOOK.pass.uniforms.uRes.value.set(renderer.domEle
 
 // ---------- v18 scenes: the two Coffee Run cutscenes (making the lattes at the kiosk · the bench, the fountain and charades) ----------
 // Tunables (metres). Brew: table in front of the kiosk, the two of them behind it. Bench: seats, hip drop when sitting.
-const SCN={TABLE_H:.95,TABLE_Z:3.3,STAND_Z:-.5,JUJU_X:.5,MOO_X:-.6,HER_SIT:-.36,HIS_SIT:-.40,SEAT_X:.42,SEAT_Z:-.05,SEAT_Y:.485,ACT_FW:2.1,BENCH_BACK:1.6};
+const SCN={TABLE_H:.95,TABLE_Z:3.3,STAND_Z:-.5,JUJU_X:.5,MOO_X:-.6,HER_SIT:-.36,HIS_SIT:-.40,SEAT_X:.42,SEAT_Z:-.1,SEAT_Y:.485,ACT_FW:2.1,BENCH_BACK:1.6};
 const scnEase=k=>{k=Math.max(0,Math.min(1,k));return k*k*(3-2*k)};
 const scnLerp=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
 const scnMM=()=>!!(MM.ready&&MM.root&&MM.bones&&MM.bones.Hips);
@@ -4568,7 +4568,7 @@ function sceneBench(stars,done){
   const seatH=F.pt(SCN.SEAT_X,SCN.SEAT_Z),seatM=F.pt(-SCN.SEAT_X,SCN.SEAT_Z),frontH=F.pt(SCN.SEAT_X,.6),frontM=F.pt(-SCN.SEAT_X,.6),spot=F.pt(0,SCN.ACT_FW);
   const hisPos=()=>[MM.root.position.x,MM.root.position.z],sitK=k=>scnEase((k-.3)/.7);
   const line={3:'Still steaming and full to the lid. Who ARE you?',2:"Warm, and mostly in the cup. I'm proud of you.",1:"It's… coffee-adjacent. Still my favourite delivery."}[stars];
-  const camLake=cut=>scnCam(F,.25,1.15,3.05,0,.9,0,cut),camBack=(k,cut)=>scnCam(F,.95,1.7,-2.3+.4*k,0,1.5,14,cut),camActor=cut=>scnCam(F,-.35,1.6,-1.9,-.05,1.15,SCN.ACT_FW,cut);
+  const camLake=cut=>scnCam(F,2.5,1.6,2.5,0,.85,.15,cut),camBack=(k,cut)=>scnCam(F,.95,1.7,-2.3+.4*k,0,1.5,14,cut),camActor=cut=>scnCam(F,-.35,1.6,-1.9,-.05,1.15,SCN.ACT_FW,cut);
   // one round of charades: he loops the act until she taps the right answer
   const round=(item,idx)=>{let win=-1,tries=0;return{
    enter(){win=-1;scnPose(ms,item.fn);const opts=scnShuffle([item,...scnShuffle(CHARADES.filter(c=>c!==item)).slice(0,2)]);scCap(null,idx?'And this one?':'What is Moomoo doing?',999);
@@ -4583,7 +4583,7 @@ function sceneBench(stars,done){
     tick(){scnCam(F,1.6,1.7,5.0,0,.95,.2)}},
    // 1 turn round and sit down side by side
    {dur:1.4,enter(){h0=[her.position.x,her.position.z];hs.face=f;if(mm){MM.goal=null;m0=hisPos();MM.hold={x:m0[0],z:m0[1],face:MM.face}}},
-    tick(k){const e=scnEase(k/.6);hs.pin=scnLerp(h0,seatH,e);hs.sit=sitK(k);if(mm){const p=scnLerp(m0,seatM,e);MM.hold={x:p[0],z:p[1],face:angLerp(MM.face,f,.18)};ms.sit=sitK(k)}scnCam(F,1.6-1.35*k,1.7-.55*k,5.0-1.95*k,0,.95-.05*k,.2-.2*k)},
+    tick(k){const e=scnEase(k/.6);hs.pin=scnLerp(h0,seatH,e);hs.sit=sitK(k);if(mm){const p=scnLerp(m0,seatM,e);MM.hold={x:p[0],z:p[1],face:angLerp(MM.face,f,.18)};ms.sit=sitK(k)}scnCam(F,1.6+.9*k,1.7-.1*k,5.0-2.5*k,0,.95-.1*k,.2-.05*k)},
     exit(){hs.pin=seatH;hs.sit=1;if(mm){MM.hold={x:seatM[0],z:seatM[1],face:f};ms.sit=1}}},
    // 2 she hands him his coffee; he rates the delivery
    {dur:4.2,enter(){flag={};camLake(true);scnPose(hs,{RA:[-.7,-.45,.45],RF:[-.9,.05,.35]});if(mm)scnPose(ms,{RA:[.25,-.7,.6],RF:[.85,.15,.45]})},
@@ -4610,10 +4610,10 @@ function sceneBench(stars,done){
      if(sec>=6.6&&!flag.d){flag.d=1;if(A.Nod){A.Nod.reset().play();anim.nodT=1.2}chime('heart')}},
     exit(){scnPose(hs,null);scnPose(ms,null)}},
    // 10 both sit back down; he picks his cup up again
-   {dur:2.6,enter(){flag={};scnCam(F,1.3,1.5,3.05,0,.9,0,true);hs.face=f;MM.hold=null;MM.goal={x:frontM[0],z:frontM[1],speed:3,stop:.15}},
+   {dur:2.6,enter(){flag={};scnCam(F,2.6,1.6,2.6,0,.9,.15,true);hs.face=f;MM.hold=null;MM.goal={x:frontM[0],z:frontM[1],speed:3,stop:.15}},
     tick(k){hs.pin=scnLerp(frontH,seatH,scnEase(k/.4));hs.sit=scnEase((k-.2)/.5);
      if(k>=.55){if(!flag.s){flag.s=1;MM.goal=null;m0=hisPos()}const e=scnEase((k-.55)/.25),p=scnLerp(m0,seatM,e);MM.hold={x:p[0],z:p[1],face:angLerp(MM.face,f,.2)};ms.sit=scnEase((k-.65)/.35)}
-     scnCam(F,1.3-1.05*k,1.5-.35*k,3.05,0,.9,0)},
+     scnCam(F,2.6-.1*k,1.6,2.6-.1*k,0,.9-.05*k,.15)},
     exit(){hs.pin=seatH;hs.sit=1;MM.goal=null;MM.hold={x:seatM[0],z:seatM[1],face:f};ms.sit=1;if(benchCup&&!MS.cupsMm){MS.cupsMm=benchCup;benchCup=null}}})}
   // last: a quiet beat, leaning in, watching the fountain
   steps.push({dur:5,enter(){flag={};scnCam(F,0,1.75,-2.4,0,1.6,16,true);scnPose(hs,{SP:[-.16,1,0]});if(mm)scnPose(ms,{SP:[.16,1,0]})},
