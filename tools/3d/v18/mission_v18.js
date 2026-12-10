@@ -14,9 +14,9 @@ function mqInject(){if(!GD||GD._v18)return;GD._v18=1;
   if(st&&st.type==='mission'&&MISSIONS[st.target]){mqStop(true);MS.linger=0;herCarry(0);if(MS.cupsMm){scene.remove(MS.cupsMm);MS.cupsMm=null}MM.carry=0;MS.on=true;MS.id=st.target;MISSIONS[st.target].enter()}
   else if(MS.on){mqStop();if(!(MS.linger>0))herCarry(0)}}}
 {const _rq=refreshQuestCard;refreshQuestCard=function(){_rq();if(MS.on&&MS.card)$('qtext').textContent=MS.card}}
-function mqCard(t){if(MS.card===t)return;MS.card=t;$('qtext').textContent=t}
+function mqCard(t){document.body.classList.toggle('ms',MS.on);if(MS.card===t)return;MS.card=t;$('qtext').textContent=t}
 function mqStop(keepHud){for(const o of MS.objs){o.parent&&o.parent.remove(o);o.userData.dom&&o.userData.dom.remove()}MS.objs=[];markers=markers.filter(m=>m.parent);
- MS.on=false;MS.phase='';MS.card='';MM.goal=null;MM.carry2=0;cbStop();if(SC.on)scEnd();if(!keepHud)mqHud(false)}
+ MS.on=false;MS.phase='';MS.card='';document.body.classList.remove('ms');MM.goal=null;MM.carry2=0;cbStop();if(SC.on)scEnd();if(!keepHud)mqHud(false)}
 function mqWin(){mqStop();advance()}
 function mqGoal(x,z,label,hidden){for(const m of markers)m.parent&&m.parent.remove(m);const g=beamAt(x,z,{type:'mission',label});g.visible=!hidden;markers=[g];MS.objs.push(g);return g}
 function mqNoGoal(){for(const m of markers)m.parent&&m.parent.remove(m);markers=[]}
@@ -115,6 +115,7 @@ MISSIONS.coffee_run={
  startBeans(){const M=MS;M.phase='beans';M.count=0;M.need=10;cbStart();mqHud('fight');CB.onKO=()=>{M.count=Math.max(0,M.count-3);toast('Bonked! You dropped a few beans.')};
   CB.onDrop=k=>{if(k==='bean'){M.count++;sfx('grab')}};
   const [kx,kz]=M.kiosk,pts=freeNear(kx,kz,10,46,9);if(pts.length<4){const sp=CITY.spawn;pts.push(...freeNear(sp[0],sp[1],6,30,6))}
+  {const P=her.position;for(let i=pts.length-1;i>=0;i--)if(Math.hypot(pts[i][0]-P.x,pts[i][1]-P.z)<9&&pts.length>4)pts.splice(i,1)}
   pts.forEach(([x,z],i)=>beanSpawn(x,z,{big:i%4===3}));if(pts[0])mqGoal(pts[0][0],pts[0][1],'Bean Gang',true);
   toast(mobile?'Bonk the Bean Gang! Tap Hit':'Bonk the Bean Gang! Press F to swing')},
  // 2 ---- the one that got away

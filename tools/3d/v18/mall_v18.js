@@ -20,7 +20,7 @@ function shopTex(name,bg,ink){const c=document.createElement('canvas');c.width=5
  x.fillStyle='#5a4a42';x.fillRect(236,150,40,92);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return t}
 const SHOPS=['Too Many Dresses','Shoes Shoes Shoes','Another Bag','Oud Mood','Sparkle','Just Looking','Size 38?','Karak & Co','Glow Up','Tiny Expensive Things','Heels on Wheels','Abaya Avenue','Scarves, Mostly','Returns (Closed)'];
 function buildMall(){clearCity();const {W,L,AW,AL}=ML;
- CITY={spawn:[0,4],pois:[],buildings:[],roadLines:[],footLines:[[[-3.2,12],[-3.2,78]],[[3.2,78],[3.2,12]],[[-6.2,18],[-6.2,72]],[[6.2,72],[6.2,18]]],land:[]};water.visible=false;car.visible=false;
+ CITY={spawn:[0,8],pois:[],buildings:[],roadLines:[],footLines:[[[-3.2,12],[-3.2,78]],[[3.2,78],[3.2,12]],[[-6.2,18],[-6.2,72]],[[6.2,72],[6.2,18]]],land:[]};water.visible=false;car.visible=false;
  lands=[{p:[[[-W,0],[W,0],[W,L],[AW,L],[AW,AL],[-AW,AL],[-AW,L],[-W,L]]],bb:[-AW,0,AW,AL]},{p:[[[40,40],[52,40],[52,52],[40,52]]],bb:[40,40,52,52]}];
  const add=(m,x,y,z)=>{m.position.set(x,y,z);cityGroup.add(m);return m},bx=(w,h,d,c,x,y,z,o)=>add(new THREE.Mesh(new THREE.BoxGeometry(w,h,d),toonMat(c,o)),x,y,z);
  // floor: big warm checker tiles
@@ -28,8 +28,8 @@ function buildMall(){clearCity();const {W,L,AW,AL}=ML;
  const ft=new THREE.CanvasTexture(fc);ft.colorSpace=THREE.SRGBColorSpace;ft.wrapS=ft.wrapT=THREE.RepeatWrapping;ft.repeat.set(AW/2,AL/4);
  const floor=add(new THREE.Mesh(new THREE.PlaneGeometry(AW*2,AL).rotateX(-Math.PI/2),toonMat(0xffffff,{map:ft})),0,.005,AL/2);floor.receiveShadow=true;
  bx(200,1,260,0xcbb89a,0,-.52,AL/2);
- const wall=(x0,z0,x1,z1,c=0xf3e7d6)=>{bx(x1-x0,6.5,z1-z0,c,(x0+x1)/2,3.25,(z0+z1)/2);mallSolid(x0,z0,x1,z1,6.5)};
- wall(-W-1,0,-W,L-1);wall(W,0,W+1,L-1);wall(-W-1,-1,W+1,0);wall(-AW-1,L-1,-W,L);wall(W,L-1,AW+1,L);wall(-AW-1,L,-AW,AL);wall(AW,L,AW+1,AL);wall(-AW-1,AL,AW+1,AL+1,0xe9d8c2);
+ const wall=(x0,z0,x1,z1,c=0xf3e7d6,out)=>{bx(x1-x0,6.5,z1-z0,c,(x0+x1)/2,3.25,(z0+z1)/2);const o=out||[0,0];mallSolid(x0+Math.min(0,o[0]),z0+Math.min(0,o[1]),x1+Math.max(0,o[0]),z1+Math.max(0,o[1]),6.5)};
+ wall(-W-1,0,-W,L-1,undefined,[-14,0]);wall(W,0,W+1,L-1,undefined,[14,0]);wall(-W-1,-1,W+1,0,undefined,[0,-14]);wall(-AW-1,L-1,-W,L);wall(W,L-1,AW+1,L);wall(-AW-1,L,-AW,AL,undefined,[-14,0]);wall(AW,L,AW+1,AL,undefined,[14,0]);wall(-AW-1,AL,AW+1,AL+1,0xe9d8c2,[0,14]);
  // shopfronts: one painted panel each, seven a side
  const bgs=['#ff4f93','#3d8bfd','#2ec4b6','#c77dff','#ff6f61','#f0a02a','#3aa76d'];
  for(let s=-1;s<=1;s+=2)for(let i=0;i<7;i++){const k=i+(s>0?7:0),p=new THREE.Mesh(new THREE.PlaneGeometry(11,5.4),new THREE.MeshBasicMaterial({map:shopTex(SHOPS[k],bgs[(i+(s>0?3:0))%7])}));p.rotation.y=-s*Math.PI/2;add(p,s*(W-.03),2.75,6+i*12)}
@@ -44,7 +44,7 @@ function buildMall(){clearCity();const {W,L,AW,AL}=ML;
  // Baba's garden (only ever seen in the cutscene): a patch of grass far outside the mall
  {const gr=add(new THREE.Mesh(new THREE.CircleGeometry(6,24).rotateX(-Math.PI/2),toonMat(0x86c659)),46,.01,46);gr.receiveShadow=true;const ch=add(tMesh(new THREE.BoxGeometry(.6,.45,.6),0xb9824f),45.2,.225,46.6);add(tMesh(new THREE.BoxGeometry(.6,.6,.08),0xb9824f),45.2,.7,46.9);
   add(tMesh(new THREE.CylinderGeometry(.35,.3,.55,14),0xffffff),46.6,.28,46.5);add(tMesh(new THREE.SphereGeometry(.13,10,8),0xff6f61),46.6,.66,46.5);bx(3,2.6,.3,0xf3e7d6,46,1.3,48.2);add(tMesh(new THREE.SphereGeometry(1,12,10),0x5fbf6a),48.6,1,47.6)}
- her.position.set(0,0,4);her.visible=true;driving=false;ps.face=0;yaw=Math.PI;camDist=Math.min(Math.max(camDist,4.5),6.5)}
+ her.position.set(0,0,8);her.visible=true;driving=false;ps.face=0;yaw=Math.PI;camDist=Math.min(Math.max(camDist,4.5),6.5)}
 // ---- props ----
 function bagMesh(c){const g=new THREE.Group(),b=tMesh(new THREE.BoxGeometry(.4,.34,.17),c);b.position.y=.17;g.add(b);for(const sz of[-1,1]){const h=new THREE.Mesh(new THREE.TorusGeometry(.1,.012,5,12,Math.PI),toonMat(0x5a4a42));h.position.set(0,.34,sz*.06);g.add(h)}return g}
 const BAGC=[0xff4f93,0x3d8bfd,0xffc23f,0x2ec4b6,0xc77dff,0xff6f61,0xffffff,0x3aa76d];
@@ -91,7 +91,7 @@ function rackTick(B,dt,t,P){B.t+=dt;const toP=Math.atan2(P.x-B.x,P.z-B.z),g=B.g;
  else if(B.st==='aim'){B.face=angLerp(B.face,toP,dt*6);rz=Math.sin(t*38)*.04;B.mark.visible=true;B.mark.position.set(B.x,.06,B.z);B.mark.rotation.y=B.face;B.mark.material.opacity=.25+.25*Math.abs(Math.sin(t*10));
   if(B.t>=B.aimT){B.dir=B.face;B.st='charge';B.t=0;B.run=0;B.mark.visible=false;sfx('swing')}}
  else if(B.st==='charge'){const v=12.5+B.stage*1.5,sx=Math.sin(B.dir),sz=Math.cos(B.dir),nx=B.x+sx*v*dt,nz=B.z+sz*v*dt;
-  if(B.run<34&&navOk(nx+sx*1.1,nz+sz*1.1)&&navOk(nx,nz)){B.x=nx;B.z=nz;B.run+=v*dt;rz=.1;if(!driving&&Math.hypot(P.x-B.x,P.z-B.z)<B.rad+.45&&P.y<1.6)cbHurt(B.x-sx,B.z-sz,10)}
+  if(B.run<24&&navOk(nx+sx*1.1,nz+sz*1.1)&&navOk(nx,nz)){B.x=nx;B.z=nz;B.run+=v*dt;rz=.1;if(!driving&&Math.hypot(P.x-B.x,P.z-B.z)<B.rad+.45&&P.y<1.6)cbHurt(B.x-sx,B.z-sz,10)}
   else{CB.shake=.4;sfx('thud');_hv.set(B.x,1.5,B.z);splash(_hv,14,BAGC[(Math.random()*6)|0],1.5);
    const n=6+B.stage*2;for(let i=0;i<n;i++){const a=B.dir+Math.PI+(i-(n-1)/2)*.42,hg=new THREE.Mesh(new THREE.BoxGeometry(.4,.06,.2),new THREE.MeshBasicMaterial({color:BAGC[i%6]}));CB.root.add(hg);CB.shots.push({g:hg,x:B.x,z:B.z,vx:Math.sin(a)*6,vz:Math.cos(a)*6,life:1.5})}
    if(B.stage>=2&&!B.second){B.second=true;B.st='aim';B.aimT=.6;B.t=0}else{B.second=false;B.st='dizzy';B.t=0;B.mmHit=false;cbTip('rdizzy','It crashed! Hit it!',3)}}}

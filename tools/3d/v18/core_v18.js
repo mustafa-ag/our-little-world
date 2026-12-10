@@ -32,6 +32,8 @@ const POSES={
  tpose:{LA:[1,0,0],LF:[1,0,0],RA:[-1,0,0],RF:[-1,0,0]}};
 // per-frame pose hooks: ACT.her / ACT.mm = function(B,face,t,dt) called after the animation update, before drawing
 const ACT={her:null,mm:null,extra:[]};
+// family looks, from Moomoo's notes: Baba is clean-shaven with black hair; Mama is blonde in dark blue
+try{Object.assign(PPL_LOOKS.baba,{beard:0,grey:0});Object.assign(PPL_LOOKS.mama,{hairCol:'#e2c987',top:'#1f2a44'})}catch(e){}
 const HB={};// Juju's bones by plain name (Hips, LeftArm…); Moomoo's are MM.bones
 function hbInit(){if(!HB.Hips&&her)her.traverse(o=>{if(o.isBone)HB[o.name.replace(/^mixamorig:?/,'')]=o})}
 // ---- cutscenes ----
@@ -47,6 +49,7 @@ body.cut .hud:not(#toast):not(#cap),body.cut .btns,body.cut #tags,body.cut #joy{
 #cap.on{opacity:1}#cap b{color:#ffd1e3;display:block;font-size:.8em;font-weight:500}
 #cskip{position:fixed;right:14px;top:calc(9vh + 12px);z-index:9;display:none;min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:rgba(16,18,40,.55);color:#fff;font:700 14px Fredoka,system-ui,sans-serif;cursor:pointer}
 body.cut #cskip.on{display:block}
+body.ms #toast{top:22%;font-size:clamp(17px,3.6vw,22px);padding:9px 16px}
 #dbg{position:fixed;left:8px;bottom:8px;z-index:30;max-width:80vw;font:12px ui-monospace,monospace;color:#ffb3b3;background:rgba(0,0,0,.6);padding:4px 8px;border-radius:6px;display:none;white-space:pre-wrap}`;document.head.append(st);
  for(const id of['cb1','cb2','cap','dbg']){const d=document.createElement('div');d.id=id;document.body.append(d)}
  const b=document.createElement('button');b.id='cskip';b.textContent='Skip';document.body.append(b);
