@@ -139,7 +139,7 @@ PEOPLE = dict(
     baba=dict(macro=MM(age=.72, muscle=.46, weight=.58), sh=1.425, skin='middleage_caucasian_male', hair='short04', haircol='black', clothes=['male_casualsuit05'], shoes='shoes01', face=FACE_M),
     bro1=dict(macro=MM(age=.46, muscle=.60), sh=1.455, skin='young_caucasian_male', tint=(.74, .57, .43), hair='short02', haircol='black', clothes=['male_casualsuit03'], shoes='shoes05', face=FACE_M),
     bro2=dict(macro=MM(age=.45, muscle=.52, weight=.52), sh=1.435, skin='young_caucasian_male2', tint=(.70, .53, .39), hair='short04', haircol='black', clothes=['male_casualsuit06'], shoes='shoes06', face=FACE_M),
-    sister=dict(macro=dict(gender=.0, age=.47, muscle=.38, weight=.28, height=.46, proportions=.8, cupsize=.40, firmness=.6), sh=1.315, skin='callharvey3d_midtoned_female', hair=None, clothes=[('female_elegantsuit01', 'top'), ('female_casualsuit01', 'bottom')], cloth_tint=(.09, .09, .10), hijab='#b99c8a', shoes='shoes03', face=FACE_F),
+    sister=dict(macro=dict(gender=.0, age=.47, muscle=.38, weight=.28, height=.46, proportions=.8, cupsize=.40, firmness=.6), sh=1.315, skin='callharvey3d_midtoned_female', hair=None, clothes=[('female_elegantsuit01', 'top'), ('female_casualsuit01', 'bottom')], cloth_tint=(.09, .09, .10), hijab='#8f5560', shoes='shoes03', face=FACE_F),
     moomoo=dict(macro=MM(age=.47, muscle=.58, weight=.47), sh=1.465, skin='young_caucasian_male', tint=(.84, .68, .50), hair='culturalibre_hair_05', haircol='black', beard_paint=True, clothes=['male_casualsuit01'], shoes='shoes04', face=dict(FACE_M, **{'nose-scale-horiz-incr': .35, 'mouth-lowerlip-volume-incr': .4, 'mouth-upperlip-volume-incr': .3}), ring=True))
 def tint_skin(o, tint):
     n_ = 0
@@ -250,7 +250,7 @@ def build(HS, TS, AS, who):
         fxm = float((ex.max() + ex.min()) / 2); ym = eyy - .071; dx = np.abs(X - fxm); s = HM.sstep; fr = s(ezf - .085, ezf - .070, Z)
         mou = s(.036, .028, dx) * s(ym + .0045, ym + .008, Y) * s(ym + .0185 - .10 * dx, ym + .0145 - .10 * dx, Y)
         side = s(.021, .025, dx) * s(.038, .033, dx) * s(ym - .034, ym - .026, Y) * s(ym + .012, ym + .006, Y)
-        chin = s(ym - .0215, ym - .0275, Y) * s(.044 + .9 * np.maximum(ym - .045 - Y, 0), .037 + .9 * np.maximum(ym - .045 - Y, 0), dx) * s(ym - .088, ym - .078, Y)
+        chin = s(ym - .0215, ym - .0275, Y) * s(.044 + .9 * np.maximum(ym - .045 - Y, 0), .037 + .9 * np.maximum(ym - .045 - Y, 0), dx) * s(ym - .074, ym - .066, Y)
         soul = s(.008, .005, dx) * s(ym - .024, ym - .020, Y) * s(ym - .0105, ym - .013, Y)
         w = np.clip(np.maximum(np.maximum(mou, side), np.maximum(chin, soul)) * fr, 0, 1); ca = bm.data.color_attributes.new('beard', 'FLOAT_COLOR', 'POINT'); ca.data.foreach_set('color', np.stack([w, w, w, np.ones_like(w)], 1).astype('f').ravel())
         for ms in bm.material_slots:
@@ -258,7 +258,7 @@ def build(HS, TS, AS, who):
             for n in list(nt.nodes):
                 if n.type == 'BSDF_PRINCIPLED' and n.inputs['Base Color'].links:
                     inp = n.inputs['Base Color']; src = inp.links[0].from_socket; at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'beard'; nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2600.; nz.inputs['Detail'].default_value = 2.
-                    tc = nt.nodes.new('ShaderNodeTexCoord'); nt.links.new(tc.outputs['Object'], nz.inputs['Vector']); mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value = .30; mr.inputs[2].default_value = .62; mr.inputs[3].default_value = .55; mr.inputs[4].default_value = 1.; nt.links.new(nz.outputs['Fac'], mr.inputs[0])
+                    tc = nt.nodes.new('ShaderNodeTexCoord'); nt.links.new(tc.outputs['Object'], nz.inputs['Vector']); mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs[1].default_value = .30; mr.inputs[2].default_value = .62; mr.inputs[3].default_value = .86; mr.inputs[4].default_value = 1.; nt.links.new(nz.outputs['Fac'], mr.inputs[0])
                     ml = nt.nodes.new('ShaderNodeMath'); ml.operation = 'MULTIPLY'; ml.use_clamp = True; nt.links.new(at.outputs['Color'], ml.inputs[0]); nt.links.new(mr.outputs[0], ml.inputs[1])
                     mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.inputs[7].default_value = (.018, .014, .012, 1); nt.links.new(ml.outputs[0], mx.inputs[0]); nt.links.new(src, mx.inputs[6]); nt.links.new(mx.outputs[2], inp)
         print('INFO2 beard verts', int((w > .5).sum()))
