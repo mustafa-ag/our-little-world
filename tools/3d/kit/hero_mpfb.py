@@ -138,9 +138,9 @@ PEOPLE = dict(
     mama=dict(macro=dict(gender=.0, age=.58, muscle=.36, weight=.40, height=.46, proportions=.72, cupsize=.46, firmness=.55), sh=1.334, skin='onlytheghosts_middle_aged_eurasian_female', hair='long01', haircol='blonde', browcol='brown', robe='#15151b', shawl=True, glasses=True, bangle=True, shoes='shoes03', face=FACE_F),
     baba=dict(macro=MM(age=.68, muscle=.48, weight=.57), sh=1.425, skin='middleage_caucasian_male', hair='short04', haircol='black', clothes=['male_casualsuit01'], shoes='shoes01', face=FACE_M),
     bro1=dict(macro=MM(age=.46, muscle=.60), sh=1.455, skin='young_caucasian_male', tint=(.74, .57, .43), hair='short02', haircol='black', clothes=['male_casualsuit03'], shoes='shoes05', face=FACE_M),
-    bro2=dict(macro=MM(age=.45, muscle=.52, weight=.52), sh=1.435, skin='young_caucasian_male2', tint=(.70, .53, .39), hair='short03', haircol='black', clothes=['male_casualsuit06'], shoes='shoes06', face=FACE_M),
-    sister=dict(macro=dict(gender=.0, age=.47, muscle=.40, weight=.44, height=.46, proportions=.7, cupsize=.45, firmness=.6), sh=1.315, skin='callharvey3d_midtoned_female', hair=None, robe='#2f5a55', hijab='#cdb89a', shoes='shoes03', face=FACE_F),
-    moomoo=dict(macro=MM(age=.47, muscle=.58, weight=.47), sh=1.465, skin='young_caucasian_male', tint=(.90, .80, .60), hair='long01', haircol='darkbrown', clothes=['male_casualsuit05'], shoes='shoes04', face=FACE_M, goatee=True, ring=True))
+    bro2=dict(macro=MM(age=.45, muscle=.52, weight=.52), sh=1.435, skin='young_caucasian_male2', tint=(.70, .53, .39), hair='short04', haircol='black', clothes=['male_casualsuit06'], shoes='shoes06', face=FACE_M),
+    sister=dict(macro=dict(gender=.0, age=.47, muscle=.38, weight=.28, height=.46, proportions=.8, cupsize=.40, firmness=.6), sh=1.315, skin='callharvey3d_midtoned_female', hair=None, robe='#15151b', hijab='#c9a98a', turban=True, shoes='shoes03', face=FACE_F),
+    moomoo=dict(macro=MM(age=.47, muscle=.58, weight=.47), sh=1.465, skin='young_caucasian_male', tint=(.86, .72, .54), hair='short01', haircol='black', clothes=['male_casualsuit05'], shoes='shoes04', face=FACE_M, goatee=True, ring=True))
 def tint_skin(o, tint):
     n_ = 0
     for ms in o.material_slots:
@@ -193,14 +193,20 @@ def build(HS, TS, AS, who):
         if cfg.get('bangle'):
             a = (HM.WR - HM.EL) / np.linalg.norm(HM.WR - HM.EL); o = torus_mesh('bangle', HM.lerp(HM.EL, HM.WR, .975) + np.array([CX, 0, 0]), a + np.array([.10, 0, .06]), .0310, .0026, squash=1.5); n = len(o.data.vertices)
             set_colors(o, np.tile(np.array([list(HM.GOLD)], 'f'), (n, 1)), np.tile(np.array([1, .22, 1.], 'f'), (n, 1))); o.data.materials.append(skin_material('bangle'))
-        if cfg.get('hijab'):                                                           # headscarf: head and neck pushed outward, with a clean oval window cut for the face
+        if cfg.get('hijab') and cfg.get('turban'):                                     # turban-style wrap: covers the hair, sits high, knotted at the front; face and neck stay free
+            fx = float((ex.max() + ex.min()) / 2); ptop = fit['collar'] - fit['slope'] * (pts[:, 2] - fit['zc']); hd = pts[pts[:, 1] > ptop + .02]
+            reg = lambda p: (p[:, 1] > eyy + .030) | ((p[:, 1] > eyy - .030) & (p[:, 2] < ezf - .108))
+            rng = np.random.default_rng(3); kn = np.array([fx, eyy + .088, ezf - .045]) + rng.normal(size=(260, 3)) * np.array([.022, .012, .012]); hp = np.concatenate([hd[reg(hd)], kn])
+            g, D = HM.shell_grid(hp, tuple(hp.min(0) - .05), tuple(hp.max(0) + .05), .0013 * scale, .022); mesh_from('hijab', g, D, list(HM.srgb(cfg['hijab'])), [1, .78, 0], 6, sheen=.5, weave=.15)
+            Gh = np.stack([X, Y, Z], 1); hide |= (Y > top + .02) & ((Y > eyy + .037) | ((Y > eyy - .022) & (Z < ezf - .116)))
+        elif cfg.get('hijab'):                                                           # headscarf: head and neck pushed outward, with a clean oval window cut for the face
             fx = float((ex.max() + ex.min()) / 2); fy = eyy - .034; rx_, ry_ = .060, .088
             ptop = fit['collar'] - fit['slope'] * (pts[:, 2] - fit['zc']); hp = pts[(pts[:, 1] > ptop - .06) & (np.abs(pts[:, 0] - CX) < .13)]
             def carve(P): q = np.sqrt(((P[0] - fx) / rx_) ** 2 + ((P[1] - fy) / ry_) ** 2); return np.where(P[2] > ezf - .075, (1 - q) * rx_, -1.) + 0 * P[1]
             g, D = HM.shell_grid(hp, tuple(hp.min(0) - .045), tuple(hp.max(0) + .045), .0013 * scale, .021); mesh_from('hijab', g, D, list(HM.srgb(cfg['hijab'])), [1, .78, 0], 6, carve=carve, sheen=.5, weave=.15)
             hide |= (Y > top - .02) & ~((((X - fx) / (rx_ + .004)) ** 2 + ((Y - fy) / (ry_ + .004)) ** 2 < 1) & (Z > ezf - .075))
     if cfg.get('goatee'):                                                              # chin beard and moustache joined round the mouth
-        ym = eyy - .071; px, py, pz = pts[:, 0] - CX, pts[:, 1], pts[:, 2]; ring_ = ((px / .026) ** 2 + ((py - ym + .012) / .036) ** 2 < 1) & ~((px / .0215) ** 2 + ((py - ym + .001) / .0135) ** 2 < 1) & (pz > ezf - .06) & (py < ym + .013)
+        ym = eyy - .071; px, py, pz = pts[:, 0] - CX, pts[:, 1], pts[:, 2]; ring_ = ((px / .029) ** 2 + ((py - ym + .016) / .040) ** 2 < 1) & ~((px / .0215) ** 2 + ((py - ym + .001) / .0135) ** 2 < 1) & (pz > ezf - .06) & (py < ym + .013)
         gp = pts[ring_]
         if len(gp) > 10: g, D = HM.shell_grid(gp, tuple(gp.min(0) - .02), tuple(gp.max(0) + .02), .0006, .0050); mesh_from('goatee', g, D + .0030, [.05, .035, .028], [1, .9, 0], 2)
         print('INFO2 goatee pts', len(gp))
