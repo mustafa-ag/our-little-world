@@ -139,8 +139,8 @@ PEOPLE = dict(
     baba=dict(macro=MM(age=.72, muscle=.46, weight=.58), sh=1.425, skin='middleage_caucasian_male', hair='short04', haircol='black', clothes=['male_casualsuit05'], shoes='shoes01', face=FACE_M),
     bro1=dict(macro=MM(age=.46, muscle=.60), sh=1.455, skin='young_caucasian_male', tint=(.74, .57, .43), hair='short02', haircol='black', clothes=['male_casualsuit03'], shoes='shoes05', face=FACE_M),
     bro2=dict(macro=MM(age=.45, muscle=.52, weight=.52), sh=1.435, skin='young_caucasian_male2', tint=(.70, .53, .39), hair='short04', haircol='black', clothes=['male_casualsuit06'], shoes='shoes06', face=FACE_M),
-    sister=dict(macro=dict(gender=.0, age=.47, muscle=.38, weight=.28, height=.46, proportions=.8, cupsize=.40, firmness=.6), sh=1.315, skin='callharvey3d_midtoned_female', hair=None, clothes=['male_casualsuit02'], cloth_tint=(.07, .07, .08), hijab='#9a5a4a', turban=True, shoes='shoes03', face=FACE_F),
-    moomoo=dict(macro=MM(age=.47, muscle=.58, weight=.47), sh=1.465, skin='young_caucasian_male', tint=(.84, .68, .50), hair='culturalibre_hair_02', haircol='black', beard='grinsegold_beard_sigmund_wip', clothes=['male_casualsuit01'], shoes='shoes04', face=dict(FACE_M, **{'nose-scale-horiz-incr': .35, 'mouth-lowerlip-volume-incr': .4, 'mouth-upperlip-volume-incr': .3}), ring=True))
+    sister=dict(macro=dict(gender=.0, age=.47, muscle=.38, weight=.28, height=.46, proportions=.8, cupsize=.40, firmness=.6), sh=1.315, skin='callharvey3d_midtoned_female', hair=None, clothes=[('female_elegantsuit01', 'top'), ('female_casualsuit01', 'bottom')], cloth_tint=(.09, .09, .10), hijab='#cdb89a', shoes='shoes03', face=FACE_F),
+    moomoo=dict(macro=MM(age=.47, muscle=.58, weight=.47), sh=1.465, skin='young_caucasian_male', tint=(.84, .68, .50), hair='culturalibre_hair_05', haircol='black', beard='grinsegold_beard_sigmund_wip', beard_trim=True, clothes=['male_casualsuit01'], shoes='shoes04', face=dict(FACE_M, **{'nose-scale-horiz-incr': .35, 'mouth-lowerlip-volume-incr': .4, 'mouth-upperlip-volume-incr': .3}), ring=True))
 def tint_skin(o, tint):
     n_ = 0
     for ms in o.material_slots:
@@ -162,7 +162,7 @@ def build(HS, TS, AS, who):
     try: TS.bake_targets(bm)
     except Exception as e: print('WARN2 bake', e)
     rk = dict(set_up_rigging=True, interpolate_weights=True, import_subrig=False, import_weights=True, subdiv_levels=1)
-    worn = [equip(HS, AS, bm, 'clothes', A(c), 'Clothes', **rk) for c in cfg.get('clothes', [])]; beard = equip(HS, AS, bm, 'clothes', A(cfg['beard']), 'Clothes', **rk) if cfg.get('beard') else None
+    worn = [equip(HS, AS, bm, 'clothes', A(c if isinstance(c, str) else c[0]), 'Clothes', **rk) for c in cfg.get('clothes', [])]; beard = equip(HS, AS, bm, 'clothes', A(cfg['beard']), 'Clothes', **rk) if cfg.get('beard') else None
     shoes = equip(HS, AS, bm, 'clothes', A(cfg['shoes']), 'Clothes', **rk)
     JN = fit_rig_natural(arm, sh=cfg['sh']); meshes = [o for o in bpy.data.objects if o.type == 'MESH']; apply_armature(meshes, arm)
     for o in meshes: o.parent = None
@@ -172,8 +172,14 @@ def build(HS, TS, AS, who):
     bpy.context.view_layer.update(); X, Y, Z = gverts(bm); bones = os.path.join(OUT, who + '_bones.json'); Jg = joints_json(JN, -gy, bones); os.environ['OLW_BONES'] = bones; print('INFO2 %s height %.3f' % (who, Y[isb].max()))
     if cfg.get('tint'): tint_skin(bm, cfg['tint'])
     if beard: grey_hair(beard, 'black')
-    for o in worn:
-        if o and cfg.get('cloth_tint'): grey_hair(o, 'grey'); tint_skin(o, cfg['cloth_tint'])
+    def keep_only(o, keep):
+        vg = o.vertex_groups.new(name='olw_keep'); vg.add([int(i) for i in np.nonzero(keep)[0]], 1., 'REPLACE'); md = o.modifiers.new('olw_keep', 'MASK'); md.vertex_group = 'olw_keep'
+    hipy = Jg['mixamorig:Hips'][0][1]
+    for o, c in zip(worn, cfg.get('clothes', [])):
+        if not o: continue
+        part = None if isinstance(c, str) else c[1]
+        if part: cy = gverts(o)[1]; keep_only(o, cy > hipy - .03 if part == 'top' else cy < hipy + .07)     # wear only the top or only the bottom of an outfit
+        if cfg.get('cloth_tint') and part != 'bottom': grey_hair(o, 'grey'); tint_skin(o, cfg['cloth_tint'])
     if parts.get('hair'): grey_hair(parts['hair'], cfg.get('haircol', 'black'))
     if parts.get('brows') and cfg.get('browcol'): grey_hair(parts['brows'], cfg['browcol'])
     av = sys.argv; sys.argv = ['x', '--', OUT, 'none']; import hero_mama as HM; sys.argv = av
@@ -221,6 +227,15 @@ def build(HS, TS, AS, who):
             def carve(P): q = np.sqrt(((P[0] - fx) / rx_) ** 2 + ((P[1] - fy) / ry_) ** 2); return np.where(P[2] > ezf - .075, (1 - q) * rx_, -1.) + 0 * P[1]
             g, D = HM.shell_grid(hp, tuple(hp.min(0) - .045), tuple(hp.max(0) + .045), .0013 * scale, .021); mesh_from('hijab', g, D, list(HM.srgb(cfg['hijab'])), [1, .78, 0], 6, carve=carve, sheen=.5, weave=.15)
             hide |= (Y > top - .02) & ~((((X - fx) / (rx_ + .004)) ** 2 + ((Y - fy) / (ry_ + .004)) ** 2 < 1) & (Z > ezf - .075))
+    if beard and cfg.get('beard_trim'):                                             # trim to a chin beard and moustache
+        bx, by, bz = gverts(beard); fxm = float((ex.max() + ex.min()) / 2); ym = eyy - .071; dx = np.abs(bx - fxm)
+        keep_only(beard, ((dx < .031) | ((by < ym - .028) & (dx < .043))) & (by < ym + .024))
+    if cfg.get('hijab') and not cfg.get('robe') and not cfg.get('turban'):          # hijab over ordinary clothes: covers hair, ears and neck, with a clean oval opening for the face
+        fx = float((ex.max() + ex.min()) / 2); fy = eyy - .034; rx_, ry_ = .060, .088; yc = Jg['mixamorig:Neck'][0][1] - .050
+        hp = pts[(pts[:, 1] > yc) & (np.abs(pts[:, 0] - CX) < .135)]
+        def carve(P): q = np.sqrt(((P[0] - fx) / rx_) ** 2 + ((P[1] - fy) / ry_) ** 2); return np.where(P[2] > ezf - .075, (1 - q) * rx_, -1.) + 0 * P[1]
+        g, D = HM.shell_grid(hp, tuple(hp.min(0) - .045), tuple(hp.max(0) + .045), .0013 * scale, .021); mesh_from('hijab', g, D, list(HM.srgb(cfg['hijab'])), [1, .78, 0], 6, carve=carve, sheen=.5, weave=.15)
+        hide |= (Y > yc + .035) & ~((((X - fx) / (rx_ + .004)) ** 2 + ((Y - fy) / (ry_ + .004)) ** 2 < 1) & (Z > ezf - .075))
     if cfg.get('goatee'):                                                              # chin beard and moustache joined round the mouth
         ym = eyy - .071; px, py, pz = pts[:, 0] - CX, pts[:, 1], pts[:, 2]; ring_ = ((px / .029) ** 2 + ((py - ym + .016) / .040) ** 2 < 1) & ~((px / .0215) ** 2 + ((py - ym + .001) / .0135) ** 2 < 1) & (pz > ezf - .06) & (py < ym + .013)
         gp = pts[ring_]
