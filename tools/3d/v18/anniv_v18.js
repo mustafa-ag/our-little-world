@@ -35,13 +35,13 @@ function fwTick(dt){for(const f of FW.list.slice()){f.t+=dt;const {pos,dir,tgt,N
     if(kd>=1){fwKill(f);continue}op=kd>0?1-kd:b>1.2?.84+.16*Math.sin(t*9):1}
    else{const g=b*b*2.2;for(let i=0;i<N;i++){const j=i*3;pos[j]=c.x+dir[j]*f.R*eb;pos[j+1]=c.y+dir[j+1]*f.R*eb-g;pos[j+2]=c.z+dir[j+2]*f.R*eb}op=Math.max(0,1-Math.max(0,b-.9)/1.3);if(b>2.2){fwKill(f);continue}}}
   f.m.material.opacity=op;f.m.geometry.attributes.position.needsUpdate=true}}
-function fwView(){const f=new THREE.Vector3();camera.getWorldDirection(f);f.y=0;if(f.lengthSq()<1e-6)f.set(0,0,-1);return f.normalize()}
+function fwView(){if(!SC.on)return new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const f=new THREE.Vector3();camera.getWorldDirection(f);f.y=0;if(f.lengthSq()<1e-6)f.set(0,0,-1);return f.normalize()}
 // write something in the sky in front of the viewer, sized to fit the screen (phones in portrait get more, shorter lines)
-function fwSay(text,o={}){const f=o.dir||fwView(),right=new THREE.Vector3(-f.z,0,f.x),V=o.eye||camera.position,D=o.dist||95,asp=camera.aspect,vis=2*D*Math.tan(camera.fov*Math.PI/360)*asp,heart=text==='♥';
+function fwSay(text,o={}){const f=o.dir||fwView(),right=new THREE.Vector3(-f.z,0,f.x),V=o.eye||(SC.on||!her?camera.position:her.position),D=o.dist||95,asp=camera.aspect,vis=2*D*Math.tan(camera.fov*Math.PI/360)*asp,heart=text==='♥';
  const W=Math.min(o.maxW||(heart?20:72),vis*.8),c=o.c||new THREE.Vector3(V.x+f.x*D+right.x*(o.side||0),o.y||(42+Math.random()*10),V.z+f.z*D+right.z*(o.side||0));
  return fwLaunch({c,pts:heart?fwHeartPts():fwTextPts(fwWrap(text,asp<.8?11:asp<1.3?17:26)),w:W,color:o.color,hold:o.hold,right,rise:o.rise,quiet:o.quiet})}
 const FW_COLS=[0xffd36b,0xff6fa5,0x7fd4ff,0xc79bff,0x8cf5b0,0xff8a5c];
-function fwBloom(o={}){const f=o.dir||fwView(),right=new THREE.Vector3(-f.z,0,f.x),V=o.eye||camera.position,D=(o.dist||100)+Math.random()*30,s=(Math.random()*2-1)*(o.spread||38);
+function fwBloom(o={}){const f=o.dir||fwView(),right=new THREE.Vector3(-f.z,0,f.x),V=o.eye||(SC.on||!her?camera.position:her.position),D=(o.dist||100)+Math.random()*30,s=(Math.random()*2-1)*(o.spread||38);
  return fwLaunch({c:new THREE.Vector3(V.x+f.x*D+right.x*s,(o.y||34)+Math.random()*26,V.z+f.z*D+right.z*s),color:o.color||FW_COLS[(Math.random()*6)|0],quiet:o.quiet,n:200})}
 
 // ================= Mission: Happy Anniversary (starts by itself on 11 December; also in Menu → Missions) =================
@@ -86,30 +86,30 @@ MISSIONS.anniv={
    if(!M.heart){M.wait-=dt;if(M.wait<=0&&M.n<6){const p=M.pts[M.n];M.heart={g:annivHeart(p[0],p[1]),x:p[0],z:p[1],y:15}}}
    else{const h=M.heart;h.y=Math.max(1.25,h.y-dt*4.2);h.g.position.y=h.y+Math.sin(t*3)*.12;h.g.children[0].rotation.y=t*2;h.g.userData.halo.rotation.x=Math.PI/2+Math.sin(t*2)*.4;if(markers[0])markers[0].position.set(h.x,0,h.z);
     if(Math.hypot(P.x-h.x,P.z-h.z)<1.35&&Math.abs(P.y+1-h.y)<1.7){const m=ANV_MEM[M.n];_hv.set(h.x,h.y,h.z);splash(_hv,16,0xff6fa5,1.4);h.g.parent&&h.g.parent.remove(h.g);M.heart=null;M.n++;M.wait=2.2;chime('heart');
-     fwSay(m[0],{color:FW_COLS[M.n%6],hold:3,dist:88,y:40});FW.lookT=4.6;scCap('Moomoo',m[1],4.6);
+     fwSay(m[0],{color:FW_COLS[M.n%6],hold:3,dist:100,y:32});FW.lookT=4.6;scCap('Moomoo',m[1],4.6);
      if(M.n>=6){M.phase='talk';setTimeout(()=>{if(!this.mine())return;say('Moomoo',['Six memories. I have about a million more.','Come here. Dance with me.'],()=>this.startDance(),MM.root)},5200)}}}}
   else if(M.phase==='dance'){const s=M.spot;if(Math.hypot(P.x-s.x,P.z-s.z)<2.1&&!driving){M.phase='talk';mqNoGoal();MM.goal=null;try{sceneAnnivDance(()=>this.startLaunch())}catch(e){dbgNote('dance',e);if(SC.on)scEnd();this.startLaunch()}}}
   else if(M.phase==='launch'){mqCard(`Light the sky (${mobile?'Boom':'F'}) · ${Math.min(FW.shots,7)}/7`);M.idle+=dt;
    if(FW.shots>=7&&FW.cool<-1.6){M.phase='talk';try{sceneAnnivTrailer(()=>{S.got.anniv=new Date().getFullYear();save();mqWin()})}catch(e){dbgNote('trailer',e);if(SC.on)scEnd();S.got.anniv=new Date().getFullYear();mqWin()}}}}};
 // her own fireworks: during the mission's last part, and afterwards any time she is by the lake that night
 function fwUser(){if(dlg||SC.on||driving||FW.cool>0||LOC!=='dubai_downtown'||document.body.classList.contains('panel'))return;if(!(FW.free||(MS.on&&MS.id==='anniv'&&MS.phase==='launch')))return;
- FW.cool=.55;const i=FW.shots++,w=ANV_USER[(i>>1)%ANV_USER.length];if(i%2===0)fwSay(w,{color:FW_COLS[i%6],dist:100,y:38+Math.random()*8,hold:2.4});else{fwSay('♥',{color:0xff3f86,dist:95,side:(Math.random()*2-1)*20,y:36+Math.random()*16,hold:1.8});fwBloom({quiet:1})}FW.lookT=3.2}
+ FW.cool=.55;const i=FW.shots++,w=ANV_USER[(i>>1)%ANV_USER.length];if(i%2===0)fwSay(w,{color:FW_COLS[i%6],dist:105,y:30+Math.random()*5,hold:2.4});else{fwSay('♥',{color:0xff3f86,dist:100,side:(Math.random()*2-1)*20,y:26+Math.random()*12,hold:1.8});fwBloom({quiet:1,y:20})}FW.lookT=3.4}
 {const b=document.createElement('button');b.id='fwbtn';b.textContent='Boom';b.style.display='none';document.querySelector('.btns').prepend(b);b.addEventListener('pointerdown',e=>{e.stopPropagation();fwUser()});FW.btn=b;
  addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyF')fwUser()});
  const st=document.createElement('style');st.textContent=`#fwbtn{background:rgba(255,194,63,.6)}
-#trl{position:fixed;inset:0;z-index:8;display:none;place-items:center;text-align:center;pointer-events:none;padding:14vh 6vw 30vh}#trl.on{display:grid}
+#trl{position:fixed;inset:0;z-index:8;display:none;place-items:end center;text-align:center;pointer-events:none;padding:14vh 6vw 27vh}#trl.on{display:grid}
 #trl div{opacity:0;transition:opacity .9s;max-width:760px}#trl div.on{opacity:1}
 #trl h2{margin:0;font:700 clamp(30px,7.5vw,60px)/1.05 Fredoka,system-ui,sans-serif;text-shadow:0 3px 18px #000,0 0 4px #000;text-wrap:balance}
 #trl p{margin:12px 0 0;font:500 clamp(16px,3.6vw,22px)/1.4 Fredoka,system-ui,sans-serif;color:#ffd1e3;text-shadow:0 2px 10px #000,0 0 3px #000;text-wrap:balance}`;document.head.append(st);
  const d=document.createElement('div');d.id='trl';const i=document.createElement('div');i.append(document.createElement('h2'),document.createElement('p'));d.append(i);document.body.append(d)}
 {const _pf=placesFrame;placesFrame=function(dt){_pf(dt);try{fwTick(dt);FW.cool-=dt;
-   const can=(FW.free||(MS.on&&MS.id==='anniv'&&MS.phase==='launch'))&&LOC==='dubai_downtown'&&!SC.on&&!driving;FW.btn.style.display=can?'block':'none';
+   MM.beside=!!(FW.free||(MS.on&&MS.id==='anniv'))&&LOC==='dubai_downtown';const can=(FW.free||(MS.on&&MS.id==='anniv'&&MS.phase==='launch'))&&LOC==='dubai_downtown'&&!SC.on&&!driving;FW.btn.style.display=can?'block':'none';
    if(FW.lookT>0&&!SC.on){FW.lookT-=dt;pitch+=(-.22-pitch)*Math.min(1,dt*2.5);FW.back=1}else if(FW.back&&!SC.on){pitch+=(.18-pitch)*Math.min(1,dt*1.2);if(pitch>.12)FW.back=0}}catch(e){dbgNote('fireworks',e)}}}
 // ---- scene 1: the sky says it ----
 function sceneAnnivIntro(done){const sp=MS.spot,F=scnFrame(sp.x,sp.z,sp.face),hs={sit:0,pose:null,pw:0},ms={sit:0,pose:null,pw:0},mm=scnMM();let flag={};
  const fin=scnOnce(()=>{try{scnFade(false);scEnd()}catch(e){}SC.lock=false;try{done&&done()}catch(e){dbgNote('anniversary',e)}}),bail=()=>setTimeout(()=>{if(SC.steps)scSkip();else fin()},0);
  try{hbInit();const dir=new THREE.Vector3(Math.sin(sp.face),0,Math.cos(sp.face)),eye=new THREE.Vector3(sp.x,2,sp.z),sky=(text,o={})=>fwSay(text,Object.assign({dir,eye,dist:92},o));
-  const back=(k,cut)=>scnCam(F,1.25-.4*k,2.25,-4.3-.5*k,0,25,60,cut),front=(k,cut)=>scnCam(F,1.5-.6*k,1.5,4.3-.3*k,0,1.3,0,cut),up={NK:[0,1,-.45]};
+  const back=(k,cut)=>scnCam(F,1.25-.4*k,2.7,-5.8-.5*k,0,20,60,cut),front=(k,cut)=>scnCam(F,1.5-.6*k,1.5,4.3-.3*k,0,1.3,0,cut),up={NK:[0,1,-.45]};
   const place=()=>{const h=F.pt(.45,0),m=F.pt(-.5,0);hs.pin=h;hs.face=sp.face;her.position.x=h[0];her.position.z=h[1];ps.face=sp.face;her.rotation.y=sp.face;if(mm){MM.goal=null;MM.hold={x:m[0],z:m[1],face:sp.face};MM.root.position.x=m[0];MM.root.position.z=m[1];MM.face=sp.face}
    if(!night)setNight(true);try{if(DTF&&!DTF.show)startShow(false,0)}catch(e){}};
   const hearts=()=>{sky('♥',{color:0xff3f86,side:-26,y:58,maxW:15,hold:2.2,quiet:1});sky('♥',{color:0xff3f86,side:26,y:58,maxW:15,hold:2.2,quiet:1})};
@@ -136,11 +136,11 @@ function sceneAnnivDance(done){const sp=MS.spot,F=scnFrame(sp.x,sp.z,sp.face),hs
    {dur:.5,enter(){scnFade(true)},exit(){pair(a0);her.position.x=hs.pin[0];her.position.z=hs.pin[1];ps.face=hs.face;if(mm){MM.goal=null;MM.root.position.x=MM.hold.x;MM.root.position.z=MM.hold.z;MM.face=MM.hold.face}try{if(DTF&&!DTF.show)startShow(false,0)}catch(e){}scnFade(false);scnCam(F,2.6,1.6,2.4,0,1.2,0,true)}},
    {dur:13,enter(){flag={};scnPose(hs,sway(1));if(mm)scnPose(ms,hold(-1))},
     tick(k,dt,sec){const a=a0+k*Math.PI*1.4;pair(a);const b=sp.face+2.4-k*1.6;scCam(sp.x+Math.sin(b)*3.6,F.y+1.55+.2*k,sp.z+Math.cos(b)*3.6,sp.x,F.y+1.2,sp.z);
-     if(sec>1.2&&!flag.a){flag.a=1;scCap('Moomoo','I adore u.',3)}if(sec>5.6&&!flag.b){flag.b=1;scCap('Moomoo','Ur the only thing that matters to me.',3.6)}if(sec>10&&!flag.c){flag.c=1;scCap('Moomoo','One for the wall. Smile.',2.6)}
+     if(sec>1.2&&!flag.a){flag.a=1;scCap('Moomoo','I adore u.',3)}if(sec>5.6&&!flag.b){flag.b=1;scCap('Moomoo','Ur the only thing that matters to me.',3.6)}if(sec>10&&!flag.c){flag.c=1;scCap('Moomoo','One for the wall. Smile.',2.6);const bd=dir.clone().negate();for(const sd of[-10,0,10])fwSay('♥',{dir:bd,eye,color:sd?0xff6fa5:0xff3f86,side:sd,y:sd?13:17,maxW:9,hold:7,quiet:1,dist:44})}
      if(((sec/2.6)|0)!==(((sec-dt)/2.6)|0))fwSay('♥',{dir,eye,color:FW_COLS[(Math.random()*6)|0],side:(Math.random()*2-1)*34,y:34+Math.random()*22,maxW:14,hold:1.6,quiet:1})}},
    // the photo: both turn to the camera, out over the water
    {enter(){const h=F.pt(.34,0),m=F.pt(-.38,0);hs.pin=h;hs.face=sp.face;if(mm)MM.hold={x:m[0],z:m[1],face:sp.face};scnPose(hs,{NK:[-.25,1,.05],SP:[-.1,1,0]});if(mm)scnPose(ms,{LA:[.75,-.2,.2],LF:[.9,-.1,.3]});
-     scnCam(F,.1,1.45,3.1,0,1.25,0,true);fwSay('♥',{dir:dir.clone().negate(),eye,color:0xff3f86,y:30,maxW:16,hold:3,quiet:1,dist:60});
+     scnCam(F,.1,1.45,3.1,0,1.25,0,true);
      try{takePhoto('Our anniversary',()=>{if(!S.memories.includes('mem_anniv')){/* added with the reward */}scNext()})}catch(e){scNext()}},tick(){scnCam(F,.1,1.45,3.1,0,1.25,0)}},
    {dur:1.2,enter(){scnPose(hs,null);if(mm)scnPose(ms,null)}}];
   scStart();ACT.her=scnActor(hs,true);ACT.mm=scnActor(ms,false);scPlay(scnSteps('dance scene',steps,bail),fin,()=>{if(document.body.classList.contains('panel'))closePanel();photoReq=null});
@@ -152,9 +152,9 @@ function sceneAnnivTrailer(done){const sp=MS.spot,F=scnFrame(sp.x,sp.z,sp.face),
  try{hbInit();const dir=new THREE.Vector3(Math.sin(sp.face),0,Math.cos(sp.face)),eye=new THREE.Vector3(sp.x,2,sp.z),up={NK:[0,1,-.4]};
   const show=i=>{card.classList.remove('on');setTimeout(()=>{if(!SC.on)return;card.firstChild.textContent=CARDS[i][0];card.lastChild.textContent=CARDS[i][1];card.classList.add('on')},i?700:50)};
   const steps=[
-   {dur:.4,enter(){const h=F.pt(.42,0),m=F.pt(-.46,0);hs.pin=h;hs.face=sp.face;if(mm){MM.goal=null;MM.hold={x:m[0],z:m[1],face:sp.face}}scnPose(hs,up);if(mm)scnPose(ms,up);box.classList.add('on');scnCam(F,2.4,2.6,-6.5,0,20,60,true)}},
-   {dur:21,tick(k,dt,sec){scnCam(F,2.4-4.8*k,2.6+.5*k,-6.5-1.5*k,0,20+4*k,60);const i=Math.min(3,Math.floor(sec/5));if(i!==last){last=i;show(i);
-      if(i===3){fwSay(ANV_SKY[0],{dir,eye,dist:105,color:0xffd36b,hold:4,y:58});}}
+   {dur:.4,enter(){const h=F.pt(.42,0),m=F.pt(-.46,0);hs.pin=h;hs.face=sp.face;if(mm){MM.goal=null;MM.hold={x:m[0],z:m[1],face:sp.face}}scnPose(hs,up);if(mm)scnPose(ms,up);box.classList.add('on');scnCam(F,2.4,3.1,-7.5,0,15,60,true)}},
+   {dur:21,tick(k,dt,sec){scnCam(F,2.4-4.8*k,3.1+.4*k,-7.5-1.5*k,0,15+3*k,60);const i=Math.min(3,Math.floor(sec/5));if(i!==last){last=i;show(i);
+      if(i===3){fwSay(ANV_SKY[0],{dir,eye,dist:105,color:0xffd36b,hold:4.4,y:56});}}
      if(((sec/1.15)|0)!==(((sec-dt)/1.15)|0)){if(Math.random()<.35)fwSay('♥',{dir,eye,color:0xff3f86,side:(Math.random()*2-1)*40,y:30+Math.random()*20,maxW:13,hold:1.4,quiet:1,dist:110});else fwBloom({dir,eye,quiet:Math.random()<.6,y:26})}}},
    {dur:1.4,enter(){card.classList.remove('on')}}];
   scStart();ACT.her=scnActor(hs,true);ACT.mm=scnActor(ms,false);scPlay(scnSteps('trailer',steps,bail),fin,()=>{});

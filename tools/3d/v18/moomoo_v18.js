@@ -116,8 +116,8 @@ function mmTick(dt){if(!MM.ready||!her)return;const R=MM.root,P=her.position,t=p
  if(MM.hold){gx=pos.x;gz=pos.z;stopD=1;vmax=0}
  else if(MM.goal){gx=MM.goal.x;gz=MM.goal.z;stopD=MM.goal.stop||.4;vmax=MM.goal.speed||4}
  else{const f=ps.face,fx=Math.sin(f),fz=Math.cos(f),rx=Math.cos(f),rz=-Math.sin(f);
-  let side=MM.side;const sx=P.x-fx*1.2+rx*side*1.05,sz=P.z-fz*1.2+rz*side*1.05;if(!navOk(sx,sz)){MM.side=-side;side=-side}
-  gx=P.x-fx*1.2+rx*side*1.05;gz=P.z-fz*1.2+rz*side*1.05;stopD=.35;vmax=ps.speed>3?6.4:4.2;
+  const bk=MM.beside?.05:1.2;let side=MM.side;const sx=P.x-fx*bk+rx*side*1.05,sz=P.z-fz*bk+rz*side*1.05;if(!navOk(sx,sz)){MM.side=-side;side=-side}
+  gx=P.x-fx*bk+rx*side*1.05;gz=P.z-fz*bk+rz*side*1.05;stopD=.35;vmax=ps.speed>3?6.4:4.2;
   const dh=Math.hypot(pos.x-P.x,pos.z-P.z);if(dh>38||MM.stuck>2.2||Math.abs(pos.y-P.y)>4){mmPlace();return}}
  if(MM.goal&&MM.stuck>3){MM.root.position.set(MM.goal.x,groundAt(MM.goal.x,MM.goal.z),MM.goal.z);MM.stuck=0}
  let tx=gx,tz=gz;const d=Math.hypot(gx-pos.x,gz-pos.z);
