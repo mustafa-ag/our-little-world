@@ -23,6 +23,8 @@ R("'I am up on the steps of SO2. Come say hi. Press E (or tap Talk) when you are
 # cutscenes: lock her input, or walk her to a point
 R("if(dlg||document.body.classList.contains('panel')){ix=iy=0}",
   "if(dlg||SC.lock||document.body.classList.contains('panel')){ix=iy=0}{const a=scInput(yaw);if(a&&!dlg){ix=a[0];iy=a[1]}}")
+# test hook: only when the page is opened with ?dbg (never the case inside the artifact viewer)
+code += "\nif(location.search.includes('dbg'))window.__ev=c=>eval(c);"
 A = "// ---------- Story: people, quests, places"
 R(A, code + "\n" + A)
 open(sys.argv[2], 'w').write(s)

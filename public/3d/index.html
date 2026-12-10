@@ -4570,6 +4570,7 @@ function sceneBench(stars,done){
   scPlay(scnSteps('bench scene',steps,bail),fin,()=>{});
  }catch(e){dbgNote('bench scene',e);fin()}}
 
+if(location.search.includes('dbg'))window.__ev=c=>eval(c);
 // ---------- Story: people, quests, places (from the 2D game's data) ----------
 let GD=null,LOC='dubai_oasis';
 const MALL_RE=/dubai mall|دبي مول|dubai hills mall|دبي هيلز مول|yas mall|ياس مول/i;
