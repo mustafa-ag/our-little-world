@@ -2,6 +2,8 @@
 // A quest step {type:'mission',target:id} hands control to MISSIONS[id] until it calls mqWin().
 const MS={on:false,id:null,phase:'',objs:[],hud:null,cups:[],cupsMm:null,linger:0,card:'',herCarry:0};
 const MISSIONS={};
+// later mission files add themselves to Menu → Missions here: {qid,title,place:'Shown name',loc:'location id it starts in',stageKey:'x_stage',inside:'interior location id, if it has one',exit:'where Leave takes her from that interior'}
+const MQ_MENU=[];
 function mqInject(){if(!GD||GD._v18)return;GD._v18=1;
  GD.quests=GD.quests.filter(q=>q.id!=='q_date'&&q.id!=='q_coffee_run');
  GD.quests.unshift({id:'q_coffee_run3d',title:'Coffee Run',giver:'moomoo',
@@ -203,7 +205,8 @@ function mqMenuAdd(){if(!GD||!$('panel').classList.contains('on')||$('ptitle').t
  btn(wrap,'Happy Anniversary','Fireworks over the lake · Downtown Dubai',true,()=>{closePanel();annivStart()});
  btn(wrap,'Coffee Run'+(st?' '+'★'.repeat(st)+'☆'.repeat(3-st):''),done?'Play it again · Downtown Dubai':(S.got.coffee_stage?'Start over · Downtown Dubai':'Play now · Downtown Dubai'),true,()=>mqStartNow('q_coffee_run3d','dubai_downtown'));
  {const d2=S.done.includes('q_baba_spree3d');btn(wrap,"Baba's Card",d2?'Play it again · Yas Mall':(S.got.spree_stage?'Start over · Yas Mall':'Play now · Yas Mall'),true,()=>mqStartNow('q_baba_spree3d',MALL,'spree_stage'))}
- if(MS.on)btn(wrap,'Leave this mission','You can pick it up again later',true,()=>{closePanel();const back=LOC===MALL;S.active=null;S.step=0;save();mqStop();refreshQuestCard();spawnQuestThings();if(back)travel('abudhabi_yasmall')});
+ for(const m of MQ_MENU){const dn=S.done.includes(m.qid);btn(wrap,m.title,(dn?'Play it again':(S.got[m.stageKey]?'Start over':'Play now'))+' · '+m.place,true,()=>mqStartNow(m.qid,m.loc,m.stageKey))}
+ if(MS.on)btn(wrap,'Leave this mission','You can pick it up again later',true,()=>{closePanel();const back=LOC===MALL,mi=MQ_MENU.find(m=>m.inside&&m.inside===LOC);S.active=null;S.step=0;save();mqStop();refreshQuestCard();spawnQuestThings();if(back)travel('abudhabi_yasmall');else if(mi)travel(mi.exit)});
  head(wrap,'Look');btn(wrap,LOOK.on?'Look: Cartoon':'Look: Realistic',LOOK.on?'Tap for the realistic look':'Tap for the cartoon look',true,()=>{lookSet(!LOOK.on);openMenu()});box.prepend(wrap)}
 {const _om=openMenu;openMenu=function(){_om();mqMenuAdd()}}
 $('menubtn').addEventListener('click',()=>setTimeout(mqMenuAdd,0));

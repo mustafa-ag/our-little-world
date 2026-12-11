@@ -41,6 +41,15 @@ function fwSay(text,o={}){// o.wrap: characters per line
  const f=o.dir||fwView(),right=new THREE.Vector3(-f.z,0,f.x),V=o.eye||(SC.on||!her?camera.position:her.position),D=o.dist||95,asp=camera.aspect,vis=2*D*Math.tan(camera.fov*Math.PI/360)*asp,heart=text==='♥';
  const W=Math.min(o.maxW||(heart?20:72),vis*.8),c=o.c||new THREE.Vector3(V.x+f.x*D+right.x*(o.side||0),o.y||(42+Math.random()*10),V.z+f.z*D+right.z*(o.side||0));
  return fwLaunch({c,pts:heart?fwHeartPts():fwTextPts(fwWrap(text,o.wrap||(asp<.8?11:asp<1.3?17:26))),w:W,color:o.color,hold:o.hold,right,rise:o.rise,quiet:o.quiet})}
+// a cheeky face for the P.S.: one eye open, one winking, tongue out. Returns [face points, tongue points] (two colours, two shells)
+function fwFacePts(){const f=[],tg=[],P=Math.PI;
+ for(let i=0;i<96;i++){const a=i/96*2*P,k=i%2?.5:.47;f.push([Math.cos(a)*k,Math.sin(a)*k])}// head
+ for(let i=0;i<16;i++){const a=i/16*2*P,k=i%2?.07:.035;f.push([-.19+Math.cos(a)*k,.14+Math.sin(a)*k*1.2])}// open eye
+ for(let i=0;i<14;i++){const u=i/13;f.push([.09+u*.2,.11+Math.sin(u*P)*.07])}// the wink
+ for(let i=0;i<34;i++){const a=P*(1.12+i/33*.76);f.push([Math.cos(a)*.3,.02+Math.sin(a)*.3])}// grin
+ for(let i=0;i<30;i++){const u=i/29,a=P+u*P;tg.push([.1+Math.cos(a)*.085,-.3+Math.sin(a)*.15*(1+.0*u)]);if(i%3===0)tg.push([.1,-.28-u*.1])}// tongue, with its little line
+ return[f,tg]}
+function fwFace(c,right,W,hold){const [f,tg]=fwFacePts();fwLaunch({c,pts:f,w:W,color:0xffd36b,hold,right,size:Math.max(.9,W*.06)});fwLaunch({c,pts:tg,w:W,color:0xff5c8a,hold,right,size:Math.max(.9,W*.06),quiet:1})}
 const FW_COLS=[0xffd36b,0xff6fa5,0x7fd4ff,0xc79bff,0x8cf5b0,0xff8a5c];
 function fwBloom(o={}){const f=o.dir||fwView(),right=new THREE.Vector3(-f.z,0,f.x),V=o.eye||(SC.on||!her?camera.position:her.position),D=(o.dist||100)+Math.random()*30,s=(Math.random()*2-1)*(o.spread||38);
  return fwLaunch({c:new THREE.Vector3(V.x+f.x*D+right.x*s,(o.y||34)+Math.random()*26,V.z+f.z*D+right.z*s),color:o.color||FW_COLS[(Math.random()*6)|0],quiet:o.quiet,n:200})}
@@ -215,13 +224,14 @@ function sceneAnnivDance(done){const sp=MS.spot,F=scnFrame(sp.x,sp.z,sp.face),hs
 // ---- scene 3: the end card. This is the trailer; the rest is still being built ----
 function sceneAnnivTrailer(done){const sp=MS.spot,F=scnFrame(sp.x,sp.z,sp.face),hs={sit:0,pose:null,pw:0},ms={sit:0,pose:null,pw:0},mm=scnMM(),box=$('trl'),card=box.firstChild;let last=-1;
  const fin=scnOnce(()=>{box.classList.remove('on');card.classList.remove('on');$('dnd').classList.remove('on');try{scEnd()}catch(e){}SC.lock=false;try{done&&done()}catch(e){dbgNote('trailer',e)}}),bail=()=>setTimeout(()=>{if(SC.steps)scSkip();else fin()},0);
- const CARDS=[['Our Little World','made by Moomoo, for his Juju'],["It's a work in progress",'but I hope u love it'],["It's all for u",'my princess da babi'],["I can't wait for our 1 year",'and for every single day with you'],['I love you','happy anniversary']];
+ const CARDS=[['Our Little World','made by Moomoo, for his Juju'],["It's a work in progress",'but I hope u love it'],["It's all for u",'my princess da babi'],["I can't wait for our 1 year",'and for every single day with you'],['I love you','happy anniversary'],['P.S.','I want my 500 AED btw 😜']];
  try{hbInit();const dir=new THREE.Vector3(Math.sin(sp.face),0,Math.cos(sp.face)),eye=new THREE.Vector3(sp.x,2,sp.z),up={NK:[0,1,-.4]};
   const show=i=>{card.classList.remove('on');setTimeout(()=>{if(!SC.on)return;card.firstChild.textContent=CARDS[i][0];card.lastChild.textContent=CARDS[i][1];card.classList.add('on')},i?700:50)};
   const steps=[
    {dur:.4,enter(){const h=F.pt(.42,0),m=F.pt(-.46,0);hs.pin=h;hs.face=sp.face;if(mm){MM.goal=null;MM.hold={x:m[0],z:m[1],face:sp.face}}scnPose(hs,up);if(mm)scnPose(ms,up);box.classList.add('on');scnCam(F,2.4,3.1,-7.5,0,15,60,true)}},
-   {dur:25.5,tick(k,dt,sec){scnCam(F,2.4-4.8*k,3.1+.4*k,-7.5-1.5*k,0,15+3*k,60);const i=Math.min(4,Math.floor(sec/5));if(i!==last){last=i;show(i);
-      if(i===4){fwSay(ANV_SKY[0],{dir,eye,dist:105,color:0xffd36b,hold:4.4,y:56});}}
+   {dur:31,tick(k,dt,sec){scnCam(F,2.4-4.8*k,3.1+.4*k,-7.5-1.5*k,0,15+3*k,60);const i=Math.min(5,Math.floor(sec/5));if(i!==last){last=i;show(i);
+      if(i===4){fwSay(ANV_SKY[0],{dir,eye,dist:105,color:0xffd36b,hold:3.2,y:56});}
+      if(i===5){fwSay('I want my 500 AED btw',{dir,eye,dist:105,color:0x8cf5b0,hold:3.6,y:58});const rt=new THREE.Vector3(-dir.z,0,dir.x);fwFace(new THREE.Vector3(eye.x+dir.x*105,31,eye.z+dir.z*105),rt,15,3.6)}}
      if(((sec/1.15)|0)!==(((sec-dt)/1.15)|0)){if(Math.random()<.35)fwSay('♥',{dir,eye,color:0xff3f86,side:(Math.random()*2-1)*40,y:30+Math.random()*20,maxW:13,hold:1.4,quiet:1,dist:110});else fwBloom({dir,eye,quiet:Math.random()<.6,y:26})}}},
    {dur:1.2,enter(){card.classList.remove('on')}},
    // and then they went home. The camera stays outside.
