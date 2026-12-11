@@ -74,6 +74,9 @@ function annivStart(){if(!GD)return;if(SC.on)scSkip();if(dlg)closeDlg();if(docum
  S.done=S.done.filter(d=>d!=='q_anniv');S.active='q_anniv';S.step=0;S.count=0;save();if(LOC!=='dubai_downtown')travel('dubai_downtown');else{refreshQuestCard();spawnQuestThings()}}
 function annivSpot(){const sp=CITY.spawn,sh=(DTC&&DTC.shore)||[];let b=null,bd=1e9;for(const p of sh){const x=p.x-p.nx*2.6,z=p.z-p.nz*2.6,d=Math.hypot(x-sp[0],z-sp[1]);if(d<bd&&navOk(x,z)&&navOk(p.x-p.nx*5.5,p.z-p.nz*5.5)&&navOk(x-p.nz*1.5,z+p.nx*1.5)&&navOk(x+p.nz*1.5,z-p.nx*1.5)){bd=d;b={x,z,face:Math.atan2(p.nx,p.nz)}}}
  if(!b)b={x:sp[0],z:sp[1],face:dtFace()};if(DTF&&DTF.c){const a=Math.atan2(DTF.c[0]-b.x,DTF.c[1]-b.z);if(Math.cos(a-b.face)>.5)b.face=a}return b}
+// the anniversary happens at night; when she leaves Downtown afterwards the day comes back (only if we were the ones to switch it)
+function annivNight(){if(!night){FW.nightBy=1;setNight(true)}}
+{const _tv=travel;travel=function(id){if(FW.nightBy&&id!=='dubai_downtown'){FW.nightBy=0;try{if(night)setNight(false)}catch(e){}}return _tv.apply(this,arguments)}}
 // ---- the rocket ride: the two of them on a firework rocket, looping over the lake on a set course ----
 // She steers inside the course (left/right/up/down), flies through six heart gates (each one sets off one of his lines,
 // written in fireworks on the course ahead so she flies straight through the words), and shoots the grumpy rain clouds.
@@ -96,7 +99,7 @@ function rkGate(sg){const r=(Math.random()*2-1)*6,y=-1.5+Math.random()*5,g=new T
  rkPos(sg,r,y,g.position);rkTan(sg,_rk.t);g.rotation.y=Math.atan2(_rk.t.x,_rk.t.z);scene.add(g);RK.items.push({k:'gate',s:sg,r,y,g})}
 function rkCloud(sc){const r=(Math.random()*2-1)*7,y=-2+Math.random()*6,g=cloudMesh();g.scale.setScalar(3);rkPos(sc,r,y-3,g.position);rkTan(sc,_rk.t);g.rotation.y=Math.atan2(-_rk.t.x,-_rk.t.z);scene.add(g);RK.items.push({k:'cloud',s:sc,r,y,g,dead:0})}
 function rkStart(done){rkStop();rkPlan();const sp=MS.spot;RK.on=true;RK.done=done;RK.s=Math.atan2(sp.z-RK.C[1],sp.x-RK.C[0])*RK.R;RK.r=RK.y=RK.vr=RK.vy=RK.v=0;RK.line=RK.pops=RK.end=RK.soak=RK.cd=RK.fr=RK.wt=0;RK.go=3.2;RK.next=RK.s+70;
- if(driving)toggleCar();if(!RK.g){RK.g=rkMesh();RK.g.rotation.order='YXZ'}scene.add(RK.g);SC.lock=true;her.visible=true;hbInit();if(!night)setNight(true);try{if(DTF&&!DTF.show)startShow(false,0)}catch(e){}
+ if(driving)toggleCar();if(!RK.g){RK.g=rkMesh();RK.g.rotation.order='YXZ'}scene.add(RK.g);SC.lock=true;her.visible=true;hbInit();annivNight();try{if(DTF&&!DTF.show)startShow(false,0)}catch(e){}
  ACT.her=(B,f)=>{poseHips(B,0,-.36,0);poseApply(B,f,POSES.sit,1);poseApply(B,f,{LA:[.15,-.55,.8],LF:[-.1,-.2,1],RA:[-.15,-.55,.8],RF:[.1,-.2,1]},1)};
  ACT.mm=(B,f)=>{poseHips(B,0,-.4,0);poseApply(B,f,POSES.sit,1);poseApply(B,f,{LA:[.32,-.3,.9],LF:[-.3,-.1,1],RA:[-.32,-.3,.9],RF:[.3,-.1,1]},1)};
  toast(mobile?'Steer with the stick. Boom shoots!':'Steer: WASD. Shoot: F or Space')}
@@ -133,9 +136,9 @@ MISSIONS.anniv={
  mine(){return MS.on&&MS.id==='anniv'},
  enter(){const M=MS;M.phase='';mqHud(false);mqCard('Happy Anniversary');
   if(LOC!=='dubai_downtown'||!DTC){const go=()=>{if(!this.mine()||LOC==='dubai_downtown')return;if(SC.on){setTimeout(go,600);return}if(dlg)closeDlg();travel('dubai_downtown')};setTimeout(go,900);return}
-  if(!night)setNight(true);M.spot=annivSpot();
+  annivNight();M.spot=annivSpot();
   let waited=0;const go=()=>{if(!this.mine()||MS.phase)return;if(!MM.ready&&waited<9){waited+=.4;setTimeout(go,400);return}// wait for his avatar: he should be there for this
-   cine=null;if(dlg)closeDlg();if(document.body.classList.contains('panel'))closePanel();if(!night)setNight(true);M.spot=annivSpot();M.phase='intro';
+   cine=null;if(dlg)closeDlg();if(document.body.classList.contains('panel'))closePanel();annivNight();M.spot=annivSpot();M.phase='intro';
    try{sceneAnnivIntro(()=>this.startFlight())}catch(e){dbgNote('anniversary intro',e);if(SC.on)scEnd();this.startFlight()}};setTimeout(go,1000)},
  // 2 ---- the rocket ride
  startFlight(){const M=MS;if(!this.mine())return;M.phase='fly';mqNoGoal();
@@ -177,7 +180,7 @@ function sceneAnnivIntro(done){const sp=MS.spot,F=scnFrame(sp.x,sp.z,sp.face),hs
  try{hbInit();const dir=new THREE.Vector3(Math.sin(sp.face),0,Math.cos(sp.face)),eye=new THREE.Vector3(sp.x,2,sp.z),sky=(text,o={})=>fwSay(text,Object.assign({dir,eye,dist:92},o));
   const back=(k,cut)=>scnCam(F,1.25-.4*k,2.7,-5.8-.5*k,0,15,60,cut),front=(k,cut)=>scnCam(F,1.5-.6*k,1.5,4.3-.3*k,0,1.3,0,cut),up={NK:[0,1,-.45]};
   const place=()=>{const h=F.pt(.45,0),m=F.pt(-.5,0);hs.pin=h;hs.face=sp.face;her.position.x=h[0];her.position.z=h[1];ps.face=sp.face;her.rotation.y=sp.face;if(mm){MM.goal=null;MM.hold={x:m[0],z:m[1],face:sp.face};MM.root.position.x=m[0];MM.root.position.z=m[1];MM.face=sp.face}
-   if(!night)setNight(true);try{if(DTF&&!DTF.show)startShow(false,0)}catch(e){}};
+   annivNight();try{if(DTF&&!DTF.show)startShow(false,0)}catch(e){}};
   const hearts=()=>{sky('♥',{color:0xff3f86,side:-26,y:58,maxW:15,hold:2.2,quiet:1});sky('♥',{color:0xff3f86,side:26,y:58,maxW:15,hold:2.2,quiet:1})};
   const steps=[
    {dur:.5,enter(){scnFade(true)},exit(){place();scnFade(false);back(0,true)}},
