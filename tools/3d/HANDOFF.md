@@ -56,7 +56,7 @@ After many tries (hand-sculpted, then MakeHuman/MPFB, then a CellCog image-to-3D
 - `anniv` (loaded last): word fireworks (`fwSay(text)`, `fwBloom()`) and the mission "Happy Anniversary" (`q_anniv`).
   It starts by itself when the game is opened on 11 December (once per year per device, `S.got.anniv`), and is always
   in Menu → Missions. The sky lines are `ANV_SKY`, the memory lines `ANV_MEM`, the end cards `CARDS` in `sceneAnnivTrailer`.
-  Flow: sky words (cutscene) → the rocket ride (`RK`, `rkStart/rkTick/rkStop/rkFire`) → dance, kiss, photo → her own
+  Flow: sky words (cutscene) → the rocket ride (`RK`, `rkStart/rkTick/rkStop/rkFire`) → he holds her, kiss, photo (no dance: he asked for it out) → her own
   fireworks → end cards → "Do not disturb" card. He asked for a sex scene; that was kept to the door-sign joke.
   The rocket ride replaced the falling hearts, which he found boring ("more fun than just chasing stuff"): the two of
   them ride a firework rocket on a set loop over the Downtown lake (`rkPlan` picks the widest loop that only passes

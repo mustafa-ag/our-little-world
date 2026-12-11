@@ -47,7 +47,7 @@ function fwBloom(o={}){const f=o.dir||fwView(),right=new THREE.Vector3(-f.z,0,f.
 
 // ================= Mission: Happy Anniversary (starts by itself on 11 December; also in Menu → Missions) =================
 // 1 the sky says it (cutscene) · 2 the rocket ride over the lake: heart gates, his words to fly through, rain clouds to
-// shoot · 3 a dance, a kiss and a photo · 4 her turn to light the sky · 5 the end cards and the door sign.
+// shoot · 3 he holds her, a kiss and a photo · 4 her turn to light the sky · 5 the end cards and the door sign.
 // all the words are Moomoo's own. Fireworks carry the short version; his full sentence shows underneath
 const ANV_SKY=['I love you','Happy Anniversary',"It's all for u",'my princess da babi'];
 const ANV_MEM=[['Thank you','Thank you for always being there for me.'],['Ur mine','I am always grateful that ur mine.'],['To dala3 u','That I have u to dala3,'],
@@ -130,9 +130,9 @@ MISSIONS.anniv={
    try{sceneAnnivIntro(()=>this.startFlight())}catch(e){dbgNote('anniversary intro',e);if(SC.on)scEnd();this.startFlight()}};setTimeout(go,1000)},
  // 2 ---- the rocket ride
  startFlight(){const M=MS;if(!this.mine())return;M.phase='fly';mqNoGoal();
-  const after=()=>{if(!this.mine())return;M.phase='talk';say('Moomoo',["That's my girl.",'Now come here. Dance with me?'],()=>this.startDance(),MM.root)};
+  const after=()=>{if(!this.mine())return;M.phase='talk';say('Moomoo',["That's my girl.",'Now come here.'],()=>this.startDance(),MM.root)};
   try{scnFade(true);setTimeout(()=>{if(!this.mine())return;try{rkStart(after)}catch(e){dbgNote('rocket',e);rkStop();after()}scnFade(false)},460)}catch(e){dbgNote('rocket',e);after()}},
- startDance(){const M=MS,s=M.spot;M.phase='dance';mqGoal(s.x,s.z,'Moomoo');mqCard('Dance with Moomoo');if(MM.ready)MM.goal={x:s.x,z:s.z,speed:3.4,stop:.4};
+ startDance(){const M=MS,s=M.spot;M.phase='dance';mqGoal(s.x,s.z,'Moomoo');mqCard('Go to Moomoo');if(MM.ready)MM.goal={x:s.x,z:s.z,speed:3.4,stop:.4};
   for(let i=0;i<16;i++){const t=i/16*6.283,hx=16*Math.pow(Math.sin(t),3)/16*2.6,hz=(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/16*2.6,c=Math.cos(s.face),sn=Math.sin(s.face);
    const l=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),new THREE.MeshBasicMaterial({color:0xffc98a}));l.position.set(s.x+c*hx+sn*hz,.12,s.z-sn*hx+c*hz);l.userData.keepGeo=true;mqAdd(l,false)}},
  startLaunch(){const M=MS;if(!this.mine())return;M.phase='launch';FW.shots=0;FW.free=true;mqNoGoal();toast(mobile?'Your turn. Tap Boom!':'Your turn. Press F!')},
@@ -182,7 +182,7 @@ function sceneAnnivIntro(done){const sp=MS.spot,F=scnFrame(sp.x,sp.z,sp.face),hs
   scStart();ACT.her=scnActor(hs,true);ACT.mm=scnActor(ms,false);ACT.extra.push(()=>{if(dlg)closeDlg()});// nothing else gets to talk over this
   scPlay(scnSteps('anniversary intro',steps,bail),fin,()=>{});
  }catch(e){dbgNote('anniversary intro',e);fin()}}
-// ---- scene 2: a dance, and a photo ----
+// ---- scene 2: he holds her, a kiss, and a photo (he asked for no dance) ----
 function sceneAnnivDance(done){const sp=MS.spot,F=scnFrame(sp.x,sp.z,sp.face),hs={sit:0,pose:null,pw:0},ms={sit:0,pose:null,pw:0},mm=scnMM(),kiss={a:0,r:.34,lift:0};let flag={},a0=sp.face+Math.PI/2;
  const fin=scnOnce(()=>{try{scnFade(false);scEnd()}catch(e){}SC.lock=false;try{done&&done()}catch(e){dbgNote('dance',e)}}),bail=()=>setTimeout(()=>{if(SC.steps)scSkip();else fin()},0);
  try{hbInit();const dir=new THREE.Vector3(Math.sin(sp.face),0,Math.cos(sp.face)),eye=new THREE.Vector3(sp.x,2,sp.z);
@@ -190,10 +190,11 @@ function sceneAnnivDance(done){const sp=MS.spot,F=scnFrame(sp.x,sp.z,sp.face),hs
   const sway=s=>t=>({LA:[.22,.32,1],LF:[-.12,.3,1],RA:[-.22,.32,1],RF:[.12,.3,1],NK:[0,1,-.18],hx:.035*Math.sin(t*2.2)*s}),hold=s=>t=>({LA:[.3,-.5,.8],LF:[-.2,-.15,1],RA:[-.3,-.5,.8],RF:[.2,-.15,1],NK:[0,1,.2],hx:.035*Math.sin(t*2.2)*s});
   const steps=[
    {dur:.5,enter(){scnFade(true)},exit(){pair(a0);her.position.x=hs.pin[0];her.position.z=hs.pin[1];ps.face=hs.face;if(mm){MM.goal=null;MM.root.position.x=MM.hold.x;MM.root.position.z=MM.hold.z;MM.face=MM.hold.face}try{if(DTF&&!DTF.show)startShow(false,0)}catch(e){}scnFade(false);scnCam(F,2.6,1.6,2.4,0,1.2,0,true)}},
-   {dur:13,enter(){flag={};scnPose(hs,sway(1));if(mm)scnPose(ms,hold(-1))},
-    tick(k,dt,sec){const a=a0+k*Math.PI*2;pair(a);const b=sp.face+2.4-k*1.6;scCam(sp.x+Math.sin(b)*3.6,F.y+1.55+.2*k,sp.z+Math.cos(b)*3.6,sp.x,F.y+1.2,sp.z);
-     if(sec>1.2&&!flag.a){flag.a=1;scCap('Moomoo','I adore u.',3)}if(sec>5.4&&!flag.b){flag.b=1;scCap('Moomoo','My princess. My girl. My wife. My everything.',4.4)}if(sec>10.4&&!flag.c){flag.c=1;const bd=dir.clone().negate();for(const sd of[-10,0,10])fwSay('♥',{dir:bd,eye,color:sd?0xff6fa5:0xff3f86,side:sd,y:sd?13:17,maxW:9,hold:7,quiet:1,dist:44})}
-     if(((sec/2.6)|0)!==(((sec-dt)/2.6)|0))fwSay('♥',{dir,eye,color:FW_COLS[(Math.random()*6)|0],side:(Math.random()*2-1)*34,y:34+Math.random()*22,maxW:14,hold:1.6,quiet:1})}},
+   // no dance: he just holds her and says it, with the lake behind them
+   {dur:8.6,enter(){flag={};pair(a0);scnPose(hs,sway(0));if(mm)scnPose(ms,hold(0))},
+    tick(k,dt,sec){pair(a0);const pa=a0+Math.PI/2,d=3.5-1.1*k,sl=.5-k;scCam(sp.x+Math.sin(pa)*d+Math.sin(a0)*sl,F.y+1.5+.1*k,sp.z+Math.cos(pa)*d+Math.cos(a0)*sl,sp.x,F.y+1.3,sp.z,sec<dt*1.5);
+     if(sec>.8&&!flag.a){flag.a=1;scCap('Moomoo','I adore u.',2.8)}if(sec>4.2&&!flag.b){flag.b=1;scCap('Moomoo','My princess. My girl. My wife. My everything.',4.2)}
+     if(sec>4.6&&!flag.c){flag.c=1;for(const sd of[-16,16])fwSay('♥',{dir,eye,color:0xff6fa5,side:sd,y:22,maxW:9,hold:2.2,quiet:1,dist:62})}}},
    // the kiss: side on, from the waist up; she is lifted until their faces meet, with a heart going off behind them
    {dur:4.6,enter(){flag={};kiss.a=a0;kiss.r=.34;kiss.lift=0;scCap();scnPose(hs,{LA:[.2,.5,1],LF:[-.2,.55,.7],RA:[-.2,.5,1],RF:[.2,.55,.7],NK:[0,1,-.3]});
      if(mm)scnPose(ms,{LA:[.3,-.4,.85],LF:[-.9,-.05,.4],RA:[-.3,-.4,.85],RF:[.9,-.05,.4],SP:[0,1,.28],NK:[0,1,.5]});// his arms wrap round her back
