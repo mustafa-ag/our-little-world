@@ -56,5 +56,14 @@ After many tries (hand-sculpted, then MakeHuman/MPFB, then a CellCog image-to-3D
 - `anniv` (loaded last): word fireworks (`fwSay(text)`, `fwBloom()`) and the mission "Happy Anniversary" (`q_anniv`).
   It starts by itself when the game is opened on 11 December (once per year per device, `S.got.anniv`), and is always
   in Menu → Missions. The sky lines are `ANV_SKY`, the memory lines `ANV_MEM`, the end cards `CARDS` in `sceneAnnivTrailer`.
-  Flow: sky words (cutscene) → six falling hearts (his sentences) → rain-cloud battle with a heart wand → dance, kiss,
-  photo → her own fireworks → end cards → "Do not disturb" card. He asked for a sex scene; that was kept to the door-sign joke.
+  Flow: sky words (cutscene) → the rocket ride (`RK`, `rkStart/rkTick/rkStop/rkFire`) → dance, kiss, photo → her own
+  fireworks → end cards → "Do not disturb" card. He asked for a sex scene; that was kept to the door-sign joke.
+  The rocket ride replaced the falling hearts, which he found boring ("more fun than just chasing stuff"): the two of
+  them ride a firework rocket on a set loop over the Downtown lake (`rkPlan` picks the widest loop that only passes
+  over low things), she steers inside it, flies through six heart gates (each writes one `ANV_MEM` line in fireworks on
+  the course ahead) and shoots rain clouds with Boom / F / jump. No fail state: a missed gate comes round again.
+  Her own fireworks now always go up over the lake centre (`DTF.c`) and the camera turns to them (`FW.yawT`), because
+  aiming them along her view put them inside buildings.
+  Testing while the browser pane is hidden (it then runs ~1 frame a second): fake the clock and step frames by hand,
+  `clock.getDelta=()=>{clock.elapsedTime+=.05;return .05}` then call `frame()` in a loop with `requestAnimationFrame`
+  stubbed out for the loop.
