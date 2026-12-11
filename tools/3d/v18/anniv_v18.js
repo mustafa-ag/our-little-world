@@ -231,7 +231,7 @@ function sceneAnnivTrailer(done){const sp=MS.spot,F=scnFrame(sp.x,sp.z,sp.face),
    {dur:.4,enter(){const h=F.pt(.42,0),m=F.pt(-.46,0);hs.pin=h;hs.face=sp.face;if(mm){MM.goal=null;MM.hold={x:m[0],z:m[1],face:sp.face}}scnPose(hs,up);if(mm)scnPose(ms,up);box.classList.add('on');scnCam(F,2.4,3.1,-7.5,0,15,60,true)}},
    {dur:31,tick(k,dt,sec){scnCam(F,2.4-4.8*k,3.1+.4*k,-7.5-1.5*k,0,15+3*k,60);const i=Math.min(5,Math.floor(sec/5));if(i!==last){last=i;show(i);
       if(i===4){fwSay(ANV_SKY[0],{dir,eye,dist:105,color:0xffd36b,hold:3.2,y:56});}
-      if(i===5){fwSay('I want my 500 AED btw',{dir,eye,dist:105,color:0x8cf5b0,hold:3.6,y:58});const rt=new THREE.Vector3(-dir.z,0,dir.x);fwFace(new THREE.Vector3(eye.x+dir.x*105,31,eye.z+dir.z*105),rt,15,3.6)}}
+      if(i===5){fwSay('I want my 500 AED btw',{dir,eye,dist:105,color:0x8cf5b0,hold:3.6,y:58});const rt=new THREE.Vector3(-dir.z,0,dir.x);fwFace(new THREE.Vector3(eye.x+dir.x*105,34,eye.z+dir.z*105),rt,23,3.6)}}
      if(((sec/1.15)|0)!==(((sec-dt)/1.15)|0)){if(Math.random()<.35)fwSay('♥',{dir,eye,color:0xff3f86,side:(Math.random()*2-1)*40,y:30+Math.random()*20,maxW:13,hold:1.4,quiet:1,dist:110});else fwBloom({dir,eye,quiet:Math.random()<.6,y:26})}}},
    {dur:1.2,enter(){card.classList.remove('on')}},
    // and then they went home. The camera stays outside.
