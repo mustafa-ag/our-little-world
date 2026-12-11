@@ -135,6 +135,7 @@ function mmTick(dt){if(!MM.ready||!her)return;const R=MM.root,P=her.position,t=p
  if(!MM.hold){const dx=pos.x-P.x,dz=pos.z-P.z,dd=Math.hypot(dx,dz);if(dd<.75&&dd>1e-3){pos.x=P.x+dx/dd*.75;pos.z=P.z+dz/dd*.75}}
  if(dlg&&dlg.who===R){MM.face=angLerp(MM.face,Math.atan2(P.x-pos.x,P.z-pos.z),Math.min(1,dt*6))}
  const gy=groundAt(pos.x,pos.z);if(MM.air){MM.vy-=22*dt;MM.y+=MM.vy*dt;if(MM.y<=gy&&MM.vy<0){MM.y=gy;MM.air=false;MM.vy=0}}else MM.y+=(gy-MM.y)*Math.min(1,dt*14);
+ if(MM.hold&&MM.hold.y!=null){MM.y=MM.hold.y;MM.air=false}
  pos.y=MM.y;R.rotation.y=MM.face;
  // animation blend, the same rules as hers
  const s=MM.speed,runW=Math.min(1,Math.max(0,(s-2.2)/2.6)),walkW=s<2.2?Math.min(1,s/1.2):1-runW;

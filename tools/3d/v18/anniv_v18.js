@@ -45,8 +45,8 @@ function fwBloom(o={}){const f=o.dir||fwView(),right=new THREE.Vector3(-f.z,0,f.
  return fwLaunch({c:new THREE.Vector3(V.x+f.x*D+right.x*s,(o.y||34)+Math.random()*26,V.z+f.z*D+right.z*s),color:o.color||FW_COLS[(Math.random()*6)|0],quiet:o.quiet,n:200})}
 
 // ================= Mission: Happy Anniversary (starts by itself on 11 December; also in Menu → Missions) =================
-// 1 the sky says it (cutscene) · 2 catch six falling hearts, each one a memory written in fireworks · 3 a dance and a
-// photo · 4 her turn to light the sky · 5 the "trailer" end card: this world is still being built.
+// 1 the sky says it (cutscene) · 2 the rocket ride over the lake: heart gates, his words to fly through, rain clouds to
+// shoot · 3 a dance, a kiss and a photo · 4 her turn to light the sky · 5 the end cards and the door sign.
 // all the words are Moomoo's own. Fireworks carry the short version; his full sentence shows underneath
 const ANV_SKY=['I love you','Happy Anniversary',"It's all for u",'my princess da babi'];
 const ANV_MEM=[['Thank you','Thank you for always being there for me.'],['Ur mine','I am always grateful that ur mine.'],['To dala3 u','That I have u to dala3,'],
@@ -64,9 +64,59 @@ function annivStart(){if(!GD)return;if(SC.on)scSkip();if(dlg)closeDlg();if(docum
  S.done=S.done.filter(d=>d!=='q_anniv');S.active='q_anniv';S.step=0;S.count=0;save();if(LOC!=='dubai_downtown')travel('dubai_downtown');else{refreshQuestCard();spawnQuestThings()}}
 function annivSpot(){const sp=CITY.spawn,sh=(DTC&&DTC.shore)||[];let b=null,bd=1e9;for(const p of sh){const x=p.x-p.nx*2.6,z=p.z-p.nz*2.6,d=Math.hypot(x-sp[0],z-sp[1]);if(d<bd&&navOk(x,z)&&navOk(p.x-p.nx*5.5,p.z-p.nz*5.5)&&navOk(x-p.nz*1.5,z+p.nx*1.5)&&navOk(x+p.nz*1.5,z-p.nx*1.5)){bd=d;b={x,z,face:Math.atan2(p.nx,p.nz)}}}
  if(!b)b={x:sp[0],z:sp[1],face:dtFace()};if(DTF&&DTF.c){const a=Math.atan2(DTF.c[0]-b.x,DTF.c[1]-b.z);if(Math.cos(a-b.face)>.5)b.face=a}return b}
-function annivHeart(x,z){const g=new THREE.Group(),h=new THREE.Mesh(HEART.g,HEART.m);h.scale.setScalar(.9);g.add(h);const halo=new THREE.Mesh(new THREE.TorusGeometry(.7,.03,8,30),new THREE.MeshBasicMaterial({color:0xff9fc4,transparent:true,opacity:.8}));g.add(halo);g.userData.halo=halo;
- const beam=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,30,8,1,true),new THREE.MeshBasicMaterial({color:0xff9fc4,transparent:true,opacity:.18,depthWrite:false,blending:THREE.AdditiveBlending,fog:false}));beam.position.y=15;g.add(beam);
- g.position.set(x,15,z);g.traverse(o=>{o.userData.keepGeo=true});return mqAdd(g,false)}
+// ---- the rocket ride: the two of them on a firework rocket, looping over the lake on a set course ----
+// She steers inside the course (left/right/up/down), flies through six heart gates (each one sets off one of his lines,
+// written in fireworks on the course ahead so she flies straight through the words), and shoots the grumpy rain clouds.
+const RK={on:false,g:null,s:0,r:0,y:0,vr:0,vy:0,v:0,R:50,C:[0,0],alt:17,items:[],line:0,pops:0,next:0,end:0,soak:0,cd:0,go:0,done:null,fr:0};
+const _rk={a:new THREE.Vector3(),b:new THREE.Vector3(),c:new THREE.Vector3(),t:new THREE.Vector3()};
+function rkPos(s,r,y,out){const th=s/RK.R;return out.set(RK.C[0]+RK.R*Math.cos(th)-Math.cos(th)*r,RK.alt+2.5*Math.sin(th*2)+y,RK.C[1]+RK.R*Math.sin(th)-Math.sin(th)*r)}// r = metres to the rider's right
+function rkTan(s,out){const th=s/RK.R;return out.set(-Math.sin(th),0,Math.cos(th))}
+function rkPlan(){const c=(DTF&&DTF.c)||[MS.spot.x+Math.sin(MS.spot.face)*45,MS.spot.z+Math.cos(MS.spot.face)*45];RK.C=[c[0],c[1]];RK.alt=17;RK.R=0;
+ for(const R of[56,50,44,38,32]){let ok=true;for(let i=0;i<40&&ok;i++){const th=i/40*6.283;for(const k of[R-9,R,R+9])if(inBuilding(c[0]+Math.cos(th)*k,c[1]+Math.sin(th)*k,5)){ok=false;break}}if(ok){RK.R=R;break}}
+ if(!RK.R){RK.R=34;RK.alt=46}}
+function rkMesh(){const g=new THREE.Group(),bg=new THREE.CylinderGeometry(.42,.42,3,18);bg.rotateX(Math.PI/2);const body=tMesh(bg,0xff4f5e);g.add(body);
+ for(const z of[-.9,.5]){const sg=new THREE.CylinderGeometry(.435,.435,.34,18);sg.rotateX(Math.PI/2);const st=new THREE.Mesh(sg,toonMat(0xffffff));st.position.z=z;g.add(st)}
+ const ng=new THREE.ConeGeometry(.42,1,18);ng.rotateX(Math.PI/2);const nose=tMesh(ng,0xffc23f);nose.position.z=2;g.add(nose);
+ for(let i=0;i<3;i++){const f=tMesh(new THREE.BoxGeometry(.06,.7,.8),0xffc23f),a=i*2.094+Math.PI;f.position.set(Math.sin(a)*.55,Math.cos(a)*.55,-1.3);f.rotation.z=-a;g.add(f)}
+ const fl=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),new THREE.MeshBasicMaterial({color:0xffe08a}));fl.position.z=-1.7;fl.scale.z=1.8;g.add(fl);g.userData.flame=fl;return g}
+function rkGate(sg){const r=(Math.random()*2-1)*6,y=-1.5+Math.random()*5,g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:0xff6fa5});
+ for(let i=0;i<26;i++){const t=i/26*6.283,hx=16*Math.pow(Math.sin(t),3)/16*3,hy=(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/16*3+.4,b=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),m);b.position.set(hx,hy,0);g.add(b)}
+ rkPos(sg,r,y,g.position);rkTan(sg,_rk.t);g.rotation.y=Math.atan2(_rk.t.x,_rk.t.z);scene.add(g);RK.items.push({k:'gate',s:sg,r,y,g})}
+function rkCloud(sc){const r=(Math.random()*2-1)*7,y=-2+Math.random()*6,g=cloudMesh();g.scale.setScalar(2.4);rkPos(sc,r,y-2.5,g.position);rkTan(sc,_rk.t);g.rotation.y=Math.atan2(-_rk.t.x,-_rk.t.z);scene.add(g);RK.items.push({k:'cloud',s:sc,r,y,g,dead:0})}
+function rkStart(done){rkStop();rkPlan();const sp=MS.spot;RK.on=true;RK.done=done;RK.s=Math.atan2(sp.z-RK.C[1],sp.x-RK.C[0])*RK.R;RK.r=RK.y=RK.vr=RK.vy=RK.v=0;RK.line=RK.pops=RK.end=RK.soak=RK.cd=RK.fr=0;RK.go=3.2;RK.next=RK.s+70;
+ if(driving)toggleCar();if(!RK.g){RK.g=rkMesh();RK.g.rotation.order='YXZ'}scene.add(RK.g);SC.lock=true;her.visible=true;hbInit();if(!night)setNight(true);try{if(DTF&&!DTF.show)startShow(false,0)}catch(e){}
+ ACT.her=(B,f)=>{poseHips(B,0,-.36,0);poseApply(B,f,POSES.sit,1);poseApply(B,f,{LA:[.15,-.55,.8],LF:[-.1,-.2,1],RA:[-.15,-.55,.8],RF:[.1,-.2,1]},1)};
+ ACT.mm=(B,f)=>{poseHips(B,0,-.4,0);poseApply(B,f,POSES.sit,1);poseApply(B,f,{LA:[.32,-.3,.9],LF:[-.3,-.1,1],RA:[-.32,-.3,.9],RF:[.3,-.1,1]},1)};
+ toast(mobile?'Steer with the stick. Boom shoots!':'Steer: WASD. Shoot: F or Space')}
+function rkStop(){for(const it of RK.items)scene.remove(it.g);RK.items=[];if(RK.g)scene.remove(RK.g);if(!RK.on)return;RK.on=false;SC.lock=false;SC.cam=null;MM.hold=null;ACT.her=ACT.mm=null;ps.vy=0;
+ const sp=MS.spot;if(sp&&LOC==='dubai_downtown'){her.position.set(sp.x,groundAt(sp.x,sp.z),sp.z);ps.face=sp.face;yaw=sp.face+Math.PI;if(MM.ready)mmPlace()}}
+function rkFire(){if(!RK.on||RK.cd>0||RK.go>0)return;RK.cd=.28;sfx('swing');const nose=rkPos(RK.s+2.4,RK.r,RK.y,new THREE.Vector3());let tg=null,bd=80;
+ for(const it of RK.items)if(it.k==='cloud'&&!it.dead){const ds=it.s-RK.s;if(ds>3&&ds<bd){bd=ds;tg=it}}
+ if(tg){tg.dead=.3;fwLaunch({c:tg.g.position.clone().setY(tg.g.position.y+2.5),from:nose,rise:.3,n:110,R:5,size:.55,color:FW_COLS[RK.pops%6],quiet:1})}
+ else fwLaunch({c:rkPos(RK.s+42,RK.r+(Math.random()*2-1)*6,RK.y+3+Math.random()*5,new THREE.Vector3()),from:nose,rise:.45,n:150,R:7,size:.6,color:FW_COLS[(Math.random()*6)|0],quiet:1})}
+function rkTick(dt,t){if(!RK.on)return;const ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x,iy=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+joy.y;
+ RK.cd-=dt;if(RK.go>0){const b=Math.ceil(RK.go);RK.go-=dt;const a=Math.ceil(RK.go);if(a!==b){if(a>0){toast(String(a));sfx('beep')}else{toast('Hold on!');sfx('go')}}}
+ if(RK.soak>0)RK.soak-=dt;const vt=RK.go>0?0:RK.soak>0?8:15.5;RK.v+=(vt-RK.v)*Math.min(1,dt*1.6);RK.s+=RK.v*dt;
+ RK.vr+=(Math.max(-1,Math.min(1,ix))*9-RK.vr)*Math.min(1,dt*5);RK.vy+=(Math.max(-1,Math.min(1,iy))*7-RK.vy)*Math.min(1,dt*5);RK.r=Math.max(-9,Math.min(9,RK.r+RK.vr*dt));RK.y=Math.max(-5,Math.min(7,RK.y+RK.vy*dt));
+ const pos=rkPos(RK.s,RK.r,RK.y,_rk.a),T=rkTan(RK.s,_rk.t),face=Math.atan2(T.x,T.z),bob=RK.go>0?Math.sin(t*3)*.12:0;pos.y+=bob;
+ RK.g.position.copy(pos);RK.g.rotation.set(-RK.vy*.035,face,-RK.vr*.04);RK.g.userData.flame.scale.set(1+Math.random()*.3,1+Math.random()*.3,1.6+Math.random()*.9);
+ her.position.set(pos.x+T.x*.35,pos.y-.02,pos.z+T.z*.35);ps.face=face;her.rotation.y=face;ps.vy=0;ps.speed=0;
+ if(MM.ready){MM.goal=null;MM.hold={x:pos.x-T.x*.5,z:pos.z-T.z*.5,face,y:pos.y-.02}}
+ if((RK.fr++&1)===0&&RK.v>2){rkPos(RK.s-2,RK.r,RK.y,_rk.b);splash(_rk.b,1,0xffc23f,.6)}
+ rkPos(RK.s-10,RK.r*.6,RK.y*.6+3.6,_rk.b);rkPos(RK.s+14,RK.r*.8,RK.y*.8+1.2,_rk.c);SC.cam=[[_rk.b.x,_rk.b.y,_rk.b.z],[_rk.c.x,_rk.c.y,_rk.c.z]];
+ if(RK.next&&RK.next-RK.s<75){rkGate(RK.next);RK.next=0}
+ for(const it of RK.items.slice()){const ds=it.s-RK.s,kill=()=>{scene.remove(it.g);RK.items=RK.items.filter(x=>x!==it)};
+  if(it.k==='gate'){it.g.scale.setScalar(1+Math.sin(t*5)*.06);if(ds<0){kill();
+    if(Math.hypot(RK.r-it.r,RK.y-it.y)<3.5){const m=ANV_MEM[RK.line];chime('heart');splash(pos,14,0xff6fa5,1.4);RK.line++;
+     fwSay(m[0],{c:rkPos(it.s+52,0,3,new THREE.Vector3()),dir:rkTan(it.s+52,new THREE.Vector3()),dist:52,maxW:24,color:FW_COLS[RK.line%6],hold:2.4});scCap('Moomoo',m[1],4.4);
+     for(const d of[74,86,98])rkCloud(it.s+d);if(RK.line<ANV_MEM.length)RK.next=it.s+128;else RK.end=it.s+112}
+    else{toast('Missed it! Here it comes again');RK.next=it.s+58}}}
+  else{it.g.position.y+=Math.sin(t*2+it.s)*dt*.4;if(it.dead){it.dead-=dt;if(it.dead<=0){kill();RK.pops++;sfx('pop');continue}}
+   if(ds<0&&!it.dead){if(Math.hypot(RK.r-it.r,RK.y-it.y)<2.6){RK.soak=1.1;toast('Soaked!');sfx('spill');splash(pos,12,0x7fb2ff,1.2)}kill()}}}
+ mqCard(`Fly through the hearts · ${RK.line}/${ANV_MEM.length} · clouds popped ${RK.pops}`);
+ if(RK.end&&RK.s>RK.end){RK.end=0;const d=RK.done;RK.done=null;scnFade(true);setTimeout(()=>{rkStop();scnFade(false);d&&d()},480)}}
+{const _j=jump;jump=function(){if(RK.on){rkFire();return}_j()}}
+{const _ms=mqStop;mqStop=function(k){try{rkStop()}catch(e){}_ms(k)}}
 MISSIONS.anniv={
  mine(){return MS.on&&MS.id==='anniv'},
  enter(){const M=MS;M.phase='';mqHud(false);mqCard('Happy Anniversary');
@@ -74,36 +124,25 @@ MISSIONS.anniv={
   if(!night)setNight(true);M.spot=annivSpot();
   let waited=0;const go=()=>{if(!this.mine()||MS.phase)return;if(!MM.ready&&waited<9){waited+=.4;setTimeout(go,400);return}// wait for his avatar: he should be there for this
    cine=null;if(dlg)closeDlg();if(document.body.classList.contains('panel'))closePanel();if(!night)setNight(true);M.spot=annivSpot();M.phase='intro';
-   try{sceneAnnivIntro(()=>this.startHearts())}catch(e){dbgNote('anniversary intro',e);if(SC.on)scEnd();this.startHearts()}};setTimeout(go,1000)},
- // 2 ---- six falling hearts
- startHearts(){const M=MS;if(!this.mine())return;M.phase='hearts';M.n=0;M.wait=.6;M.heart=null;const s=M.spot;M.pts=freeNear(s.x,s.z,7,30,6,.8);while(M.pts.length<6)M.pts.push([s.x+(M.pts.length-2.5)*2.2,s.z]);
-  mqGoal(s.x,s.z,'A falling heart',true);toast('Catch the falling hearts')},
- // 3 ---- a fun battle: grumpy rain clouds try to ruin the night; she pops them with a heart wand (they only soak, nobody loses)
- startClouds(){const M=MS,s=M.spot;if(!this.mine())return;M.phase='clouds';M.kills=0;cbStart();mqHud(false);
-  if(!CB.wand){const w=new THREE.Group(),st=tMesh(new THREE.CylinderGeometry(.018,.022,.55,8),0xfff1e0);st.position.y=.28;w.add(st);const h=new THREE.Mesh(HEART.g,HEART.m);h.scale.setScalar(.3);h.position.y=.68;w.add(h);w.visible=false;scene.add(w);CB.wand=w}
-  CB.tool=CB.wand;CB.onHurt=()=>toast('Soaked! Shake it off');CB.onKill=b=>{M.kills++;fwLaunch({c:new THREE.Vector3(b.x,groundAt(b.x,b.z)+5+Math.random()*3,b.z),from:new THREE.Vector3(b.x,groundAt(b.x,b.z)+1,b.z),rise:.35,n:110,R:3.5,size:.45,color:FW_COLS[M.kills%6],quiet:1})};
-  const pts=freeNear(s.x,s.z,7,22,7,.8);while(pts.length<5)pts.push([s.x+(pts.length-2)*2.5,s.z-6]);M.total=pts.length;pts.forEach(([x,z],i)=>beanSpawn(x,z,{cloud:true,big:i%3===2,agro:14}));
-  mqGoal(pts[0][0],pts[0][1],'Rain cloud',true);toast(mobile?'Pop the rain clouds! Tap Hit':'Pop the rain clouds! Press F')},
+   try{sceneAnnivIntro(()=>this.startFlight())}catch(e){dbgNote('anniversary intro',e);if(SC.on)scEnd();this.startFlight()}};setTimeout(go,1000)},
+ // 2 ---- the rocket ride
+ startFlight(){const M=MS;if(!this.mine())return;M.phase='fly';mqNoGoal();
+  const after=()=>{if(!this.mine())return;M.phase='talk';say('Moomoo',["That's my girl.",'Now come here. Dance with me?'],()=>this.startDance(),MM.root)};
+  try{scnFade(true);setTimeout(()=>{if(!this.mine())return;try{rkStart(after)}catch(e){dbgNote('rocket',e);rkStop();after()}scnFade(false)},460)}catch(e){dbgNote('rocket',e);after()}},
  startDance(){const M=MS,s=M.spot;M.phase='dance';mqGoal(s.x,s.z,'Moomoo');mqCard('Dance with Moomoo');if(MM.ready)MM.goal={x:s.x,z:s.z,speed:3.4,stop:.4};
   for(let i=0;i<16;i++){const t=i/16*6.283,hx=16*Math.pow(Math.sin(t),3)/16*2.6,hz=(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/16*2.6,c=Math.cos(s.face),sn=Math.sin(s.face);
    const l=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),new THREE.MeshBasicMaterial({color:0xffc98a}));l.position.set(s.x+c*hx+sn*hz,.12,s.z-sn*hx+c*hz);l.userData.keepGeo=true;mqAdd(l,false)}},
- startLaunch(){const M=MS;if(!this.mine())return;M.phase='launch';FW.shots=0;FW.free=true;M.idle=0;mqNoGoal();toast(mobile?'Your turn. Tap Boom!':'Your turn. Press F!')},
+ startLaunch(){const M=MS;if(!this.mine())return;M.phase='launch';FW.shots=0;FW.free=true;mqNoGoal();toast(mobile?'Your turn. Tap Boom!':'Your turn. Press F!')},
  tick(dt,t){const M=MS,P=her.position;
-  if(M.phase==='hearts'){mqCard(`Catch the falling hearts · ${M.n}/6`);
-   if(!M.heart){M.wait-=dt;if(M.wait<=0&&M.n<6){const p=M.pts[M.n];M.heart={g:annivHeart(p[0],p[1]),x:p[0],z:p[1],y:15}}}
-   else{const h=M.heart;h.y=Math.max(1.25,h.y-dt*4.2);h.g.position.y=h.y+Math.sin(t*3)*.12;h.g.children[0].rotation.y=t*2;h.g.userData.halo.rotation.x=Math.PI/2+Math.sin(t*2)*.4;if(markers[0])markers[0].position.set(h.x,0,h.z);
-    if(Math.hypot(P.x-h.x,P.z-h.z)<1.35&&Math.abs(P.y+1-h.y)<1.7){const m=ANV_MEM[M.n];_hv.set(h.x,h.y,h.z);splash(_hv,16,0xff6fa5,1.4);h.g.parent&&h.g.parent.remove(h.g);M.heart=null;M.n++;M.wait=2.2;chime('heart');
-     fwSay(m[0],{color:FW_COLS[M.n%6],hold:3,dist:100,y:32});FW.lookT=4.6;scCap('Moomoo',m[1],4.6);
-     if(M.n>=6){M.phase='talk';setTimeout(()=>{if(!this.mine())return;say('Moomoo',['Wait. Is that… rain?','Rain clouds. On OUR night?','Take the heart wand. Nobody rains on my princess.'],()=>this.startClouds(),MM.root)},5200)}}}}
-  else if(M.phase==='clouds'){let near=null,nd=1e9;for(const b of CB.beans){const d=Math.hypot(b.x-P.x,b.z-P.z);if(d<nd){nd=d;near=b}if(Math.random()<dt*5){_hv.set(b.x+(Math.random()-.5)*.6,groundAt(b.x,b.z)+.9,b.z+(Math.random()-.5)*.4);splash(_hv,1,0x7fb2ff,.25)}}
-   if(near&&markers[0])markers[0].position.set(near.x,0,near.z);mqCard(`Pop the rain clouds · ${M.kills}/${M.total}`);
-   if(!CB.beans.length){M.phase='talk';mqNoGoal();cbStop();chime('quest');say('Moomoo',["That's my girl.",'Now. Where were we. Dance with me?'],()=>this.startDance(),MM.root)}}
+  if(M.phase==='fly')rkTick(dt,t);
   else if(M.phase==='dance'){const s=M.spot;if(Math.hypot(P.x-s.x,P.z-s.z)<2.1&&!driving){M.phase='talk';mqNoGoal();MM.goal=null;try{sceneAnnivDance(()=>this.startLaunch())}catch(e){dbgNote('dance',e);if(SC.on)scEnd();this.startLaunch()}}}
-  else if(M.phase==='launch'){mqCard(`Light the sky (${mobile?'Boom':'F'}) · ${Math.min(FW.shots,7)}/7`);M.idle+=dt;
+  else if(M.phase==='launch'){mqCard(`Light the sky (${mobile?'Boom':'F'}) · ${Math.min(FW.shots,7)}/7`);
    if(FW.shots>=7&&FW.cool<-1.6){M.phase='talk';try{sceneAnnivTrailer(()=>{S.got.anniv=new Date().getFullYear();save();mqWin()})}catch(e){dbgNote('trailer',e);if(SC.on)scEnd();S.got.anniv=new Date().getFullYear();mqWin()}}}}};
-// her own fireworks: during the mission's last part, and afterwards any time she is by the lake that night
-function fwUser(){if(dlg||SC.on||driving||FW.cool>0||LOC!=='dubai_downtown'||document.body.classList.contains('panel'))return;if(!(FW.free||(MS.on&&MS.id==='anniv'&&MS.phase==='launch')))return;
- FW.cool=.55;const i=FW.shots++,w=ANV_USER[(i>>1)%ANV_USER.length];if(i%2===0)fwSay(w,{color:FW_COLS[i%6],dist:105,y:30+Math.random()*5,hold:2.4});else{fwSay('♥',{color:0xff3f86,dist:100,side:(Math.random()*2-1)*20,y:26+Math.random()*12,hold:1.8});fwBloom({quiet:1,y:20})}FW.lookT=3.4}
+// her own fireworks, always out over the lake (never into the buildings); the camera turns to look
+function fwUser(){if(RK.on){rkFire();return}if(dlg||SC.on||driving||FW.cool>0||LOC!=='dubai_downtown'||document.body.classList.contains('panel'))return;if(!(FW.free||(MS.on&&MS.id==='anniv'&&MS.phase==='launch')))return;
+ const P=her.position,L=(DTF&&DTF.c)||[P.x-Math.sin(yaw)*80,P.z-Math.cos(yaw)*80],dx=L[0]-P.x,dz=L[1]-P.z,D0=Math.hypot(dx,dz)||1,dir=new THREE.Vector3(dx/D0,0,dz/D0),dist=Math.min(105,Math.max(62,D0+10));
+ FW.cool=.55;FW.yawT=Math.atan2(-dx,-dz);const i=FW.shots++,w=ANV_USER[(i>>1)%ANV_USER.length];
+ if(i%2===0)fwSay(w,{dir,eye:P,dist,color:FW_COLS[i%6],y:36+Math.random()*6,side:(Math.random()*2-1)*8,hold:2.4});else{fwSay('♥',{dir,eye:P,dist,color:0xff3f86,side:(Math.random()*2-1)*22,y:30+Math.random()*14,hold:1.8});fwBloom({dir,eye:P,dist:dist-20,spread:24,quiet:1,y:26})}FW.lookT=3.4}
 {const b=document.createElement('button');b.id='fwbtn';b.textContent='Boom';b.style.display='none';document.querySelector('.btns').prepend(b);b.addEventListener('pointerdown',e=>{e.stopPropagation();fwUser()});FW.btn=b;
  addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyF')fwUser()});
  const st=document.createElement('style');st.textContent=`#fwbtn{background:rgba(255,194,63,.6)}
@@ -118,8 +157,8 @@ function fwUser(){if(dlg||SC.on||driving||FW.cool>0||LOC!=='dubai_downtown'||doc
  {const n=document.createElement('div');n.id='dnd';const b=document.createElement('b');b.textContent='Do not disturb';const s=document.createElement('span');s.textContent='Apartment 1701 · the rest of tonight is just for us';n.append(b,s);document.body.append(n)}
  const d=document.createElement('div');d.id='trl';const i=document.createElement('div');i.append(document.createElement('h2'),document.createElement('p'));d.append(i);document.body.append(d)}
 {const _pf=placesFrame;placesFrame=function(dt){_pf(dt);try{fwTick(dt);FW.cool-=dt;
-   MM.beside=!!(FW.free||(MS.on&&MS.id==='anniv'))&&LOC==='dubai_downtown';const can=(FW.free||(MS.on&&MS.id==='anniv'&&MS.phase==='launch'))&&LOC==='dubai_downtown'&&!SC.on&&!driving;FW.btn.style.display=can?'block':'none';
-   if(FW.lookT>0&&!SC.on){FW.lookT-=dt;pitch+=(-.22-pitch)*Math.min(1,dt*2.5);FW.back=1}else if(FW.back&&!SC.on){pitch+=(.18-pitch)*Math.min(1,dt*1.2);if(pitch>.12)FW.back=0}}catch(e){dbgNote('fireworks',e)}}}
+   MM.beside=!!(FW.free||(MS.on&&MS.id==='anniv'))&&LOC==='dubai_downtown';const can=RK.on||(FW.free||(MS.on&&MS.id==='anniv'&&MS.phase==='launch'))&&LOC==='dubai_downtown'&&!SC.on&&!driving;FW.btn.style.display=can?'block':'none';
+   if(FW.lookT>0&&!SC.on&&!RK.on){FW.lookT-=dt;pitch+=(-.22-pitch)*Math.min(1,dt*2.5);if(FW.yawT!=null)yaw=angLerp(yaw,FW.yawT,Math.min(1,dt*2.2));FW.back=1}else if(FW.back&&!SC.on&&!RK.on){FW.yawT=null;pitch+=(.18-pitch)*Math.min(1,dt*1.2);if(pitch>.12)FW.back=0}}catch(e){dbgNote('fireworks',e)}}}
 // ---- scene 1: the sky says it ----
 function sceneAnnivIntro(done){const sp=MS.spot,F=scnFrame(sp.x,sp.z,sp.face),hs={sit:0,pose:null,pw:0},ms={sit:0,pose:null,pw:0},mm=scnMM();let flag={};
  const fin=scnOnce(()=>{try{scnFade(false);scEnd()}catch(e){}SC.lock=false;try{done&&done()}catch(e){dbgNote('anniversary',e)}}),bail=()=>setTimeout(()=>{if(SC.steps)scSkip();else fin()},0);
@@ -136,7 +175,7 @@ function sceneAnnivIntro(done){const sp=MS.spot,F=scnFrame(sp.x,sp.z,sp.face),hs
     exit(){hs.face=sp.face;if(mm&&MM.hold)MM.hold.face=sp.face}},
    {dur:5.4,enter(){flag={};back(.6,true);scnPose(hs,up);if(mm)scnPose(ms,up)},tick(k,dt,sec){back(.6+k*.2);if(sec>.2&&!flag.a){flag.a=1;sky(ANV_SKY[2],{color:0x7fd4ff,hold:3.4,y:50})}}},
    {dur:5.4,enter(){flag={}},tick(k,dt,sec){back(.8+k*.2);if(sec>.2&&!flag.a){flag.a=1;sky(ANV_SKY[3],{color:0xff6fa5,hold:3.4,y:48})}if(sec>1.3&&!flag.b){flag.b=1;hearts()}}},
-   {dur:2.8,enter(){scnPose(hs,null);if(mm)scnPose(ms,null);scCap('Moomoo','Catch the falling hearts. I have things to tell u.',2.6)},tick(){back(1)}}];
+   {dur:2.8,enter(){scnPose(hs,null);if(mm)scnPose(ms,null);scCap('Moomoo','Hold on to me. I have things to tell u. Up there.',2.6)},tick(){back(1)}}];
   scStart();ACT.her=scnActor(hs,true);ACT.mm=scnActor(ms,false);ACT.extra.push(()=>{if(dlg)closeDlg()});// nothing else gets to talk over this
   scPlay(scnSteps('anniversary intro',steps,bail),fin,()=>{});
  }catch(e){dbgNote('anniversary intro',e);fin()}}
@@ -149,15 +188,15 @@ function sceneAnnivDance(done){const sp=MS.spot,F=scnFrame(sp.x,sp.z,sp.face),hs
   const steps=[
    {dur:.5,enter(){scnFade(true)},exit(){pair(a0);her.position.x=hs.pin[0];her.position.z=hs.pin[1];ps.face=hs.face;if(mm){MM.goal=null;MM.root.position.x=MM.hold.x;MM.root.position.z=MM.hold.z;MM.face=MM.hold.face}try{if(DTF&&!DTF.show)startShow(false,0)}catch(e){}scnFade(false);scnCam(F,2.6,1.6,2.4,0,1.2,0,true)}},
    {dur:13,enter(){flag={};scnPose(hs,sway(1));if(mm)scnPose(ms,hold(-1))},
-    tick(k,dt,sec){const a=a0+k*Math.PI*1.4;pair(a);const b=sp.face+2.4-k*1.6;scCam(sp.x+Math.sin(b)*3.6,F.y+1.55+.2*k,sp.z+Math.cos(b)*3.6,sp.x,F.y+1.2,sp.z);
+    tick(k,dt,sec){const a=a0+k*Math.PI*2;pair(a);const b=sp.face+2.4-k*1.6;scCam(sp.x+Math.sin(b)*3.6,F.y+1.55+.2*k,sp.z+Math.cos(b)*3.6,sp.x,F.y+1.2,sp.z);
      if(sec>1.2&&!flag.a){flag.a=1;scCap('Moomoo','I adore u.',3)}if(sec>5.4&&!flag.b){flag.b=1;scCap('Moomoo','My princess. My girl. My wife. My everything.',4.4)}if(sec>10.4&&!flag.c){flag.c=1;const bd=dir.clone().negate();for(const sd of[-10,0,10])fwSay('♥',{dir:bd,eye,color:sd?0xff6fa5:0xff3f86,side:sd,y:sd?13:17,maxW:9,hold:7,quiet:1,dist:44})}
      if(((sec/2.6)|0)!==(((sec-dt)/2.6)|0))fwSay('♥',{dir,eye,color:FW_COLS[(Math.random()*6)|0],side:(Math.random()*2-1)*34,y:34+Math.random()*22,maxW:14,hold:1.6,quiet:1})}},
    // the kiss: side on, from the waist up; she is lifted until their faces meet, with a heart going off behind them
-   {dur:4.6,enter(){flag={};kiss.a=a0+Math.PI*1.4;kiss.r=.34;kiss.lift=0;scCap();scnPose(hs,{LA:[.2,.5,1],LF:[-.2,.55,.7],RA:[-.2,.5,1],RF:[.2,.55,.7],NK:[0,1,-.3]});
+   {dur:4.6,enter(){flag={};kiss.a=a0;kiss.r=.34;kiss.lift=0;scCap();scnPose(hs,{LA:[.2,.5,1],LF:[-.2,.55,.7],RA:[-.2,.5,1],RF:[.2,.55,.7],NK:[0,1,-.3]});
      if(mm)scnPose(ms,{LA:[.3,-.4,.85],LF:[-.9,-.05,.4],RA:[-.3,-.4,.85],RF:[.9,-.05,.4],SP:[0,1,.28],NK:[0,1,.5]});// his arms wrap round her back
      hs.after=B=>{if(!mm||!B.Head||!MM.bones.Head)return;poseHips(B,0,kiss.lift,0);const h=B.Head.getWorldPosition(new THREE.Vector3()),m=MM.bones.Head.getWorldPosition(new THREE.Vector3());
       kiss.lift=Math.max(0,Math.min(.5,kiss.lift+(m.y-.03-h.y)*.3));kiss.r=Math.max(.1,Math.min(.45,kiss.r+(Math.hypot(m.x-h.x,m.z-h.z)-.19)*-.12))};
-     const pa=kiss.a+Math.PI/2;fwSay('♥',{dir:new THREE.Vector3(-Math.sin(pa),0,-Math.cos(pa)),eye,color:0xff3f86,y:9,maxW:9,hold:6,quiet:1,dist:30,rise:.6})},
+     const pa=kiss.a+Math.PI/2;fwSay('♥',{dir:new THREE.Vector3(-Math.sin(pa),0,-Math.cos(pa)),eye,color:0xff3f86,y:15,maxW:11,hold:6,quiet:1,dist:46,rise:.6})},
     tick(k,dt,sec){pair(kiss.a,kiss.r);const pa=kiss.a+Math.PI/2,d=2.1-.5*k;scCam(sp.x+Math.sin(pa)*d,F.y+1.62,sp.z+Math.cos(pa)*d,sp.x,F.y+1.6,sp.z,sec<dt*1.5);if(k>.45&&!flag.k){flag.k=1;chime('heart')}},
     exit(){hs.after=null}},
    // the photo: both turn to the camera, out over the water
