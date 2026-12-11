@@ -6204,7 +6204,8 @@ function a2BuildBeach(){clearCity();CITY={spawn:[0,-3],pois:[],buildings:[],road
  // Look = Fortnite: swap in the Blender-built beach (tools/3d/kit/style_kitebeach*.py); the props above stay until it arrives
  if(typeof FN!=='undefined'&&FN.on){const keep=new Set([A2.wave.foam,A2.wave.sheet]),old=cityGroup.children.filter(o=>!keep.has(o));a2FnBeach(old)}}
 function a2FnBeach(old){const put=g=>{if(LOC!==A2.BEACH)return;for(const o of old)o.parent&&o.parent.remove(o);const b=g.clone(true);b.rotation.y=Math.PI;b.traverse(o=>{o.userData.keepGeo=true;if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});cityGroup.add(b);
-  if(A2.wave){A2.wave.foam.position.y=.06;A2.wave.sheet.position.y=.05}};
+  if(A2.wave){A2.wave.foam.position.y=.06;A2.wave.sheet.position.y=.05}
+  try{scene.fog.density*=.35;SKYU.uFogQ.value.w*=.4}catch(e){}};
  if(A2.fnBeach){put(A2.fnBeach);return}gl.load(AS.akb||'models/kitebeach_fn.glb',g=>{A2.fnBeach=g.scene;put(g.scene)},undefined,e=>console.warn('fortnite beach',e))}
 // Mama's house: living room in front, kitchen at the back. Furniture tops are platforms (only a cat gets onto the high ones).
 const A2_PLATS=[// x0,z0,x1,z1,top,colour
