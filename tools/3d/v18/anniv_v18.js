@@ -85,7 +85,7 @@ function rkGate(sg){const r=(Math.random()*2-1)*6,y=-1.5+Math.random()*5,g=new T
  for(let i=0;i<26;i++){const t=i/26*6.283,hx=16*Math.pow(Math.sin(t),3)/16*3,hy=(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/16*3+.4,b=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),m);b.position.set(hx,hy,0);g.add(b)}
  rkPos(sg,r,y,g.position);rkTan(sg,_rk.t);g.rotation.y=Math.atan2(_rk.t.x,_rk.t.z);scene.add(g);RK.items.push({k:'gate',s:sg,r,y,g})}
 function rkCloud(sc){const r=(Math.random()*2-1)*7,y=-2+Math.random()*6,g=cloudMesh();g.scale.setScalar(2.4);rkPos(sc,r,y-2.5,g.position);rkTan(sc,_rk.t);g.rotation.y=Math.atan2(-_rk.t.x,-_rk.t.z);scene.add(g);RK.items.push({k:'cloud',s:sc,r,y,g,dead:0})}
-function rkStart(done){rkStop();rkPlan();const sp=MS.spot;RK.on=true;RK.done=done;RK.s=Math.atan2(sp.z-RK.C[1],sp.x-RK.C[0])*RK.R;RK.r=RK.y=RK.vr=RK.vy=RK.v=0;RK.line=RK.pops=RK.end=RK.soak=RK.cd=RK.fr=0;RK.go=3.2;RK.next=RK.s+70;
+function rkStart(done){rkStop();rkPlan();const sp=MS.spot;RK.on=true;RK.done=done;RK.s=Math.atan2(sp.z-RK.C[1],sp.x-RK.C[0])*RK.R;RK.r=RK.y=RK.vr=RK.vy=RK.v=0;RK.line=RK.pops=RK.end=RK.soak=RK.cd=RK.fr=RK.wt=0;RK.go=3.2;RK.next=RK.s+70;
  if(driving)toggleCar();if(!RK.g){RK.g=rkMesh();RK.g.rotation.order='YXZ'}scene.add(RK.g);SC.lock=true;her.visible=true;hbInit();if(!night)setNight(true);try{if(DTF&&!DTF.show)startShow(false,0)}catch(e){}
  ACT.her=(B,f)=>{poseHips(B,0,-.36,0);poseApply(B,f,POSES.sit,1);poseApply(B,f,{LA:[.15,-.55,.8],LF:[-.1,-.2,1],RA:[-.15,-.55,.8],RF:[.1,-.2,1]},1)};
  ACT.mm=(B,f)=>{poseHips(B,0,-.4,0);poseApply(B,f,POSES.sit,1);poseApply(B,f,{LA:[.32,-.3,.9],LF:[-.3,-.1,1],RA:[-.32,-.3,.9],RF:[.3,-.1,1]},1)};
@@ -105,12 +105,12 @@ function rkTick(dt,t){if(!RK.on)return;const ix=(keys.KeyD||keys.ArrowRight?1:0)
  her.position.set(pos.x+T.x*.35,pos.y-.02,pos.z+T.z*.35);ps.face=face;her.rotation.y=face;ps.vy=0;ps.speed=0;
  if(MM.ready){MM.goal=null;MM.hold={x:pos.x-T.x*.5,z:pos.z-T.z*.5,face,y:pos.y-.02}}
  if((RK.fr++&1)===0&&RK.v>2){rkPos(RK.s-2,RK.r,RK.y,_rk.b);splash(_rk.b,1,0xffc23f,.6)}
- rkPos(RK.s-10,RK.r*.6,RK.y*.6+3.6,_rk.b);rkPos(RK.s+14,RK.r*.8,RK.y*.8+1.2,_rk.c);SC.cam=[[_rk.b.x,_rk.b.y,_rk.b.z],[_rk.c.x,_rk.c.y,_rk.c.z]];
+ rkPos(RK.s-10,RK.r*.6,RK.y*.6+3.6,_rk.b);rkPos(RK.s+14,RK.r*.8,RK.y*.8+1.2,_rk.c);if(RK.wt>0){RK.wt-=dt;_rk.c.lerp(RK.wc,.45*Math.min(1,RK.wt,(4-RK.wt)*2))}SC.cam=[[_rk.b.x,_rk.b.y,_rk.b.z],[_rk.c.x,_rk.c.y,_rk.c.z]];
  if(RK.next&&RK.next-RK.s<75){rkGate(RK.next);RK.next=0}
  for(const it of RK.items.slice()){const ds=it.s-RK.s,kill=()=>{scene.remove(it.g);RK.items=RK.items.filter(x=>x!==it)};
   if(it.k==='gate'){it.g.scale.setScalar(1+Math.sin(t*5)*.06);if(ds<0){kill();
     if(Math.hypot(RK.r-it.r,RK.y-it.y)<3.5){const m=ANV_MEM[RK.line];chime('heart');splash(pos,14,0xff6fa5,1.4);RK.line++;
-     {const wc=rkPos(it.s+50,0,3.5,new THREE.Vector3()),wd=wc.clone().sub(pos).setY(0).normalize();fwSay(m[0],{c:wc,dir:wd,dist:50,maxW:24,color:FW_COLS[RK.line%6],hold:2.4})}scCap('Moomoo',m[1],4.4);
+     {const wc=rkPos(it.s+62,0,3.5,new THREE.Vector3()),wd=wc.clone().sub(rkPos(it.s+30,0,0,_rk.b)).setY(0).normalize();RK.wc=wc;RK.wt=4;fwSay(m[0],{c:wc,dir:wd,dist:30,rise:.35,from:pos.clone(),maxW:24,color:FW_COLS[RK.line%6],hold:2.4})}scCap('Moomoo',m[1],4.4);
      for(const d of[74,86,98])rkCloud(it.s+d);if(RK.line<ANV_MEM.length)RK.next=it.s+128;else{RK.end=it.s+112;for(let k=0;k<5;k++)setTimeout(()=>{if(RK.on)fwLaunch({c:rkPos(RK.s+40+Math.random()*25,(Math.random()*2-1)*16,4+Math.random()*10,new THREE.Vector3()),rise:.5,n:170,R:8,size:.6,color:FW_COLS[k%6],quiet:k>1})},700+k*520)}}
     else{toast('Missed it! Here it comes again');RK.next=it.s+58}}}
   else{it.g.position.y+=Math.sin(t*2+it.s)*dt*.4;if(it.dead){it.dead-=dt;if(it.dead<=0){kill();RK.pops++;sfx('pop');continue}}
