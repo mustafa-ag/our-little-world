@@ -1,4 +1,4 @@
-"""v19: the long anniversary, and a third look (Menu → Look: Fortnite, beta) (Kite Beach, Mama's house and Tiger, Edinburgh and Sir Haar, then the rocket ride and fireworks).
+"""v19: the long anniversary, and a third look (Menu → Look: Bright, beta) (Kite Beach, Mama's house and Tiger, Edinburgh and Sir Haar, then the rocket ride and fireworks).
 usage: python3 v19_patch.py <v18 index.html> <out index.html> [anniv kit glb url]
 Models come from tools/3d/kit/build_anniv.py (Blender) -> public/3d/models/anniv_kit.glb."""
 import sys, os

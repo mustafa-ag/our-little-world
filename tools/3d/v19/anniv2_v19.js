@@ -69,12 +69,12 @@ function a2BuildBeach(){clearCity();CITY={spawn:[0,-3],pois:[],buildings:[],road
   const s=a2Clone('sail');if(s){s.position.set(-150,0,240);s.rotation.y=.9;s.scale.setScalar(1.4);cityGroup.add(s)}});
  for(const [x,z] of[[-9,-3.2],[7,-4.2],[15,-1.2]]){a2Box(.8,.15,1.9,0xffffff,x+.9,.35,z);a2Box(.8,.4,.3,0xffffff,x+.9,.55,z-.8)}
  her.position.set(0,0,-3);her.visible=true;driving=false;A2.kites=[];
- // Look = Fortnite: swap in the Blender-built beach (tools/3d/kit/style_kitebeach*.py); the props above stay until it arrives
+ // Look = Bright: swap in the Blender-built beach (tools/3d/kit/style_kitebeach*.py); the props above stay until it arrives
  if(typeof FN!=='undefined'&&FN.on){const keep=new Set([A2.wave.foam,A2.wave.sheet]),old=cityGroup.children.filter(o=>!keep.has(o));a2FnBeach(old)}}
 function a2FnBeach(old){const put=g=>{if(LOC!==A2.BEACH)return;for(const o of old)o.parent&&o.parent.remove(o);const b=g.clone(true);b.rotation.y=Math.PI;b.traverse(o=>{o.userData.keepGeo=true;if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});cityGroup.add(b);
   if(A2.wave){A2.wave.foam.position.y=.06;A2.wave.sheet.position.y=.05}
   try{scene.fog.density*=.35;SKYU.uFogQ.value.w*=.4}catch(e){}};
- if(A2.fnBeach){put(A2.fnBeach);return}gl.load(AS.akb||'models/kitebeach_fn.glb',g=>{A2.fnBeach=g.scene;put(g.scene)},undefined,e=>console.warn('fortnite beach',e))}
+ if(A2.fnBeach){put(A2.fnBeach);return}gl.load(AS.akb||'models/kitebeach_fn.glb',g=>{A2.fnBeach=g.scene;put(g.scene)},undefined,e=>console.warn('bright beach',e))}
 // Mama's house: living room in front, kitchen at the back. Furniture tops are platforms (only a cat gets onto the high ones).
 const A2_PLATS=[// x0,z0,x1,z1,top,colour
  [-6,2.4,-2,3.4,.5,0x8a6fb0],[-6,3.4,-2,4,1.05,0x7a5f9e],// sofa seat and back
