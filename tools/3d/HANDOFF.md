@@ -111,7 +111,7 @@ After many tries (hand-sculpted, then MakeHuman/MPFB, then a CellCog image-to-3D
 - Mission state keys on MS are prefixed `a2` (MS.cups belongs to the Coffee Run). The firework stall at 7/7 is fixed
   (ends 3.5 s after the 7th even if she keeps tapping). Photos continue whether she taps Keep it or Close (`a2Photo`).
 - Tested end to end in the browser pane with ?dbg on branch claude/anniv-v19, then moved onto claude/3d-world.
-- Menu → Look now cycles Cartoon → Bright (beta) → Realistic; he asked not to call it Fortnite anywhere in the game (`tools/3d/v19/lookfn_v19.js`, `FN`, `fnSet`). He chose
+- Menu → Look now cycles Bright (the older outlined cel look) → Cartoon (the new soft look, beta) → Realistic; he asked for those names and not to call it Fortnite anywhere in the game (`tools/3d/v19/lookfn_v19.js`, `FN`, `fnSet`). He chose
   "style B" (soft 3D shading, no ink, glossy sea, warm sun, punchy colour) from two Blender test renders of Kite Beach and
   wants it as an option, not a replacement. With Look = Bright, Kite Beach swaps in `models/kitebeach_fn.glb`, built by
   `tools/3d/kit/style_kitebeach.py` + `style_kitebeach_fn.py` (run the latter with PASS={'DUNE':.12,'NO_KITES':1,'NO_TIGER':1}

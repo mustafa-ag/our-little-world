@@ -1,7 +1,7 @@
-// ---------- v19 Look: "Bright" (beta), a third look next to Cartoon and Realistic ----------
+// ---------- v19 Look: a third look (shown in the Menu as "Cartoon"; the older cel look is shown as "Bright") ----------
 // Soft 3D shading (characters keep their normal materials: no flat cel bands, no ink), the flat hand-drawn ground,
 // a brighter warm sun with a strong sky-blue fill, glow (bloom) on bright things, less haze, and a punchy grade.
-// Menu → Look cycles Cartoon → Bright → Realistic. Saved per device in localStorage 'olw3d_fn'.
+// Menu → Look cycles Bright (old cel look) → Cartoon (this one) → Realistic. Saved per device in localStorage 'olw3d_fn'.
 const FN={on:false,pass:null,world:false,bloom0:null};
 function fnInit(){if(FN.pass)return;FN.pass=new ShaderPass({uniforms:{tDiffuse:{value:null},uAmt:{value:1}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader:`uniform sampler2D tDiffuse;uniform float uAmt;varying vec2 vUv;
@@ -28,6 +28,7 @@ function fnSet(on,keep){FN.on=on;try{localStorage.setItem('olw3d_fn',on?'1':'0')
   if(her)lookChars(false)}}
 // the anniversary's bright look steps aside when this one is on (it is already bright)
 {const _ap=a2Pop;a2Pop=function(on){if(FN.on){A2.pop=on;return}_ap(on)}}
-function lookMenu(wrap){const cur=FN.on?'Bright':LOOK.on?'Cartoon':'Realistic',next=FN.on?'Realistic':LOOK.on?'Bright':'Cartoon';
- btn(wrap,'Look: '+cur,'Tap for the '+next+' look'+(next==='Bright'?' (new, beta)':''),true,()=>{if(next==='Bright')fnSet(true);else{fnSet(false);lookSet(next==='Cartoon')}openMenu()})}
+function lookMenu(wrap){// names: the new soft look is called "Cartoon", the older outlined cel look is called "Bright" (his choice)
+ const cur=FN.on?'Cartoon':LOOK.on?'Bright':'Realistic',next=FN.on?'Realistic':LOOK.on?'Cartoon':'Bright';
+ btn(wrap,'Look: '+cur,'Tap for the '+next+' look'+(next==='Cartoon'?' (new, beta)':''),true,()=>{if(FN.on){fnSet(false);lookSet(false)}else if(LOOK.on)fnSet(true);else{fnSet(false);lookSet(true)}openMenu()})}
 {let p='0';try{p=localStorage.getItem('olw3d_fn')||'0'}catch(e){}if(p==='1')setTimeout(()=>fnSet(true),0)}
