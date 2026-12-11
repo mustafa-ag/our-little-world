@@ -195,7 +195,7 @@ function sceneAnnivDance(done){const sp=MS.spot,F=scnFrame(sp.x,sp.z,sp.face),hs
      if(mm)scnPose(ms,{LA:[.3,-.4,.85],LF:[-.9,-.05,.4],RA:[-.3,-.4,.85],RF:[.9,-.05,.4],NK:[0,1,.3]})},// his round her back, looking down at her
     tick(k,dt,sec){pair(a0,.33);const pa=a0+Math.PI/2,d=3.5-1.1*k,sl=.5-k;scCam(sp.x+Math.sin(pa)*d+Math.sin(a0)*sl,F.y+1.5+.1*k,sp.z+Math.cos(pa)*d+Math.cos(a0)*sl,sp.x,F.y+1.3,sp.z,sec<dt*1.5);
      if(sec>.8&&!flag.a){flag.a=1;scCap('Moomoo','I adore u.',2.8)}if(sec>4.2&&!flag.b){flag.b=1;scCap('Moomoo','My princess. My girl. My wife. My everything.',4.2)}
-     if(sec>4.6&&!flag.c){flag.c=1;for(const sd of[-16,16])fwSay('♥',{dir,eye,color:0xff6fa5,side:sd,y:22,maxW:9,hold:2.2,quiet:1,dist:62})}}},
+     if(sec>4.6&&!flag.c){flag.c=1;for(const sd of[-16,16])fwSay('♥',{dir,eye,color:0xff6fa5,side:sd,y:13,maxW:8,hold:2.2,quiet:1,dist:62})}}},
    // the kiss: side on, from the waist up; she is lifted until their faces meet, with a heart going off behind them
    {dur:4.6,enter(){flag={};kiss.a=a0;kiss.r=.34;kiss.lift=0;scCap();scnPose(hs,{LA:[.2,.5,1],LF:[-.2,.55,.7],RA:[-.2,.5,1],RF:[.2,.55,.7],NK:[0,1,-.3]});
      if(mm)scnPose(ms,{LA:[.3,-.4,.85],LF:[-.9,-.05,.4],RA:[-.3,-.4,.85],RF:[.9,-.05,.4],SP:[0,1,.28],NK:[0,1,.5]});// his arms wrap round her back
