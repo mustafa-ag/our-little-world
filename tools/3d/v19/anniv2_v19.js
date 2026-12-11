@@ -74,7 +74,7 @@ const A2_PLATS=[// x0,z0,x1,z1,top,colour
  [-6,2.4,-2,3.4,.5,0x8a6fb0],[-6,3.4,-2,4,1.05,0x7a5f9e],// sofa seat and back
  [-1.2,1.2,.2,2.2,.48,0x8a5a33],// coffee table
  [-7.4,-1.2,-6.6,1.6,2.05,0x6b4f3a],// bookshelf
- [-7.4,-3.6,-4.6,-2.9,2.75,0x6b4f3a],// wall shelf
+ [-7.4,-4.6,-4.6,-2.7,2.75,0x6b4f3a],// wall shelf (a deep one: easy to land on)
  [-3.8,-4.6,3.4,-3.7,3.45,0xfff3e0],// tops of the kitchen cupboards
  [-3.8,-4.6,3.4,-3.4,.95,0xd9dde6],// the counter (lower, in front of them)
  [4.2,-4.6,5.4,-3.4,2.3,0xe6ebf2],// fridge
@@ -85,7 +85,7 @@ function a2BuildHouse(){clearCity();CITY={spawn:[0,4.6],pois:[],buildings:[],roa
  const ft=a2Tex((x,w,h)=>{x.fillStyle='#e9dcc4';x.fillRect(0,0,w,h);for(let i=0;i<4;i++)for(let j=0;j<4;j++){x.fillStyle=(i+j)%2?'#efe4cf':'#e3d4b8';x.fillRect(i*64+1,j*64+1,62,62)}});ft.wrapS=ft.wrapT=THREE.RepeatWrapping;ft.repeat.set(8,6);
  const floor=new THREE.Mesh(new THREE.PlaneGeometry(W*2,D1-D0).rotateX(-Math.PI/2),toonMat(0xffffff,{map:ft}));floor.position.set(0,.005,(D0+D1)/2);floor.receiveShadow=true;cityGroup.add(floor);
  a2Box(120,1,120,0x2a2430,0,-.52,0);
- const WC=0xf6e7d8;a2Box(W*2+1,H,.5,WC,0,H/2,D0-.25);a2Box(.5,H,D1-D0,0xf1dcc8,-W-.25,H/2,(D0+D1)/2);a2Box(.5,H,D1-D0,0xf1dcc8,W+.25,H/2,(D0+D1)/2);a2Box(W*2+1,1,.5,WC,0,H-.5,D1+.25);
+ const WC=0xf6e7d8;a2Box(W*2+1,H,.5,WC,0,H/2,D0-.25);a2Box(.5,H,D1-D0,0xf1dcc8,-W-.25,H/2,(D0+D1)/2);a2Box(.5,H,D1-D0,0xf1dcc8,W+.25,H/2,(D0+D1)/2);a2Box(W*2+1,H,.5,WC,0,H/2,D1+.25);a2Box(1.6,2.4,.1,0x8a5a33,0,1.2,D1-.02);
  for(const r of[[-W-15,D0-15,-W,D1+15],[W,D0-15,W+15,D1+15],[-W-15,D0-15,W+15,D0],[-W-15,D1,W+15,D1+15]])mallSolid(r[0],r[1],r[2],r[3],H);
  // furniture (drawn from the platform list), with a few details
  for(const p of A2_PLATS){const w=p[2]-p[0],d=p[3]-p[1];if(p[5]===0xfff3e0)continue;a2Box(w,p[4],d,p[5],(p[0]+p[2])/2,p[4]/2,(p[1]+p[3])/2)}
@@ -94,7 +94,7 @@ function a2BuildHouse(){clearCity();CITY={spawn:[0,4.6],pois:[],buildings:[],roa
  for(const y of[.7,1.35])a2Box(.8,.05,2.8,0x5b4330,-7,y,.2);for(let i=0;i<9;i++)a2Box(.5,.35,.12,[0xff6fa5,0x7fd4ff,0xffd36b,0x8cf5b0,0xc79bff][i%5],-7.05,.9+((i/5)|0)*.65,-.9+(i%5)*.5+((i/5)|0)*.2);
  {const rug=new THREE.Mesh(new THREE.CircleGeometry(2.2,32).rotateX(-Math.PI/2),toonMat(0xc79bff));rug.position.set(-1.6,.01,2.3);cityGroup.add(rug)}
  {const win=new THREE.Mesh(new THREE.PlaneGeometry(4,2),new THREE.MeshBasicMaterial({map:a2Tex((x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#ffb36b');g.addColorStop(1,'#ff7fa8');x.fillStyle=g;x.fillRect(0,0,w,h);x.strokeStyle='#fff';x.lineWidth=10;x.strokeRect(5,5,w-10,h-10);x.beginPath();x.moveTo(w/2,0);x.lineTo(w/2,h);x.stroke()})}));win.rotation.y=-Math.PI/2;win.position.set(W-.01,2.2,3);cityGroup.add(win)}
- {const l=new THREE.PointLight(0xffe2c0,9,22,1.4);l.position.set(0,3.8,1);cityGroup.add(l)}
+ {const l=new THREE.PointLight(0xfff6ee,9,22,1.4);l.position.set(0,3.8,1);cityGroup.add(l)}
  her.position.set(0,0,4.6);her.visible=true;driving=false;camDist=Math.min(camDist,4.6)}
 // ---- the bright cartoony look (from the moment she turns into Tiger to the end of the night) ----
 function a2PopInit(){if(A2.popPass)return;A2.popPass=new ShaderPass({uniforms:{tDiffuse:{value:null},uAmt:{value:1}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -108,6 +108,8 @@ function a2Pop(on){if(A2.pop===on)return;A2.pop=on;try{a2PopInit();A2.popPass.en
 {const _sa=skyApply;skyApply=function(){_sa();if(!A2.pop||!sun)return;try{renderer.toneMappingExposure*=1.12;hemiL.intensity*=1.25;if(bloom)bloom.strength=Math.max(bloom.strength,.35)}catch(e){}}}
 // ---- Tiger ----
 function a2TigerMake(){if(A2.tiger)return A2.tiger;const t=a2Clone('tiger');if(!t)return null;const g=new THREE.Group();g.add(t);t.scale.setScalar(1.2);
+ // keep her a cool grey under warm room light: a touch bluer, and a little self-lit
+ t.traverse(o=>{if(o.isMesh&&o.material&&o.material.color){o.material=o.material.clone();o.material.color.multiply(new THREE.Color(.9,.95,1.1));o.material.emissive=o.material.color.clone().multiplyScalar(.12)}});
  const P={head:a2Part(t,'tg_head'),tail:[a2Part(t,'tg_tail1'),a2Part(t,'tg_tail2'),a2Part(t,'tg_tail3')],legs:['tg_leg_l','tg_leg_r'].map(n=>a2Part(t,n)),arms:['tg_arm_l','tg_arm_r'].map(n=>a2Part(t,n)),body:a2Part(t,'tg_body'),inner:t};
  g.userData.P=P;g.visible=false;scene.add(g);A2.tiger=g;return g}
 function a2TigerSet(on){const g=a2TigerMake();if(!g){if(on)dbgNote('tiger','the Blender kit is not loaded');return}A2.tigerOn=on;g.visible=on;her.visible=!on;
@@ -125,7 +127,7 @@ function a2TigerTick(dt,t){const g=A2.tiger;if(!g||!A2.tigerOn)return;const P=he
  if(!SC.lock&&!dlg&&sp>.3){const nx=P.x+Math.sin(ps.face)*sp*dt*.3,nz=P.z+Math.cos(ps.face)*sp*dt*.3;if(walkable(nx,nz)&&!inBuilding(nx,nz,.3)&&groundAt(nx,nz)-P.y<=.8){P.x=nx;P.z=nz}}
  // the present rides on her back
  if(A2.present&&A2.carry){A2.present.position.set(P.x+Math.sin(ps.face)*.32,P.y+.42,P.z+Math.cos(ps.face)*.32);A2.present.rotation.y=ps.face}}
-{const _j=jump;jump=function(){if(A2.tigerOn&&!dlg&&!SC.lock&&ps.ground&&!driving){ps.vy=8.8;ps.ground=false;sfx('boing');return}_j()}}
+{const _j=jump;jump=function(){if(A2.tigerOn&&!dlg&&!SC.lock&&ps.ground&&!driving){ps.vy=9.4;ps.ground=false;sfx('boing');return}_j()}}
 {const _pt=poseTick;poseTick=function(dt,t){_pt(dt,t);try{a2TigerTick(dt,t)}catch(e){dbgNote('tiger',e)}}}
 // everything of ours goes when a mission stops
 function a2Cleanup(){if(A2.tigerOn)a2TigerSet(false);if(A2.tiger)A2.tiger.visible=false;her.visible=true;A2.carry=false;A2.kites=[];A2.cups=[];A2.present=null;A2.hoov=null;A2.beams=[];
@@ -155,7 +157,7 @@ function a2WaveTick(dt,P){const W=A2.wave;if(!W)return;W.t+=dt;const k=W.t%W.per
 // ================= Mama's house: Tiger =================
 function a2HouseThings(){const M=MS;A2.cups=[];const cupAt=(x,y,z,c)=>{const g=new THREE.Group(),b=new THREE.Mesh(new THREE.CylinderGeometry(.11,.08,.22,12),toonMat(c));b.position.y=.11;g.add(b);
   const h=new THREE.Mesh(new THREE.TorusGeometry(.06,.018,6,12),toonMat(c));h.position.set(.13,.12,0);g.add(h);g.position.set(x,y,z);mqAdd(g);A2.cups.push({g,x,z,y,down:false,vy:0})};
- cupAt(-7,2.05,1.2,0xff6fa5);cupAt(-5.4,2.75,-3.25,0x7fd4ff);cupAt(4.8,2.3,-4,0xffd36b);
+ cupAt(-7,2.05,1.2,0xff6fa5);cupAt(-5.4,2.75,-3.4,0x7fd4ff);cupAt(4.8,2.3,-4,0xffd36b);
  // fish treats along the way up
  M.a2fish=[];for(const [x,y,z] of[[-4,1.05,3.7],[-7,2.05,-.6],[-6,2.75,-3.25],[-2.5,3.45,-4.15],[1,3.45,-4.15]]){const f=new THREE.Group(),b=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),toonMat(0xff9a5c));b.scale.set(1.6,.8,.6);f.add(b);
   const tl=new THREE.Mesh(new THREE.ConeGeometry(.1,.16,4),toonMat(0xff9a5c));tl.rotation.z=Math.PI/2;tl.position.x=-.22;f.add(tl);f.position.set(x,y+.35,z);mqAdd(f);M.a2fish.push({g:f,x,y,z,got:false})}
@@ -178,9 +180,9 @@ function a2HouseTick(dt,t){const M=MS,P=her.position;
    if(MM.ready){MM.hold=null;MM.goal={x:-1,z:4.6,speed:3,stop:.3}}}}}
 // ================= Edinburgh: three stops and Sir Haar =================
 function a2Openness(x,z){let n=0;for(const r of[2.5,4.5,6.5])for(let i=0;i<12;i++){const a=i/12*6.283;if(navOk(x+Math.cos(a)*r,z+Math.sin(a)*r))n++}return n}
-function a2EdinPlan(){const sp=CITY.spawn,P=her.position;const c=[];for(let i=0;i<240;i++){const a=Math.random()*6.283,r=10+Math.random()*55,x=P.x+Math.cos(a)*r,z=P.z+Math.sin(a)*r;if(navOk(x,z))c.push({x,z,r,o:a2Openness(x,z)})}
+function a2EdinPlan(){const sp=CITY.spawn,P=her.position;const c=[];for(let i=0;i<300;i++){const a=Math.random()*6.283,r=10+Math.random()*60,x=P.x+Math.cos(a)*r,z=P.z+Math.sin(a)*r;if(navOk(x,z))c.push({x,z,r,o:a2Openness(x,z)})}
  c.sort((a,b)=>b.o-a.o||a.r-b.r);const arena=c[0]||{x:P.x,z:P.z};const stops=[];
- for(const q of c.slice().sort((a,b)=>a.r-b.r)){if(stops.length>=2)break;if(q.o<14)continue;if(Math.hypot(q.x-arena.x,q.z-arena.z)<14)continue;if(stops.some(s=>Math.hypot(s.x-q.x,s.z-q.z)<12))continue;if(q.r<12)continue;stops.push(q)}
+ for(const q of c.slice().sort((a,b)=>a.r-b.r)){if(stops.length>=2)break;if(q.o<14)continue;if(Math.hypot(q.x-arena.x,q.z-arena.z)<18)continue;if(stops.some(s=>Math.hypot(s.x-q.x,s.z-q.z)<16))continue;if(q.r<20)continue;stops.push(q)}
  while(stops.length<2)stops.push({x:P.x+(stops.length?6:-6),z:P.z+4});stops.push(arena);A2.arena=arena;return stops}
 function a2HaarSpawn(){cbInit();const A=A2.arena,g=new THREE.Group(),m=a2Clone('haar');if(m){m.position.set(0,0,0);g.add(m)}else{const c=cloudMesh();c.scale.setScalar(2.2);g.add(c)}
  const stars=new THREE.Group();for(let i=0;i<5;i++){const s=new THREE.Mesh(new THREE.OctahedronGeometry(.13,0),new THREE.MeshBasicMaterial({color:0xffd23f}));const a=i/5*6.283;s.position.set(Math.cos(a)*.9,0,Math.sin(a)*.9);stars.add(s)}stars.visible=false;mqAdd(stars,false);
@@ -220,13 +222,16 @@ function a2HaarTick(B,dt,t,P){B.t+=dt;const gy=groundAt(B.x,B.z);let ty=3.4,sy=1
  B.g.position.set(B.x,gy+B.y+Math.sin(t*1.6)*.12,B.z);B.g.rotation.set(0,B.face,rz);B.g.scale.set(1/Math.sqrt(sy),sy,1/Math.sqrt(sy));
  if(B.st!=='lose')a2HailTick(dt,P);
  if(!driving&&B.y<1.5&&B.st!=='swoop'){const dx=P.x-B.x,dz=P.z-B.z,d=Math.hypot(dx,dz)||.01,m=B.rad;if(d<m){P.x=B.x+dx/d*m;P.z=B.z+dz/d*m}}}
+// a photo that carries on whether she taps "Keep it" or the panel's Close
+function a2Photo(caption,done){const once=scnOnce(()=>{clearInterval(iv);done()});let seen=false;const iv=setInterval(()=>{const pn=document.body.classList.contains('panel');if(pn)seen=true;else if(seen)once()},250);
+ try{takePhoto(caption,once)}catch(e){once()}setTimeout(()=>{if(!seen&&!document.body.classList.contains('panel'))once()},6000)}
 // ================= Mission =================
 function a2Stage(n){S.got.anv2=n;save()}
 {const _as=annivStart;annivStart=function(){S.got.anv2=0;S.got.anv2t=0;return _as.apply(this,arguments)}}
 MISSIONS.anniv={
  mine(){return MS.on&&MS.id==='anniv'},
  need(st){return st===1?A2.BEACH:st===2?A2.HOUSE:st===3?'edinburgh_oldtown':'dubai_downtown'},
- enter(){const M=MS,st=S.got.anv2||0;M.phase='';mqHud(false);mqCard('Happy Anniversary');a2Pop(st>=3||(st===2&&S.got.anv2t));
+ enter(){const M=MS,st=S.got.anv2||0;M.phase='';mqHud(false);mqCard('Happy Anniversary');a2Pop(!!(st>=3||(st===2&&S.got.anv2t)));
   const need=this.need(st);
   if(LOC!==need){mqCard(['Happy Anniversary','Off to Kite Beach…',"Off to Mama's…",'Off to Edinburgh…','Home to Downtown…'][st]);const go=()=>{if(!this.mine()||LOC===need)return;if(SC.on||dlg){setTimeout(go,600);return}travel(need)};setTimeout(go,900);return}
   a2Kit(null);
@@ -283,12 +288,12 @@ MISSIONS.anniv={
   const lines=A2_TXT.haarIn.slice(),step=()=>{if(!this.mine())return;const l=lines.shift();if(l)say(l[0],[l[1]],step,B.g);else say('Moomoo',A2_TXT.haarTips,()=>{if(this.mine()){M.phase='boss';cbLives()}},MM.root)};
   setTimeout(step,1200);
   CB.onKO=()=>{M.phase='talk';say('Moomoo',["Breathe. He's just weather.",'Shadows mean hail. Swoop means chance.'],()=>{if(!this.mine())return;const B=CB.boss;if(B){B.hp=Math.max(B.hp,B.hp0-B.stage*4);B.st='drift';B.t=0}cbLives();M.phase='boss'},MM.root)};
-  CB.onBoss=()=>{M.phase='talk';mqHud(false);for(const h of A2.hail){h.s.parent&&h.s.parent.remove(h.s);h.g.parent&&h.g.parent.remove(h.g)}A2.hail=[];
+  CB.onBoss=()=>{M.phase='talk';mqHud(false);mqCard('Edinburgh · Sir Haar is a nice cloud now');for(const h of A2.hail){h.s.parent&&h.s.parent.remove(h.s);h.g.parent&&h.g.parent.remove(h.g)}A2.hail=[];
    const lines=A2_TXT.haarWin.slice(),step=()=>{if(!this.mine())return;const l=lines.shift();if(l)say(l[0],[l[1]],step,l[0]==='Moomoo'?MM.root:(CB.boss&&CB.boss.g));else this.edinPhoto()};step()}},
  bossTick(dt,t){const B=CB.boss;if(!B)return;$('mhb').style.width=Math.max(0,B.hp/B.hp0*100)+'%';
   mqCard(B.st==='dizzy'?"He's dizzy! Hit him!":B.st==='aim'?'He is going to swoop! Step out of the red line':B.st==='swoop'?'Swoop!':'Stay out of the shadows · wait for the swoop')},
  edinPhoto(){const done=()=>{if(!this.mine())return;cbStop();if(CB.boss&&CB.boss.g)CB.boss.g.visible=false;say('Moomoo',A2_TXT.home,()=>{if(!this.mine())return;a2Stage(4);travel('dubai_downtown')},MM.root)};
-  try{takePhoto('Edinburgh, together',done)}catch(e){done()}},
+  a2Photo('Edinburgh, together',done)},
  // 4 ---- Downtown: the rocket ride, the embrace and kiss, her fireworks, the end cards
  startFinale(){const M=MS;annivNight();a2Pop(true);M.spot=annivSpot();M.phase='fly';mqNoGoal();
   const after=()=>{if(!this.mine())return;M.phase='talk';say('Moomoo',["That's my girl.",'Now come here.'],()=>this.startDance(),MM.root)};
