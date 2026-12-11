@@ -26,9 +26,8 @@ def mat(name, rgb, rough=.7, emit=0.0):
     c = (*[((v / 255) ** 2.2) for v in rgb], 1)
     b.inputs['Base Color'].default_value = c
     b.inputs['Roughness'].default_value = rough
-    if emit:
-        b.inputs['Emission Color'].default_value = c
-        b.inputs['Emission Strength'].default_value = emit
+    b.inputs['Emission Color'].default_value = c
+    b.inputs['Emission Strength'].default_value = emit
     m.diffuse_color = c
     return m
 
@@ -178,33 +177,107 @@ def paint(o, rule, mname):
             p.material_index = idx
 
 # ============================ TIGER ============================
+# a chibi, long-haired grey cat who stands on two legs: big round fluffy head, big shiny eyes, pink cheeks,
+# a fluffy chest ruff and a plume of a tail. ~0.95 m tall. Parts: tg_body, tg_head, tg_arm_l/r, tg_leg_l/r, tg_tail1..3
+from mathutils import Quaternion
+M['fur'] = mat('tg_fur', (150, 155, 166), .9)
+M['furD'] = mat('tg_furD', (104, 109, 122), .9)
+M['light'] = mat('tg_light', (226, 229, 236), .9)
+M['blush'] = mat('tg_blush', (255, 150, 170), .9)
+M['eye'] = mat('tg_eye', (24, 26, 34), .15)
+M['iris'] = mat('tg_iris', (120, 170, 120), .2)
+M['nose'] = mat('tg_nose', (240, 140, 160), .5)
+
+def fluff(cx, cy, cz, rx, ry, rz, n, tr, el=1.9, seed=1, zmin=-9, skip=None, inset=.78, keep=None):
+    """metaball tufts spread over an ellipsoid, each stretched outwards: a fluffy, long-haired silhouette"""
+    out = []
+    ga = math.pi * (3 - math.sqrt(5))
+    for i in range(n):
+        y = 1 - (i + .5) / n * 2
+        r = math.sqrt(max(0, 1 - y * y))
+        th = ga * i + seed
+        nx, ny, nz = math.cos(th) * r, math.sin(th) * r, y
+        if nz < zmin or (skip and skip(nx, ny, nz)) or (keep and not keep(nx, ny, nz)):
+            continue
+        p = (cx + nx * rx * inset, cy + ny * ry * inset, cz + nz * rz * inset)
+        q = Vector((1, 0, 0)).rotation_difference(Vector((nx, ny, nz)))
+        out.append((p, tr, (el, 1, 1), q))
+    return out
+
+def blobs2(name, balls, res, material):
+    """like blobs(), but tufts may carry a rotation: (pos, r, size, quat)"""
+    mb = bpy.data.metaballs.new(name + '_mb')
+    mb.resolution = res
+    mb.render_resolution = res
+    mb.threshold = .6
+    for b in balls:
+        e = mb.elements.new()
+        if len(b) == 4 and isinstance(b[0], tuple):
+            e.co = Vector(b[0]); e.radius = b[1]; e.type = 'ELLIPSOID'; e.size_x, e.size_y, e.size_z = b[2]; e.rotation = b[3]
+        else:
+            e.co = Vector(b[:3]); e.radius = b[3]
+            if len(b) > 4:
+                e.type = 'ELLIPSOID'; e.size_x, e.size_y, e.size_z = b[4]
+    mo = bpy.data.objects.new(name + '_mbo', mb)
+    col.objects.link(mo)
+    bpy.context.view_layer.update()
+    me = bpy.data.meshes.new_from_object(mo.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    bpy.data.objects.remove(mo, do_unlink=True)
+    bpy.data.metaballs.remove(mb)
+    o = bpy.data.objects.new(name, me)
+    col.objects.link(o)
+    for p in me.polygons:
+        p.use_smooth = True
+    me.materials.append(material)
+    d = o.modifiers.new('dec', 'DECIMATE'); d.ratio = .6
+    apply_mods(o)
+    for p in o.data.polygons:
+        p.use_smooth = True
+    return o
+
+def sm(o, lv=1):
+    for p in o.data.polygons:
+        p.use_smooth = True
+    m = o.modifiers.new('sub', 'SUBSURF'); m.levels = lv
+    apply_mods(o)
+    return o
+
 root = empty('tiger')
-body = blobs('tg_body', [(0, -.22, .52, .3, (1, 1.15, 1)), (0, .05, .5, .29, (1, 1.2, .95)), (0, .3, .52, .28, (1.05, 1, 1)),
-                         (0, -.36, .6, .2), (0, .38, .62, .17)], .035, M['fur'])
-# stripes across the back and sides, a pale chest and belly
-paint(body, lambda x, y, z: z > .46 and math.sin(y * 19 + 0.4) > .55, 'stripe')
-paint(body, lambda x, y, z: (z < .36) or (y < -.36 and z < .62 and abs(x) < .17), 'light')
+HZ = .66   # head centre height
+# body: a soft pear with a fluffy ruff on the chest
+body = blobs2('tg_body', [(0, 0, .3, .2, (1, .9, 1.15)), (0, 0, .2, .19, (1.05, .95, .8))] +
+              fluff(0, 0, .3, .2, .17, .22, 40, .075, 1.35, 2, zmin=-.5, inset=.72) +
+              fluff(0, -.08, .4, .15, .1, .11, 26, .06, 1.5, 5, keep=lambda x, y, z: y < -.2, inset=.8), .02, M['fur'])
+paint(body, lambda x, y, z: y < -.1 and z > .18, 'light')
+paint(body, lambda x, y, z: y > .05 and z > .3 and math.sin(z * 34) > .55, 'furD')
 body.parent = root
 
-# head: skull, cheeks, muzzle (pivot at the neck)
-head = empty('tg_head', (0, -.5, .78), root)
-skull = blobs('tg_skull', [(0, 0, 0, .23, (1.12, .95, .95)), (-.12, -.06, -.07, .12), (.12, -.06, -.07, .12), (0, -.17, -.08, .1, (1.2, .9, .8))], .03, M['fur'])
+# head (pivot at the neck)
+head = empty('tg_head', (0, 0, .47), root)
+hz = HZ - .47
+skull = blobs2('tg_skull', [((0, 0, hz), .27, (1.18, 1, .98), Quaternion()), ((-.15, -.1, hz - .07), .13, (1, 1, 1), Quaternion()), ((.15, -.1, hz - .07), .13, (1, 1, 1), Quaternion())] +
+               fluff(0, 0, hz, .3, .26, .27, 70, .07, 1.3, 3, skip=lambda x, y, z: y < -.5, inset=.74) +
+               fluff(0, -.02, hz - .09, .3, .17, .13, 40, .055, 1.7, 7, keep=lambda x, y, z: abs(x) > .6 and z < .4, inset=.86), .018, M['fur'])
 skull.location = head.location
-paint(skull, lambda x, y, z: z > .84 and abs(x) < .1 and math.sin(x * 60) > .2 and y > -.62, 'stripe')
-paint(skull, lambda x, y, z: y < -.62 and z < .74, 'light')
-skull.location = head.location
+paint(skull, lambda x, y, z: y < -.2 and z < HZ - .02 and abs(x) < .2, 'light')
+paint(skull, lambda x, y, z: z > HZ + .16 and abs(x) < .14 and math.sin(x * 70) > .3, 'furD')
 parts = [skull]
 for s in (-1, 1):
-    e = prim('cone', 'ear', (s * .14, -.47, .99), (.085, .06, .11), (math.radians(-8), math.radians(s * 14), 0), M['fur'], seg=4)
-    ei = prim('cone', 'eari', (s * .14, -.49, .985), (.05, .02, .075), (math.radians(-8), math.radians(s * 14), 0), M['pink'], seg=4)
-    eye = prim('sphere', 'eye', (s * .09, -.69, .81), (.055, .035, .06), material=M['eye'])
-    pu = prim('sphere', 'pupil', (s * .09, -.715, .81), (.014, .012, .05), material=M['pupil'])
-    hl = prim('sphere', 'hl', (s * .075, -.722, .835), (.012, .008, .012), material=M['white'])
-    parts += [e, ei, eye, pu, hl]
+    ear = sm(prim('cone', 'ear', (s * .19, .02, HZ + .27), (.1, .07, .12), (0, math.radians(s * 22), 0), M['fur'], seg=6))
+    eari = sm(prim('cone', 'eari', (s * .185, -.02, HZ + .25), (.06, .03, .08), (math.radians(-6), math.radians(s * 22), 0), M['nose'], seg=6))
+    tuft = sm(prim('cone', 'eart', (s * .18, -.035, HZ + .21), (.035, .02, .07), (math.radians(-10), math.radians(s * 14), 0), M['light'], seg=5))
+    eye = prim('sphere', 'eye', (s * .11, -.235, HZ - .02), (.072, .04, .088), material=M['eye'], u=20, v=14)
+    iris = prim('sphere', 'iris', (s * .11, -.262, HZ - .05), (.034, .01, .03), material=M['iris'], u=16, v=10)
+    hl = prim('sphere', 'hl', (s * .11 - .025, -.276, HZ + .02), (.024, .01, .026), material=M['white'], u=10, v=8)
+    hl2 = prim('sphere', 'hl2', (s * .11 + .02, -.276, HZ - .045), (.011, .006, .011), material=M['white'], u=8, v=6)
+    bl = prim('sphere', 'blush', (s * .18, -.205, HZ - .1), (.05, .012, .03), (0, 0, math.radians(s * -25)), M['blush'], u=12, v=8)
+    bpy.data.objects.remove(iris, do_unlink=True)
+    parts += [ear, eari, tuft, eye, hl, hl2, bl]
     for k in range(3):
-        w = prim('cyl', 'wh', (s * .19, -.7, .71 + k * .025), (.004, .004, .13), (0, math.radians(90 + s * (8 - k * 8)), math.radians(s * 12)), M['white'], seg=4)
-        parts.append(w)
-parts.append(prim('cone', 'nose', (0, -.745, .755), (.03, .02, .022), (math.radians(180), 0, 0), M['pink'], seg=3))
+        parts.append(prim('cyl', 'wh', (s * .25, -.22, HZ - .1 + k * .025), (.0035, .0035, .1), (0, math.radians(90 + s * (6 - k * 7)), math.radians(s * 18)), M['white'], seg=4))
+parts.append(sm(prim('cone', 'nose', (0, -.27, HZ - .085), (.026, .018, .018), (math.radians(180), 0, 0), M['nose'], seg=3)))
+for s in (-1, 1):
+    parts.append(prim('torus', 'mouth', (s * .022, -.262, HZ - .1), (1, 1, 1), (math.radians(-90), 0, 0), M['eye'], R=.022, r=.005, arc=math.pi))
 for o in parts:
     bake(o)
 hd = join(parts, 'tg_headmesh')
@@ -212,49 +285,44 @@ set_origin(hd, head.location)
 hd.parent = head
 hd.location = (0, 0, 0)
 
-# legs: pivot at the top, paw at the bottom
-for nm, x, y in (('tg_leg_fl', -.15, -.3), ('tg_leg_fr', .15, -.3), ('tg_leg_bl', -.16, .3), ('tg_leg_br', .16, .3)):
-    piv = empty(nm, (x, y, .5), root)
-    lp = [prim('sphere', 'lt', (0, 0, 0), (.1, .11, .11), material=M['fur']),
-          prim('cyl', 'ls', (0, 0, -.2), (.072, .072, .2), material=M['fur'], seg=12),
-          prim('sphere', 'lk', (0, 0, -.2), (.078,) * 3, material=M['fur']),
-          prim('sphere', 'lp', (0, -.035, -.42), (.085, .11, .055), material=M['light'])]
-    for o in lp:
-        o.location = Vector(o.location) + piv.location
-        bake(o)
-    leg = join(lp, nm + 'm')
-    for f in leg.data.polygons:
-        f.use_smooth = True
-    paint(leg, lambda X, Y, Z: Z > .18 and Z < .34 and math.sin(Z * 45) > .55, 'stripe')
-    set_origin(leg, piv.location)
-    leg.parent = piv
-    leg.location = (0, 0, 0)
+# short arms (pivot at the shoulder) and stubby legs (pivot at the hip), with round paws
+for nm, x, z, ln, r, foot in (('tg_arm_l', -.17, .4, .17, .055, False), ('tg_arm_r', .17, .4, .17, .055, False), ('tg_leg_l', -.09, .17, .13, .07, True), ('tg_leg_r', .09, .17, .13, .07, True)):
+    piv = empty(nm, (x, 0, z), root)
+    tilt = (1 if x > 0 else -1) * (.35 if not foot else .0)
+    lp = blobs2(nm + 'm', [((0, 0, 0), r * 1.1, (1, 1, 1), Quaternion()), ((math.sin(tilt) * ln * .5, 0, -ln * .5), r, (1, 1, 1.2), Quaternion()),
+                           ((math.sin(tilt) * ln, -.03 if foot else 0, -ln - (.0 if not foot else .03)), r * (1.15 if foot else 1), (1.05, 1.35 if foot else 1, .8), Quaternion())] +
+                fluff(math.sin(tilt) * ln * .45, 0, -ln * .45, r * .9, r * .9, ln * .55, 14, .04, 1.3, 4, inset=.7), .015, M['fur'])
+    lp.location = piv.location
+    paint(lp, lambda X, Y, Z, z0=z, ln=ln: Z < z0 - ln * .8, 'light')
+    set_origin(lp, piv.location)
+    lp.parent = piv
+    lp.location = (0, 0, 0)
 
-# tail: three links, each a child of the last, curling up
-prev, p = root, Vector((0, .52, .62))
+# tail: a big fluffy plume in three links, curling up behind
+prev, p = root, Vector((0, .16, .2))
 for i in range(3):
-    th = math.radians(-60 + i * 22)
+    th = math.radians(-70 + i * 30)
     d = Vector((0, -math.sin(th), math.cos(th)))
     piv = empty('tg_tail%d' % (i + 1), tuple(p), prev)
-    r = .055 - i * .008
-    seg = prim('cyl', 'tg_tailm%d' % (i + 1), (0, 0, 0), (r, r, .1), (th, 0, 0), M['stripe' if i % 2 else 'fur'], seg=10)
-    bake(seg)
-    seg.location = tuple(d * .1)
-    seg.parent = piv
-    tip = prim('sphere', 'tg_tipm%d' % (i + 1), tuple(d * .2), (r,) * 3, material=M['stripe' if i >= 1 else 'fur'])
-    tip.parent = piv
-    prev, p = piv, d * .2
+    rr = (.075, .095, .085)[i]
+    tm = blobs2('tg_tailm%d' % (i + 1), [(tuple(d * .09), rr, (1, 1, 1.2), Quaternion())] + fluff(*(d * .09), rr, rr, .1, 22, .05, 1.4, i + 2, inset=.75), .015, M['light' if i == 2 else 'fur'])
+    if i < 2:
+        paint(tm, lambda X, Y, Z: math.sin(Z * 40 + Y * 20) > .6, 'furD')
+    tm.parent = piv
+    prev, p = piv, d * .18
 
 # ============================ SIR HAAR (boss) ============================
 haar = empty('haar', (6, 0, 1.5))
 cl = blobs('hr_body', [(0, 0, 0, .9), (-.85, .1, -.15, .7), (.85, .05, -.1, .72), (-.45, .2, .55, .62), (.4, .15, .6, .66), (0, .3, .95, .5),
-                       (-1.35, .2, -.35, .45), (1.35, .2, -.3, .48), (0, .1, -.45, .75, (1.6, 1, .6))], .09, M['cloud'])
+                       (-1.35, .2, -.35, .45), (1.35, .2, -.3, .48), (0, .1, -.45, .75, (1.6, 1, .6))], .05, M['cloud'])
 paint(cl, lambda x, y, z: z < -.5, 'cloudD')
 cl.parent = haar
 for s in (-1, 1):
-    ew = prim('sphere', 'hr_eye', (s * .32, -.78, .25), (.2, .08, .24), material=M['white'])
-    ep = prim('sphere', 'hr_pupil', (s * .3, -.85, .2), (.08, .04, .1), material=M['pupil'])
-    for o in (ew, ep):
+    ew = prim('sphere', 'hr_eye', (s * .34, -.82, .22), (.15, .07, .19), material=M['eye'], u=20, v=14)
+    h1 = prim('sphere', 'hr_hl', (s * .34 - .05, -.88, .3), (.05, .02, .06), material=M['white'], u=10, v=8)
+    h2 = prim('sphere', 'hr_hl2', (s * .34 + .05, -.88, .14), (.025, .012, .025), material=M['white'], u=8, v=6)
+    bl = prim('sphere', 'hr_blush', (s * .62, -.7, -.05), (.14, .03, .08), material=M['blush'], u=12, v=8)
+    for o in (ew, h1, h2, bl):
         bake(o)
         o.parent = haar
 brows = join([prim('cube', 'b', (s * .32, -.84, .55), (.22, .04, .05), (0, math.radians(-s * 24), 0), M['cloudD']) for s in (-1, 1)], 'hr_brows')
@@ -263,11 +331,11 @@ fr = prim('torus', 'hr_frown', (0, -.86, -.12), (1, 1, 1), (math.radians(90), 0,
 fr.parent = haar
 sm = prim('torus', 'hr_smile', (0, -.86, -.02), (1, 1, 1), (math.radians(90), math.radians(180), 0), M['pupil'], R=.22, r=.035, arc=math.pi)
 sm.parent = haar
-cr = [prim('cyl', 'c', (0, .1, 1.22), (.32, .32, .1), material=M['gold'], seg=16)]
+cr = [prim('cyl', 'c', (0, .1, 1.12), (.32, .32, .1), material=M['gold'], seg=16)]
 for i in range(5):
     a = i / 5 * 2 * math.pi
-    cr.append(prim('cone', 'c', (math.cos(a) * .27, .1 + math.sin(a) * .27, 1.42), (.08, .08, .12), material=M['gold'], seg=6))
-    cr.append(prim('sphere', 'c', (math.cos(a) * .27, .1 + math.sin(a) * .27, 1.56), (.05,) * 3, material=M['red'], u=8, v=6))
+    cr.append(prim('cone', 'c', (math.cos(a) * .27, .1 + math.sin(a) * .27, 1.32), (.08, .08, .12), material=M['gold'], seg=6))
+    cr.append(prim('sphere', 'c', (math.cos(a) * .27, .1 + math.sin(a) * .27, 1.46), (.05,) * 3, material=M['red'], u=8, v=6))
 for o in cr:
     bake(o)
 crown = join(cr, 'hr_crown')

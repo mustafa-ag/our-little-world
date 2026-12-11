@@ -6239,21 +6239,24 @@ function a2Pop(on){if(A2.pop===on)return;A2.pop=on;try{a2PopInit();A2.popPass.en
   else if(A2.look0!=null){LOOK.on=A2.look0;LOOK.pass.enabled=A2.look0;A2.look0=null}skyApply()}catch(e){dbgNote('bright look',e)}}
 {const _sa=skyApply;skyApply=function(){_sa();if(!A2.pop||!sun)return;try{renderer.toneMappingExposure*=1.12;hemiL.intensity*=1.25;if(bloom)bloom.strength=Math.max(bloom.strength,.35)}catch(e){}}}
 // ---- Tiger ----
-function a2TigerMake(){if(A2.tiger)return A2.tiger;const t=a2Clone('tiger');if(!t)return null;const g=new THREE.Group();g.add(t);t.scale.setScalar(1.15);
- const P={head:a2Part(t,'tg_head'),tail:[a2Part(t,'tg_tail1'),a2Part(t,'tg_tail2'),a2Part(t,'tg_tail3')],legs:['tg_leg_fl','tg_leg_fr','tg_leg_bl','tg_leg_br'].map(n=>a2Part(t,n)),body:a2Part(t,'tg_body')};
+function a2TigerMake(){if(A2.tiger)return A2.tiger;const t=a2Clone('tiger');if(!t)return null;const g=new THREE.Group();g.add(t);t.scale.setScalar(1.2);
+ const P={head:a2Part(t,'tg_head'),tail:[a2Part(t,'tg_tail1'),a2Part(t,'tg_tail2'),a2Part(t,'tg_tail3')],legs:['tg_leg_l','tg_leg_r'].map(n=>a2Part(t,n)),arms:['tg_arm_l','tg_arm_r'].map(n=>a2Part(t,n)),body:a2Part(t,'tg_body'),inner:t};
  g.userData.P=P;g.visible=false;scene.add(g);A2.tiger=g;return g}
 function a2TigerSet(on){const g=a2TigerMake();if(!g){if(on)dbgNote('tiger','the Blender kit is not loaded');return}A2.tigerOn=on;g.visible=on;her.visible=!on;
  if(on){A2.camD=camDist;camDist=Math.min(camDist,4.2)}else if(A2.camD){camDist=A2.camD;A2.camD=null}}
 function a2TigerTick(dt,t){const g=A2.tiger;if(!g||!A2.tigerOn)return;const P=her.position,u=g.userData.P;her.visible=false;g.visible=!SC.on||A2.tigerScene;
  g.position.copy(P);g.rotation.y=ps.face;const sp=ps.speed;A2.ph+=dt*(2+sp*2.3);const air=!ps.ground,k=Math.min(1,sp/3);
- u.legs.forEach((l,i)=>{if(!l)return;const off=[0,Math.PI,Math.PI,0][i];l.rotation.x=air?(i<2?-.7:.7):Math.sin(A2.ph+off)*.65*k});
+ // two little legs and two little arms: a waddle on the ground, arms up in the air
+ u.legs.forEach((l,i)=>{if(!l)return;l.rotation.x=air?(i?-.5:.35):Math.sin(A2.ph+i*Math.PI)*.75*k});
+ u.arms.forEach((a,i)=>{if(!a)return;const s=i?1:-1;a.rotation.x=A2.carry?-1.35:air?-2.4:-Math.sin(A2.ph+i*Math.PI)*.6*k;a.rotation.y=0;a.rotation.z=air?s*.3:s*(.08+.05*Math.sin(t*2))});
+ if(u.inner)u.inner.rotation.z=Math.sin(A2.ph)*.07*k;
  u.tail.forEach((s,i)=>{if(s){s.rotation.x=(air?-.3:0)+Math.sin(t*3+i*.7)*.12;s.rotation.y=Math.sin(t*2.4+i*.9)*(.25+i*.12)}});
  if(u.head){u.head.rotation.x=Math.sin(A2.ph*2)*.05*k;u.head.rotation.y=Math.sin(t*.7)*.15*(1-k)}
- if(u.body)u.body.position.y=Math.abs(Math.sin(A2.ph))*.03*k;
+ if(u.inner)u.inner.position.y=Math.abs(Math.sin(A2.ph))*.05*k;
  // a cat is quicker than a person
  if(!SC.lock&&!dlg&&sp>.3){const nx=P.x+Math.sin(ps.face)*sp*dt*.3,nz=P.z+Math.cos(ps.face)*sp*dt*.3;if(walkable(nx,nz)&&!inBuilding(nx,nz,.3)&&groundAt(nx,nz)-P.y<=.8){P.x=nx;P.z=nz}}
  // the present rides on her back
- if(A2.present&&A2.carry){A2.present.position.set(P.x-Math.sin(ps.face)*.1,P.y+.95,P.z-Math.cos(ps.face)*.1);A2.present.rotation.y=ps.face}}
+ if(A2.present&&A2.carry){A2.present.position.set(P.x+Math.sin(ps.face)*.32,P.y+.42,P.z+Math.cos(ps.face)*.32);A2.present.rotation.y=ps.face}}
 {const _j=jump;jump=function(){if(A2.tigerOn&&!dlg&&!SC.lock&&ps.ground&&!driving){ps.vy=8.8;ps.ground=false;sfx('boing');return}_j()}}
 {const _pt=poseTick;poseTick=function(dt,t){_pt(dt,t);try{a2TigerTick(dt,t)}catch(e){dbgNote('tiger',e)}}}
 // everything of ours goes when a mission stops
@@ -6272,8 +6275,8 @@ function a2KitesTick(dt,t){const M=MS,P=her.position;let got=0;
  for(const K of A2.kites){const sx=K.x+Math.sin(t*.35+K.ph)*2.6,sz=K.z+Math.sin(t*.27+K.ph*1.3)*.8,ky=K.y+Math.sin(t*1.1+K.ph)*.5;K.g.position.set(sx,ky,sz);K.g.rotation.set(Math.sin(t*1.7+K.ph)*.15,Math.PI,Math.sin(t*1.3+K.ph)*.25);
   if(K.got){got++;K.charm.visible=false;K.str.visible=false;continue}
   const cy=K.h+Math.sin(t*2+K.ph)*.12;K.charm.position.set(sx,cy,sz);K.charm.rotation.y=t*2;const L=ky-1.2-cy;K.str.scale.y=Math.max(.1,L);K.str.position.set(sx,cy+L/2,sz);
-  const dh=Math.hypot(P.x-sx,P.z-sz),dy=cy-(P.y+1.05);if(dh<1.05&&Math.abs(dy)<.72){K.got=true;got++;M.n=(M.n||0)+1;chime('heart');_a2.v.set(sx,cy,sz);splash(_a2.v,12,0xff6fa5,1.1);
-   scCap('Moomoo',A2_TXT.beach[Math.min(M.n,A2_TXT.beach.length)-1],3.6)}
+  const dh=Math.hypot(P.x-sx,P.z-sz),dy=cy-(P.y+1.05);if(dh<1.05&&Math.abs(dy)<.72){K.got=true;got++;M.a2n=(M.a2n||0)+1;chime('heart');_a2.v.set(sx,cy,sz);splash(_a2.v,12,0xff6fa5,1.1);
+   scCap('Moomoo',A2_TXT.beach[Math.min(M.a2n,A2_TXT.beach.length)-1],3.6)}
   else if(dh<1.4&&dy>.72&&ps.ground)cbTip('jumpk','Jump for that one!',4)}
  return got}
 function a2WaveTick(dt,P){const W=A2.wave;if(!W)return;W.t+=dt;const k=W.t%W.period;let f=12;if(k>3.4&&k<5.2)f=12-6.8*Math.sin((k-3.4)/1.8*Math.PI/2);else if(k>=5.2&&k<7.2)f=5.2+6.8*((k-5.2)/2);if(k<.1)W.hit=false;
@@ -6286,8 +6289,8 @@ function a2HouseThings(){const M=MS;A2.cups=[];const cupAt=(x,y,z,c)=>{const g=n
   const h=new THREE.Mesh(new THREE.TorusGeometry(.06,.018,6,12),toonMat(c));h.position.set(.13,.12,0);g.add(h);g.position.set(x,y,z);mqAdd(g);A2.cups.push({g,x,z,y,down:false,vy:0})};
  cupAt(-7,2.05,1.2,0xff6fa5);cupAt(-5.4,2.75,-3.25,0x7fd4ff);cupAt(4.8,2.3,-4,0xffd36b);
  // fish treats along the way up
- M.fish=[];for(const [x,y,z] of[[-4,1.05,3.7],[-7,2.05,-.6],[-6,2.75,-3.25],[-2.5,3.45,-4.15],[1,3.45,-4.15]]){const f=new THREE.Group(),b=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),toonMat(0xff9a5c));b.scale.set(1.6,.8,.6);f.add(b);
-  const tl=new THREE.Mesh(new THREE.ConeGeometry(.1,.16,4),toonMat(0xff9a5c));tl.rotation.z=Math.PI/2;tl.position.x=-.22;f.add(tl);f.position.set(x,y+.35,z);mqAdd(f);M.fish.push({g:f,x,y,z,got:false})}
+ M.a2fish=[];for(const [x,y,z] of[[-4,1.05,3.7],[-7,2.05,-.6],[-6,2.75,-3.25],[-2.5,3.45,-4.15],[1,3.45,-4.15]]){const f=new THREE.Group(),b=new THREE.Mesh(new THREE.SphereGeometry(.12,10,8),toonMat(0xff9a5c));b.scale.set(1.6,.8,.6);f.add(b);
+  const tl=new THREE.Mesh(new THREE.ConeGeometry(.1,.16,4),toonMat(0xff9a5c));tl.rotation.z=Math.PI/2;tl.position.x=-.22;f.add(tl);f.position.set(x,y+.35,z);mqAdd(f);M.a2fish.push({g:f,x,y,z,got:false})}
  // the present, on top of the cupboards
  if(!A2.present){const g=new THREE.Group(),b=new THREE.Mesh(new THREE.BoxGeometry(.5,.4,.5),toonMat(0xff4f93));b.position.y=.2;g.add(b);
   for(const r of[0,Math.PI/2]){const rb=new THREE.Mesh(new THREE.BoxGeometry(.52,.42,.08),toonMat(0xffd36b));rb.position.y=.2;rb.rotation.y=r;g.add(rb)}
@@ -6298,9 +6301,9 @@ function a2HouseThings(){const M=MS;A2.cups=[];const cupAt=(x,y,z,c)=>{const g=n
  if(typeof hstHooverMesh==='function'){const g=hstHooverMesh();mqAdd(g);A2.hoov={g,x:0,z:.5,ph:0,cd:0}}}
 function a2HouseTick(dt,t){const M=MS,P=her.position;
  for(const c of A2.cups){if(c.down){if(c.y>0){c.vy-=18*dt;c.y=Math.max(0,c.y+c.vy*dt);c.g.position.y=c.y;c.g.rotation.z+=dt*9;if(c.y===0){sfx('thud');_a2.v.set(c.x,.1,c.z);splash(_a2.v,10,0xffffff,.9)}}continue}
-  if(Math.hypot(P.x-c.x,P.z-c.z)<.55&&Math.abs(P.y-c.y)<.4){c.down=true;c.vy=2.5;c.x+=Math.sin(ps.face)*.5;c.z+=Math.cos(ps.face)*.5;c.g.position.x=c.x;c.g.position.z=c.z;M.cups=(M.cups||0)+1;
-   scCap('Mama',['TIGER! My good cup!',"That was a wedding present!","…I didn't even like that one."][Math.min(2,M.cups-1)],2.6)}}
- for(const f of M.fish||[]){if(f.got)continue;f.g.rotation.y=t*2;f.g.position.y=f.y+.35+Math.sin(t*3+f.x)*.06;if(Math.hypot(P.x-f.x,P.z-f.z)<.6&&Math.abs(P.y-f.y)<.6){f.got=true;f.g.visible=false;sfx('grab');M.fishN=(M.fishN||0)+1;toast(`Fish treat ${M.fishN}/5`)}}
+  if(Math.hypot(P.x-c.x,P.z-c.z)<.55&&Math.abs(P.y-c.y)<.4){c.down=true;c.vy=2.5;c.x+=Math.sin(ps.face)*.5;c.z+=Math.cos(ps.face)*.5;c.g.position.x=c.x;c.g.position.z=c.z;M.a2cups=(M.a2cups||0)+1;
+   scCap('Mama',['TIGER! My good cup!',"That was a wedding present!","…I didn't even like that one."][Math.min(2,M.a2cups-1)],2.6)}}
+ for(const f of M.a2fish||[]){if(f.got)continue;f.g.rotation.y=t*2;f.g.position.y=f.y+.35+Math.sin(t*3+f.x)*.06;if(Math.hypot(P.x-f.x,P.z-f.z)<.6&&Math.abs(P.y-f.y)<.6){f.got=true;f.g.visible=false;sfx('grab');M.a2fishN=(M.a2fishN||0)+1;toast(`Fish treat ${M.a2fishN}/5`)}}
  const h=A2.hoov;if(h){h.ph+=dt*.55;h.x=Math.sin(h.ph)*5.2;h.z=.6+Math.sin(h.ph*1.7)*1.6;h.g.position.set(h.x,0,h.z);h.g.rotation.y=h.ph*3;h.cd-=dt;
   if(P.y<.3&&h.cd<=0&&Math.hypot(P.x-h.x,P.z-h.z)<.75){h.cd=1.4;sfx('boing');ps.vy=6;ps.ground=false;const a=Math.atan2(P.x-h.x,P.z-h.z);CB.kb={x:Math.sin(a)*5,z:Math.cos(a)*5,t:.35};toast(['HOOVER! Tiger hates the hoover.','Hsssss!','Not the hoover!'][(t|0)%3])}}
  if(A2.present&&!A2.carry){A2.present.rotation.y=t;if(Math.hypot(P.x-A2.present.position.x,P.z-A2.present.position.z)<.8&&P.y>3.2){A2.carry=true;chime('quest');scCap('Juju (as Tiger)',A2_TXT.tigerGot[0],2.8);
@@ -6366,7 +6369,7 @@ MISSIONS.anniv={
   const next=()=>{if(!this.mine())return;M.phase='talk';say('Moomoo',A2_TXT.next,()=>{if(!this.mine())return;a2Stage(1);travel(A2.BEACH)},MM.root)};
   try{sceneAnnivIntro(next)}catch(e){dbgNote('anniversary intro',e);if(SC.on)scEnd();next()}},
  // 1 ---- Kite Beach
- startBeach(){const M=MS;M.phase='talk';M.n=0;a2KitesBuild();say('Moomoo',A2_TXT.beachHi,()=>{if(this.mine()){M.phase='beach';toast(mobile?'Catch the hearts! Tap Jump for the high ones':'Catch the hearts! Space jumps')}},MM.root)},
+ startBeach(){const M=MS;M.phase='talk';M.a2n=0;a2KitesBuild();say('Moomoo',A2_TXT.beachHi,()=>{if(this.mine()){M.phase='beach';toast(mobile?'Catch the hearts! Tap Jump for the high ones':'Catch the hearts! Space jumps')}},MM.root)},
  beachTick(dt,t){const M=MS,P=her.position;const got=a2KitesTick(dt,t);a2WaveTick(dt,P);mqCard(`Kite Beach · catch the hearts ${got}/${A2.kites.length} · mind the waves`);
   if(got>=A2.kites.length){M.phase='talk';chime('quest');const fin=()=>{if(!this.mine())return;say('Moomoo',A2_TXT.beachEnd,()=>{if(!this.mine())return;a2Stage(2);travel(A2.HOUSE)},MM.root)};
    try{this.beachPhoto(fin)}catch(e){dbgNote('beach photo',e);fin()}}},
@@ -6379,7 +6382,7 @@ MISSIONS.anniv={
     tick(){scnCam(F,0,1.3,3.2,0,1.2,0);const pn=document.body.classList.contains('panel');if(hs.ph===0&&pn)hs.ph=1;else if(hs.ph===1&&!pn){hs.ph=2;scNext()}}}];
   try{hbInit();scStart();ACT.her=scnActor(hs,true);ACT.mm=scnActor(ms,false);scPlay(scnSteps('beach scene',steps,bail),fin,()=>{if(document.body.classList.contains('panel'))closePanel();photoReq=null})}catch(e){dbgNote('beach scene',e);fin()}},
  // 2 ---- Mama's house: Tiger
- startHouse(){const M=MS;M.phase='talk';M.fishN=0;M.cups=0;a2HouseThings();if(MM.ready){MM.goal=null;MM.hold={x:-1,z:4.6,face:Math.PI}}
+ startHouse(){const M=MS;M.phase='talk';M.a2fishN=0;M.a2cups=0;a2HouseThings();if(MM.ready){MM.goal=null;MM.hold={x:-1,z:4.6,face:Math.PI}}
   if(S.got.anv2t){this.startTiger(true);return}
   const lines=A2_TXT.mamaHi.slice(),step=()=>{if(!this.mine())return;const l=lines.shift();if(l)say(l[0],[l[1]],step);else say('Moomoo',A2_TXT.moomooIdea,()=>this.transform(),MM.root)};step()},
  transform(){const M=MS;if(!this.mine())return;M.phase='talk';const P=her.position,F=scnFrame(P.x,P.z,ps.face);let flag={};
@@ -6392,7 +6395,7 @@ MISSIONS.anniv={
  startTiger(resumed){const M=MS;if(!this.mine())return;if(!A2.tigerOn)a2TigerSet(true);a2Pop(true);M.phase='talk';
   say('Moomoo',resumed?['Tiger! Get the present. It is on top of the cupboards.']:A2_TXT.tigerTips,()=>{if(this.mine()){M.phase='tiger';mqGoal(2.6,-4.15,'Present',true)}},MM.root)},
  tigerTick(dt,t){const M=MS,P=her.position;a2HouseTick(dt,t);
-  if(!A2.carry)mqCard(`Climb up to the present · fish ${M.fishN||0}/5 · cups ${M.cups||0}/3`);
+  if(!A2.carry)mqCard(`Climb up to the present · fish ${M.a2fishN||0}/5 · cups ${M.a2cups||0}/3`);
   else{mqCard('Bring the present down to Moomoo');if(markers[0])markers[0].position.set(MM.ready?MM.root.position.x:-1,0,MM.ready?MM.root.position.z:4.6);else mqGoal(-1,4.6,'Moomoo',true);
    const R=MM.ready?MM.root.position:{x:-1,z:4.6};if(Math.hypot(P.x-R.x,P.z-R.z)<1.6&&P.y<.3){M.phase='talk';mqNoGoal();this.unTiger()}}},
  unTiger(){const M=MS;const P=her.position,F=scnFrame(P.x,P.z,ps.face);let flag={};
@@ -6403,11 +6406,11 @@ MISSIONS.anniv={
    {dur:3.2,enter(){scnCam(F,1.6,1.6,3.2,0,1.2,0,true);scCap('Moomoo','Welcome back.',2);if(A2.present){A2.present.visible=true}},tick(k){if(k>.6&&A2.present&&!flag.o){flag.o=1;_a2.v.copy(A2.present.position);_a2.v.y+=.5;splash(_a2.v,16,0xff6fa5,1.3);A2.present.visible=false;sfx('pop')}}}];
   try{scStart();scPlay(scnSteps('tiger back',steps,bail),fin,()=>{if(A2.tigerOn)a2TigerSet(false)})}catch(e){dbgNote('tiger back',e);a2TigerSet(false);fin()}},
  // 3 ---- Edinburgh: three memory stops, then Sir Haar
- startEdin(){const M=MS;M.phase='talk';a2Pop(true);M.stops=a2EdinPlan();M.si=0;
-  say('Moomoo',A2_TXT.edinHi,()=>{if(!this.mine())return;M.phase='walk';const s=M.stops[0];mqGoal(s.x,s.z,'Our place')},MM.root)},
- walkTick(dt,t){const M=MS,P=her.position,s=M.stops[M.si];mqCard(`Edinburgh · our places ${M.si}/${M.stops.length}`);
-  if(s&&Math.hypot(P.x-s.x,P.z-s.z)<2.6&&!driving){chime('heart');_a2.v.set(s.x,1.4,s.z);splash(_a2.v,14,0xff6fa5,1.2);const line=A2_TXT.edin[M.si]||'';M.si++;M.phase='talk';mqNoGoal();
-   say('Moomoo',[line],()=>{if(!this.mine())return;if(M.si<M.stops.length){M.phase='walk';const n=M.stops[M.si];mqGoal(n.x,n.z,'Our place')}else this.startHaar()},MM.root)}},
+ startEdin(){const M=MS;M.phase='talk';a2Pop(true);M.a2stops=a2EdinPlan();M.a2si=0;
+  say('Moomoo',A2_TXT.edinHi,()=>{if(!this.mine())return;M.phase='walk';const s=M.a2stops[0];mqGoal(s.x,s.z,'Our place')},MM.root)},
+ walkTick(dt,t){const M=MS,P=her.position,s=M.a2stops[M.a2si];mqCard(`Edinburgh · our places ${M.a2si}/${M.a2stops.length}`);
+  if(s&&Math.hypot(P.x-s.x,P.z-s.z)<2.6&&!driving){chime('heart');_a2.v.set(s.x,1.4,s.z);splash(_a2.v,14,0xff6fa5,1.2);const line=A2_TXT.edin[M.a2si]||'';M.a2si++;M.phase='talk';mqNoGoal();
+   say('Moomoo',[line],()=>{if(!this.mine())return;if(M.a2si<M.a2stops.length){M.phase='walk';const n=M.a2stops[M.a2si];mqGoal(n.x,n.z,'Our place')}else this.startHaar()},MM.root)}},
  startHaar(){const M=MS;M.phase='talk';const B=a2HaarSpawn();B.st='enter';B.t=0;cbStart();mqHud('boss');$('mbn').textContent='Sir Haar';$('mhb').style.width='100%';
   const lines=A2_TXT.haarIn.slice(),step=()=>{if(!this.mine())return;const l=lines.shift();if(l)say(l[0],[l[1]],step,B.g);else say('Moomoo',A2_TXT.haarTips,()=>{if(this.mine()){M.phase='boss';cbLives()}},MM.root)};
   setTimeout(step,1200);
