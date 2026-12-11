@@ -91,3 +91,23 @@ After many tries (hand-sculpted, then MakeHuman/MPFB, then a CellCog image-to-3D
 - Not done yet: the other old tap-style quests (ADNOC x2, Apartment 1701, London, Westminster, Edinburgh girls, Nour, Chloe,
   Saadiyat, Make It Yours).
 
+
+## Update, 11 Dec 2026 (evening): v19, the long anniversary
+- He found the anniversary too short and asked for a much longer mission (25-30 min) with a fun boss, Juju turning into
+  their cat Tiger (grey, long-haired; he showed a cute chibi standing-cat picture as the style), the world going bright and
+  cartoony from then on, and a journey through their places: Kite Beach, Downtown, inside Mama's house, their Edinburgh trip.
+- Build: `python3 tools/3d/v19/v19_patch.py <v18 index.html> <out> [kit url]` (adds `AS.ak`, the Menu text, and
+  `tools/3d/v19/anniv2_v19.js` before the Story marker). It replaces `MISSIONS.anniv`; the v18 anniversary helpers
+  (fireworks, intro scene, rocket ride, embrace scene, end cards) are reused.
+- Models: made in Blender by `tools/3d/kit/build_anniv.py` (mirrored on his Mac in the kit folder; builds in its own scene
+  `anniv_kit`, never touches other files) -> `public/3d/models/anniv_kit.glb`: `tiger` (parts tg_head, tg_arm_l/r,
+  tg_leg_l/r, tg_tail1..3, animated in code), `haar` (Sir Haar the cloud boss: hr_frown, hr_smile, hr_brows), `hr_hail`,
+  `kite`, `umbrella`, `sail`.
+- Flow, stage in `S.got.anv2` (0 Downtown sky words · 1 Kite Beach: 8 heart charms under kites, waves every 7.5 s ·
+  2 Mama's house (`mama_house_in`): Tiger transformation (`S.got.anv2t`), climb sofa -> bookshelf -> wall shelf -> cupboards
+  (or counter/fridge), fish treats, 3 cups to knock off, robot hoover, bring the present down · 3 Edinburgh: 3 stops then
+  Sir Haar (hail shadows, red-line swoop, hit while dizzy, 12 hp in 3 moods) · 4 Downtown: rocket ride, embrace and kiss,
+  her 7 fireworks, end cards). All her text is in `A2_TXT`. The bright look is `a2Pop(on)` (an extra ShaderPass).
+- Mission state keys on MS are prefixed `a2` (MS.cups belongs to the Coffee Run). The firework stall at 7/7 is fixed
+  (ends 3.5 s after the 7th even if she keeps tapping). Photos continue whether she taps Keep it or Close (`a2Photo`).
+- Tested end to end in the browser pane with ?dbg on branch claude/anniv-v19, then moved onto claude/3d-world.
