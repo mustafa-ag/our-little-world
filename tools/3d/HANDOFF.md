@@ -67,3 +67,27 @@ After many tries (hand-sculpted, then MakeHuman/MPFB, then a CellCog image-to-3D
   Testing while the browser pane is hidden (it then runs ~1 frame a second): fake the clock and step frames by hand,
   `clock.getDelta=()=>{clock.elapsedTime+=.05;return .05}` then call `frame()` in a loop with `requestAnimationFrame`
   stubbed out for the loop.
+
+### v18 missions added on 11 Dec (three agents in parallel, one file each)
+- Build list is now core, moomoo, mission, combat, look, scenes, mall, anniv, flowers, trucks, heist (`V18_EXTRA=name,name` adds
+  more for a trial build). New missions register themselves in `MQ_MENU` (mission_v18.js) and replace the old tap-style quest
+  in their own `mqInject` wrapper.
+- `flowers_v18.js` — "Flowers for Mama" (`q_flowers3d`, `MISSIONS.mama_flowers`, Damac Lagoons): gate cutscene → bees guarding
+  three beds (watering can) → sprinkler valves → boss Abu Shawk (hit his seed pods back) → carry the bouquet through gusts →
+  hug and tea cutscene. `flwCheat()` ends whatever is running, for testing.
+- `trucks_v18.js` — "Food Trucks" (`q_trucks3d`, `MISSIONS.food_trucks`, Hudayriyat): catch the order flung from Smash Dash →
+  run beside Saddle's hatch as it drives round → gulls dive at Moomoo's food tower (spatula) → boss Sheikh Seagull → cross the
+  cycle track → picnic cutscene and photo. Layout is planned at runtime in `TK.plan`.
+- `heist_v18.js` — "The Great Family Jewel Heist" (`q_heist3d`, `MISSIONS.jewel_heist`): moustache cutscene → Old Town at night,
+  torch cones and bins → Fadwa's flat (`fadwa_flat_in`): fairy-light wires, creaky boards → the safe opened by stomping play-mat
+  squares in order → boss Mr Whiskers (bat wool at him) → timed escape → Mama's garden cutscene at Damac.
+  Jump to a stage: `S.active='q_heist3d';S.step=0;S.got.heist_stage=N;spawnQuestThings()`.
+- Each agent left a node harness (fake THREE/DOM + autopilot) in `/home/claude/work/<name>/` in its session; those are not in the repo.
+- Things learned: Juju's Idle clip turns her head and upper body a lot, so anything stuck to her head must use the Head bone's
+  own axes (matrixWorld columns), not `ps.face` (the moustaches). His Avaturn rig has no `HeadTop_End`; its Head joint sits at
+  lip height. Reaching her mouth with his hand via `scnAim` kept going over her head, so in the picnic he flicks the fry instead.
+- The anniversary now ends with a P.S. firework ("I want my 500 AED btw" plus a winking face, `fwFace`), and day comes back when
+  she leaves Downtown afterwards (`annivNight`).
+- Not done yet: the other old tap-style quests (ADNOC x2, Apartment 1701, London, Westminster, Edinburgh girls, Nour, Chloe,
+  Saadiyat, Make It Yours).
+
