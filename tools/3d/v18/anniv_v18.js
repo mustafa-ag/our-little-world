@@ -37,9 +37,10 @@ function fwTick(dt){for(const f of FW.list.slice()){f.t+=dt;const {pos,dir,tgt,N
   f.m.material.opacity=op;f.m.geometry.attributes.position.needsUpdate=true}}
 function fwView(){if(!SC.on)return new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));const f=new THREE.Vector3();camera.getWorldDirection(f);f.y=0;if(f.lengthSq()<1e-6)f.set(0,0,-1);return f.normalize()}
 // write something in the sky in front of the viewer, sized to fit the screen (phones in portrait get more, shorter lines)
-function fwSay(text,o={}){const f=o.dir||fwView(),right=new THREE.Vector3(-f.z,0,f.x),V=o.eye||(SC.on||!her?camera.position:her.position),D=o.dist||95,asp=camera.aspect,vis=2*D*Math.tan(camera.fov*Math.PI/360)*asp,heart=text==='♥';
+function fwSay(text,o={}){// o.wrap: characters per line
+ const f=o.dir||fwView(),right=new THREE.Vector3(-f.z,0,f.x),V=o.eye||(SC.on||!her?camera.position:her.position),D=o.dist||95,asp=camera.aspect,vis=2*D*Math.tan(camera.fov*Math.PI/360)*asp,heart=text==='♥';
  const W=Math.min(o.maxW||(heart?20:72),vis*.8),c=o.c||new THREE.Vector3(V.x+f.x*D+right.x*(o.side||0),o.y||(42+Math.random()*10),V.z+f.z*D+right.z*(o.side||0));
- return fwLaunch({c,pts:heart?fwHeartPts():fwTextPts(fwWrap(text,asp<.8?11:asp<1.3?17:26)),w:W,color:o.color,hold:o.hold,right,rise:o.rise,quiet:o.quiet})}
+ return fwLaunch({c,pts:heart?fwHeartPts():fwTextPts(fwWrap(text,o.wrap||(asp<.8?11:asp<1.3?17:26))),w:W,color:o.color,hold:o.hold,right,rise:o.rise,quiet:o.quiet})}
 const FW_COLS=[0xffd36b,0xff6fa5,0x7fd4ff,0xc79bff,0x8cf5b0,0xff8a5c];
 function fwBloom(o={}){const f=o.dir||fwView(),right=new THREE.Vector3(-f.z,0,f.x),V=o.eye||(SC.on||!her?camera.position:her.position),D=(o.dist||100)+Math.random()*30,s=(Math.random()*2-1)*(o.spread||38);
  return fwLaunch({c:new THREE.Vector3(V.x+f.x*D+right.x*s,(o.y||34)+Math.random()*26,V.z+f.z*D+right.z*s),color:o.color||FW_COLS[(Math.random()*6)|0],quiet:o.quiet,n:200})}
@@ -84,7 +85,7 @@ function rkMesh(){const g=new THREE.Group(),bg=new THREE.CylinderGeometry(.42,.4
 function rkGate(sg){const r=(Math.random()*2-1)*6,y=-1.5+Math.random()*5,g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:0xff6fa5});
  for(let i=0;i<26;i++){const t=i/26*6.283,hx=16*Math.pow(Math.sin(t),3)/16*3,hy=(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/16*3+.4,b=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),m);b.position.set(hx,hy,0);g.add(b)}
  rkPos(sg,r,y,g.position);rkTan(sg,_rk.t);g.rotation.y=Math.atan2(_rk.t.x,_rk.t.z);scene.add(g);RK.items.push({k:'gate',s:sg,r,y,g})}
-function rkCloud(sc){const r=(Math.random()*2-1)*7,y=-2+Math.random()*6,g=cloudMesh();g.scale.setScalar(2.4);rkPos(sc,r,y-2.5,g.position);rkTan(sc,_rk.t);g.rotation.y=Math.atan2(-_rk.t.x,-_rk.t.z);scene.add(g);RK.items.push({k:'cloud',s:sc,r,y,g,dead:0})}
+function rkCloud(sc){const r=(Math.random()*2-1)*7,y=-2+Math.random()*6,g=cloudMesh();g.scale.setScalar(3);rkPos(sc,r,y-3,g.position);rkTan(sc,_rk.t);g.rotation.y=Math.atan2(-_rk.t.x,-_rk.t.z);scene.add(g);RK.items.push({k:'cloud',s:sc,r,y,g,dead:0})}
 function rkStart(done){rkStop();rkPlan();const sp=MS.spot;RK.on=true;RK.done=done;RK.s=Math.atan2(sp.z-RK.C[1],sp.x-RK.C[0])*RK.R;RK.r=RK.y=RK.vr=RK.vy=RK.v=0;RK.line=RK.pops=RK.end=RK.soak=RK.cd=RK.fr=RK.wt=0;RK.go=3.2;RK.next=RK.s+70;
  if(driving)toggleCar();if(!RK.g){RK.g=rkMesh();RK.g.rotation.order='YXZ'}scene.add(RK.g);SC.lock=true;her.visible=true;hbInit();if(!night)setNight(true);try{if(DTF&&!DTF.show)startShow(false,0)}catch(e){}
  ACT.her=(B,f)=>{poseHips(B,0,-.36,0);poseApply(B,f,POSES.sit,1);poseApply(B,f,{LA:[.15,-.55,.8],LF:[-.1,-.2,1],RA:[-.15,-.55,.8],RF:[.1,-.2,1]},1)};
@@ -94,11 +95,11 @@ function rkStop(){for(const it of RK.items)scene.remove(it.g);RK.items=[];if(RK.
  const sp=MS.spot;if(sp&&LOC==='dubai_downtown'){her.position.set(sp.x,groundAt(sp.x,sp.z),sp.z);ps.face=sp.face;yaw=sp.face+Math.PI;if(MM.ready)mmPlace()}}
 function rkFire(){if(!RK.on||RK.cd>0||RK.go>0)return;RK.cd=.28;sfx('swing');const nose=rkPos(RK.s+2.4,RK.r,RK.y,new THREE.Vector3());let tg=null,bd=80;
  for(const it of RK.items)if(it.k==='cloud'&&!it.dead){const ds=it.s-RK.s;if(ds>3&&ds<bd){bd=ds;tg=it}}
- if(tg){tg.dead=.3;fwLaunch({c:tg.g.position.clone().setY(tg.g.position.y+2.5),from:nose,rise:.3,n:110,R:5,size:.55,color:FW_COLS[RK.pops%6],quiet:1})}
+ if(tg){tg.dead=.3;fwLaunch({c:tg.g.position.clone().setY(tg.g.position.y+3),from:nose,rise:.3,n:110,R:5,size:.55,color:FW_COLS[RK.pops%6],quiet:1})}
  else fwLaunch({c:rkPos(RK.s+42,RK.r+(Math.random()*2-1)*6,RK.y+3+Math.random()*5,new THREE.Vector3()),from:nose,rise:.45,n:150,R:7,size:.6,color:FW_COLS[(Math.random()*6)|0],quiet:1})}
 function rkTick(dt,t){if(!RK.on)return;const ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x,iy=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+joy.y;
  RK.cd-=dt;if(RK.go>0){const b=Math.ceil(RK.go);RK.go-=dt;const a=Math.ceil(RK.go);if(a!==b){if(a>0){toast(String(a));sfx('beep')}else{toast('Hold on!');sfx('go')}}}
- if(RK.soak>0)RK.soak-=dt;const vt=RK.go>0?0:RK.soak>0?8:14.5+RK.line*.7;RK.v+=(vt-RK.v)*Math.min(1,dt*1.6);RK.s+=RK.v*dt;
+ if(RK.soak>0)RK.soak-=dt;const vt=RK.go>0?0:RK.soak>0?8:14.5+RK.line*.5;RK.v+=(vt-RK.v)*Math.min(1,dt*1.6);RK.s+=RK.v*dt;
  RK.vr+=(Math.max(-1,Math.min(1,ix))*9-RK.vr)*Math.min(1,dt*5);RK.vy+=(Math.max(-1,Math.min(1,iy))*7-RK.vy)*Math.min(1,dt*5);RK.r=Math.max(-9,Math.min(9,RK.r+RK.vr*dt));RK.y=Math.max(-5,Math.min(7,RK.y+RK.vy*dt));
  const pos=rkPos(RK.s,RK.r,RK.y,_rk.a),T=rkTan(RK.s,_rk.t),face=Math.atan2(T.x,T.z),bob=RK.go>0?Math.sin(t*3)*.12:0;pos.y+=bob;
  RK.g.position.copy(pos);RK.g.rotation.set(-RK.vy*.035,face,-RK.vr*.04);RK.g.userData.flame.scale.set(1+Math.random()*.3,1+Math.random()*.3,1.5+Math.random()*1.2);
@@ -110,7 +111,7 @@ function rkTick(dt,t){if(!RK.on)return;const ix=(keys.KeyD||keys.ArrowRight?1:0)
  for(const it of RK.items.slice()){const ds=it.s-RK.s,kill=()=>{scene.remove(it.g);RK.items=RK.items.filter(x=>x!==it)};
   if(it.k==='gate'){it.g.scale.setScalar(1+Math.sin(t*5)*.06);if(ds<0){kill();
     if(Math.hypot(RK.r-it.r,RK.y-it.y)<3.5){const m=ANV_MEM[RK.line];chime('heart');splash(pos,14,0xff6fa5,1.4);RK.line++;
-     {const wc=rkPos(it.s+62,0,3.5,new THREE.Vector3()),wd=wc.clone().sub(rkPos(it.s+30,0,0,_rk.b)).setY(0).normalize();RK.wc=wc;RK.wt=4;fwSay(m[0],{c:wc,dir:wd,dist:30,rise:.35,from:pos.clone(),maxW:24,color:FW_COLS[RK.line%6],hold:2.4})}scCap('Moomoo',m[1],4.4);
+     {const wc=rkPos(it.s+62,0,3.5,new THREE.Vector3()),wd=wc.clone().sub(rkPos(it.s+30,0,0,_rk.b)).setY(0).normalize();RK.wc=wc;RK.wt=4;fwSay(m[0],{c:wc,dir:wd,dist:30,rise:.35,from:pos.clone(),maxW:22,wrap:12,color:FW_COLS[RK.line%6],hold:2.4})}scCap('Moomoo',m[1],4.4);
      for(const d of[74,86,98])rkCloud(it.s+d);if(RK.line<ANV_MEM.length)RK.next=it.s+128;else{RK.end=it.s+112;for(let k=0;k<5;k++)setTimeout(()=>{if(RK.on)fwLaunch({c:rkPos(RK.s+40+Math.random()*25,(Math.random()*2-1)*16,4+Math.random()*10,new THREE.Vector3()),rise:.5,n:170,R:8,size:.6,color:FW_COLS[k%6],quiet:k>1})},700+k*520)}}
     else{toast('Missed it! Here it comes again');RK.next=it.s+58}}}
   else{it.g.position.y+=Math.sin(t*2+it.s)*dt*.4;if(it.dead){it.dead-=dt;if(it.dead<=0){kill();RK.pops++;sfx('pop');continue}}
@@ -204,7 +205,8 @@ function sceneAnnivDance(done){const sp=MS.spot,F=scnFrame(sp.x,sp.z,sp.face),hs
    // the photo: both turn to the camera, out over the water
    {enter(){const h=F.pt(.34,0),m=F.pt(-.38,0);hs.pin=h;hs.face=sp.face;if(mm)MM.hold={x:m[0],z:m[1],face:sp.face};scnPose(hs,{NK:[-.25,1,.05],SP:[-.1,1,0]});if(mm)scnPose(ms,{LA:[.75,-.2,.2],LF:[.9,-.1,.3]});
      scnCam(F,.1,1.45,3.1,0,1.25,0,true);
-     scCap('Moomoo','One for the wall. Smile.',2.4);try{takePhoto('Our anniversary',()=>{if(!S.memories.includes('mem_anniv')){/* added with the reward */}scNext()})}catch(e){scNext()}},tick(){scnCam(F,.1,1.45,3.1,0,1.25,0)}},
+     scCap('Moomoo','One for the wall. Smile.',2.4);hs.ph=0;const nx=()=>{if(hs.ph<2){hs.ph=2;scNext()}};try{takePhoto('Our anniversary',nx)}catch(e){nx()}},
+    tick(){scnCam(F,.1,1.45,3.1,0,1.25,0);const p=document.body.classList.contains('panel');if(hs.ph===0&&p)hs.ph=1;else if(hs.ph===1&&!p){hs.ph=2;scNext()}}},// closing the photo any other way moves on too
    {dur:1.2,enter(){scnPose(hs,null);if(mm)scnPose(ms,null)}}];
   scStart();ACT.her=scnActor(hs,true);ACT.mm=scnActor(ms,false);scPlay(scnSteps('dance scene',steps,bail),fin,()=>{if(document.body.classList.contains('panel'))closePanel();photoReq=null});
  }catch(e){dbgNote('dance scene',e);fin()}}
