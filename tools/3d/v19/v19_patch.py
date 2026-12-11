@@ -1,4 +1,4 @@
-"""v19: the long anniversary (Kite Beach, Mama's house and Tiger, Edinburgh and Sir Haar, then the rocket ride and fireworks).
+"""v19: the long anniversary, and a third look (Menu → Look: Fortnite, beta) (Kite Beach, Mama's house and Tiger, Edinburgh and Sir Haar, then the rocket ride and fireworks).
 usage: python3 v19_patch.py <v18 index.html> <out index.html> [anniv kit glb url]
 Models come from tools/3d/kit/build_anniv.py (Blender) -> public/3d/models/anniv_kit.glb."""
 import sys, os
@@ -11,7 +11,9 @@ def R(a, b):
 url = sys.argv[3] if len(sys.argv) > 3 else 'models/anniv_kit.glb'
 R("tex:'tex/',base:''};", "ak:'%s',tex:'tex/',base:''};" % url)
 R("'Fireworks over the lake · Downtown Dubai'", "'Our places, Tiger, a boss and fireworks · about 25 min'")
-code = open(os.path.join(here, 'anniv2_v19.js')).read()
+R("head(wrap,'Look');btn(wrap,LOOK.on?'Look: Cartoon':'Look: Realistic',LOOK.on?'Tap for the realistic look':'Tap for the cartoon look',true,()=>{lookSet(!LOOK.on);openMenu()});box.prepend(wrap)}",
+  "head(wrap,'Look');lookMenu(wrap);box.prepend(wrap)}")
+code = open(os.path.join(here, 'anniv2_v19.js')).read() + "\n" + open(os.path.join(here, 'lookfn_v19.js')).read()
 A = "// ---------- Story: people, quests, places"
 R(A, code + "\n" + A)
 open(sys.argv[2], 'w').write(s)

@@ -4192,7 +4192,7 @@ function mqMenuAdd(){if(!GD||!$('panel').classList.contains('on')||$('ptitle').t
  {const d2=S.done.includes('q_baba_spree3d');btn(wrap,"Baba's Card",d2?'Play it again · Yas Mall':(S.got.spree_stage?'Start over · Yas Mall':'Play now · Yas Mall'),true,()=>mqStartNow('q_baba_spree3d',MALL,'spree_stage'))}
  for(const m of MQ_MENU){const dn=S.done.includes(m.qid);btn(wrap,m.title,(dn?'Play it again':(S.got[m.stageKey]?'Start over':'Play now'))+' · '+m.place,true,()=>mqStartNow(m.qid,m.loc,m.stageKey))}
  if(MS.on)btn(wrap,'Leave this mission','You can pick it up again later',true,()=>{closePanel();const back=LOC===MALL,mi=MQ_MENU.find(m=>m.inside&&m.inside===LOC);S.active=null;S.step=0;save();mqStop();refreshQuestCard();spawnQuestThings();if(back)travel('abudhabi_yasmall');else if(mi)travel(mi.exit)});
- head(wrap,'Look');btn(wrap,LOOK.on?'Look: Cartoon':'Look: Realistic',LOOK.on?'Tap for the realistic look':'Tap for the cartoon look',true,()=>{lookSet(!LOOK.on);openMenu()});box.prepend(wrap)}
+ head(wrap,'Look');lookMenu(wrap);box.prepend(wrap)}
 {const _om=openMenu;openMenu=function(){_om();mqMenuAdd()}}
 $('menubtn').addEventListener('click',()=>setTimeout(mqMenuAdd,0));
 
@@ -6445,6 +6445,40 @@ MISSIONS.anniv={
    if(FW.shots>=7&&(FW.cool<-1.6||M.t7>3.5)){M.phase='talk';try{sceneAnnivTrailer(()=>this.win())}catch(e){dbgNote('trailer',e);if(SC.on)scEnd();this.win()}}}}};
 // the kite-beach waves and the tiger also run while a line of dialogue is up (the mission tick pauses for dialogue)
 {const _pf=placesFrame;placesFrame=function(dt){_pf(dt);try{if(MS.on&&MS.id==='anniv'&&LOC===A2.BEACH&&A2.kites.length&&!SC.on){a2KitesTick(0,clock.elapsedTime)}}catch(e){dbgNote('kites',e)}}}
+
+// ---------- v19 Look: "Fortnite" (beta), a third look next to Cartoon and Realistic ----------
+// Soft 3D shading (characters keep their normal materials: no flat cel bands, no ink), the flat hand-drawn ground,
+// a brighter warm sun with a strong sky-blue fill, glow (bloom) on bright things, less haze, and a punchy grade.
+// Menu → Look cycles Cartoon → Fortnite → Realistic. Saved per device in localStorage 'olw3d_fn'.
+const FN={on:false,pass:null,world:false,bloom0:null};
+function fnInit(){if(FN.pass)return;FN.pass=new ShaderPass({uniforms:{tDiffuse:{value:null},uAmt:{value:1}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`uniform sampler2D tDiffuse;uniform float uAmt;varying vec2 vUv;
+void main(){vec4 c0=texture2D(tDiffuse,vUv);vec3 c=c0.rgb;float l=dot(c,vec3(.299,.587,.114));
+ c=mix(vec3(l),c,1.+.42*uAmt);                       // richer colour
+ c=(c-.5)*(1.+.08*uAmt)+.5;                           // a little contrast
+ c+=vec3(-.01,.0,.035)*uAmt*(1.-l)*(1.-l);            // cool, clean shadows
+ c+=vec3(.03,.015,-.01)*uAmt*l*l;                     // warm highlights
+ c=pow(clamp(c,0.,1.),vec3(1.-.08*uAmt));
+ vec2 d=vUv-.5;c*=1.-.07*uAmt*dot(d,d)*2.;gl_FragColor=vec4(c,c0.a);}`});FN.pass.enabled=false;composer.addPass(FN.pass)}
+function fnSet(on,keep){FN.on=on;try{localStorage.setItem('olw3d_fn',on?'1':'0')}catch(e){}
+ try{fnInit();FN.pass.enabled=on;if(on){LOOK.on=false;LOOK.pass.enabled=false;if(FN.bloom0==null)FN.bloom0=bloom.enabled;bloom.enabled=true}
+  else{if(FN.bloom0!=null){bloom.enabled=FN.bloom0;FN.bloom0=null}if(FN.world){try{lookWorld(false)}catch(e){}FN.world=false;LOOK.world=null}}
+  if(typeof A2!=='undefined'&&A2.pop&&A2.popPass){A2.popPass.enabled=!on}
+  skyApply()}catch(e){dbgNote('fortnite look',e)}}
+// light and colour on top of each region's preset
+{const _sa=skyApply;skyApply=function(){_sa();if(!FN.on||!sun)return;try{
+  if(!night){renderer.toneMappingExposure*=1.1;hemiL.intensity=Math.max(.95,hemiL.intensity*1.7);sun.intensity*=1.08;scene.fog.density*=.45;SKYU.uFogQ.value.w*=.5;bloom.strength=.38;bloom.threshold=.82}
+  else{hemiL.intensity*=1.6;bloom.strength=.5}
+  if(SKY.grade){const g=SKY.grade.uniforms;g.uSat.value*=1.12;g.uVig.value*=.4}}catch(e){dbgNote('fortnite sky',e)}}}
+// keep it that way every frame: flat drawn ground on, cel characters off
+{const _lt=lookTick;lookTick=function(){if(!FN.on)return _lt();LOOK.on=false;LOOK.pass.enabled=false;
+  if(MATS&&!FN.world){try{lookWorld(true);FN.world=true;LOOK.world=false}catch(e){dbgNote('fortnite ground',e)}}
+  if(her)lookChars(false)}}
+// the anniversary's bright look steps aside when this one is on (it is already bright)
+{const _ap=a2Pop;a2Pop=function(on){if(FN.on){A2.pop=on;return}_ap(on)}}
+function lookMenu(wrap){const cur=FN.on?'Fortnite':LOOK.on?'Cartoon':'Realistic',next=FN.on?'Realistic':LOOK.on?'Fortnite':'Cartoon';
+ btn(wrap,'Look: '+cur,'Tap for the '+next+' look'+(next==='Fortnite'?' (new, beta)':''),true,()=>{if(next==='Fortnite')fnSet(true);else{fnSet(false);lookSet(next==='Cartoon')}openMenu()})}
+{let p='0';try{p=localStorage.getItem('olw3d_fn')||'0'}catch(e){}if(p==='1')setTimeout(()=>fnSet(true),0)}
 
 // ---------- Story: people, quests, places (from the 2D game's data) ----------
 let GD=null,LOC='dubai_oasis';
