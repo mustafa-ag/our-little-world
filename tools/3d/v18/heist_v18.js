@@ -28,10 +28,13 @@ function hstInit(){if(HST.st[0])return;for(let i=0;i<2;i++){const m=hstStacheMes
  const d=new THREE.Group(),h=tMesh(new THREE.CylinderGeometry(.016,.02,.5,8),0x8a5a33);h.position.y=.25;d.add(h);
  for(const [x,y,z,r,c] of[[0,.62,0,.12,0xff8fc4],[.06,.54,.04,.09,0xffc2de],[-.06,.55,-.03,.09,0xff6fa5],[0,.72,0,.07,0xffc2de]]){const p=new THREE.Mesh(new THREE.SphereGeometry(r,10,8),toonMat(c));p.position.set(x,y,z);d.add(p)}
  d.visible=false;scene.add(d);HST.duster=d}
-function hstStachePlace(g,B,face,vis){const h=B&&B.Head;g.visible=!!(vis&&h);if(!g.visible)return;const {v,u,w,f,x,m}=_hs;h.getWorldPosition(v);u.set(0,1,0);let H=.19;const top=B.HeadTop_End;
- if(top){top.getWorldPosition(w);w.sub(v);const l=w.length();if(l>.05){H=Math.min(.3,l);u.copy(w).divideScalar(l)}}
- f.set(Math.sin(face),0,Math.cos(face));f.addScaledVector(u,-f.dot(u));if(f.lengthSq()<1e-4)f.set(Math.sin(face),0,Math.cos(face));f.normalize();
- g.position.copy(v).addScaledVector(u,H*.3).addScaledVector(f,H*.62);x.crossVectors(u,f);m.makeBasis(x,u,f);g.quaternion.setFromRotationMatrix(m);g.scale.setScalar(H/.19*1.25)}
+// Stuck to the Head bone's own axes (its +Z is the face, +Y the crown), read straight from its world matrix: her head turns to
+// follow the camera and both of them get posed in cutscenes, so the body's facing angle is no use here. Offsets were tuned by eye:
+// her rig has HeadTop_End (head joint at the neck), his Avaturn rig does not (head joint at lip height).
+function hstStachePlace(g,B,face,vis){const h=B&&B.Head;g.visible=!!(vis&&h);if(!g.visible)return;const {v,u,w,f,x,m}=_hs;h.getWorldPosition(v);const e=h.matrixWorld.elements;
+ u.set(e[4],e[5],e[6]).normalize();f.set(e[8],e[9],e[10]).normalize();let up=.012,fw=.112,sc=1.1;const top=B.HeadTop_End;
+ if(top){top.getWorldPosition(w);const H=Math.max(.15,Math.min(.3,w.distanceTo(v)));up=H*.33;fw=H*.4;sc=H/.19*.6}
+ g.position.copy(v).addScaledVector(u,up).addScaledVector(f,fw);x.crossVectors(u,f);m.makeBasis(x,u,f);g.quaternion.setFromRotationMatrix(m);g.scale.setScalar(sc)}
 // every frame after the animation (from poseTick): stick the moustaches and the bangle on, keep the duster honest
 function hstPose(t){if(!HST.st[0])return;const vis=her.visible&&!driving,mm=MM.ready&&MM.root.visible,{v,u}=_hs;
  if(HST.stHand&&mm&&MM.bones.RightHand){handPos(MM.bones,'Right',v);const c=Math.cos(MM.face),s=Math.sin(MM.face);

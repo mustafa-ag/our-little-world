@@ -331,6 +331,8 @@ function sceneTruckPicnic(done){const props=[];let F=null;
   const cupH=add(cupMesh(),.82,sy+.1,-.02),cupM=add(cupMesh(),-.82,sy+.1,-.02);
   const gl=add(tkGullMesh(.55),3,F.y,1.9);gl.visible=false;gl.rotation.y=f+Math.PI;
   const headOf=(Bn,out)=>{(Bn.Head||Bn.Neck||Bn.Hips).getWorldPosition(out);return out};
+  // where his hand should end up when he feeds her: just in front of her mouth, on his side. The aim is corrected each frame from where the hand really is.
+  const fOff=new THREE.Vector3(),v3=new THREE.Vector3(),mouthOf=out=>{headOf(HB,out);out.y+=.03;out.x+=Math.sin(f)*.1+(seatM[0]-seatH[0])*.22;out.z+=Math.cos(f)*.1+(seatM[1]-seatH[1])*.22;return out};
   const place=()=>{hs.pin=seatH;hs.face=f;hs.sit=1;her.position.x=seatH[0];her.position.z=seatH[1];ps.face=f;her.rotation.y=f;if(mm){MM.goal=null;MM.hold={x:seatM[0],z:seatM[1],face:f};MM.root.position.x=seatM[0];MM.root.position.z=seatM[1];MM.face=f;ms.sit=1}
    TK.free=1;MM.carry2=0;if(TK.stack){const q=F.pt(-1.5,.05);TK.stack.position.set(q[0],F.y,q[1]);TK.stack.rotation.set(0,f,0);TK.stack.userData.tray.visible=false}};
   const camLake=(k,cut)=>scnCam(F,2.5-.3*k,1.6,2.5,0,.9,.1,cut),camClose=(k,cut)=>scnCam(F,.9-.2*k,1.35,2.2,0,1,.05,cut);
@@ -340,7 +342,7 @@ function sceneTruckPicnic(done){const props=[];let F=null;
    {dur:3.8,enter(){flag={};scCap('Moomoo','Burgers. Fries. Saddle. The sea.',2)},tick(k,dt,sec){camLake(k);if(sec>2.1&&!flag.a){flag.a=1;scCap('Juju','And one very angry seagull.',1.6)}}},
    // 2 he feeds her a fry
    {dur:4.8,enter(){flag={};camClose(0,true);scCap('Moomoo','Open. Quality control.',1.9);scnPose(hs,{SP:[-.1,1,.06],NK:[-.28,1,.12]});
-     if(mm){scnPose(ms,(t,dt,Bn,face)=>{if(flag.aim){headOf(HB,v);v.y-=.05}else{box.getWorldPosition(v);v.y+=.2}return scnAim(Bn,face,'Left',v,.12)});ms.after=Bn=>{if(flag.aim&&!flag.eat){handPos(Bn,'Left',v2);fry.position.copy(v2);fry.position.y+=.06}}}},
+     fOff.set(0,0,0);if(mm){scnPose(ms,(t,dt,Bn,face)=>{if(flag.aim){mouthOf(v).add(fOff)}else{box.getWorldPosition(v);v.y+=.2}return scnAim(Bn,face,'Left',v,.12)});ms.after=Bn=>{if(flag.aim&&!flag.eat){handPos(Bn,'Left',v2);mouthOf(v3).sub(v2);fOff.addScaledVector(v3,.25).clampLength(0,.8);fry.position.copy(v2);fry.position.y+=.06}}}},
     tick(k,dt,sec){camClose(k);if(k>.25&&!flag.aim){flag.aim=1;fry.visible=true;if(!mm){headOf(HB,v);fry.position.copy(v)}}
      if(k>.62&&!flag.eat){flag.eat=1;fry.visible=false;scnTone(240,.06,.06,'square');scnTone(200,.06,.06,'square',.1);scnPose(ms,null);if(A.Nod){A.Nod.reset().play();anim.nodT=.9}}
      if(k>.72&&!flag.c){flag.c=1;scCap('Juju','…Okay. Ten out of ten.',1.6)}},exit(){ms.after=null;scnPose(ms,null);scnPose(hs,null);fry.visible=false}},
