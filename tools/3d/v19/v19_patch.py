@@ -9,7 +9,7 @@ def R(a, b):
     assert s.count(a) == 1, a[:90]
     s = s.replace(a, b)
 url = sys.argv[3] if len(sys.argv) > 3 else 'models/anniv_kit.glb'
-R("tex:'tex/',base:''};", "ak:'%s',tex:'tex/',base:''};" % url)
+R("tex:'tex/',base:''};", "ak:'%s',akb:'%s',tex:'tex/',base:''};" % (url, sys.argv[4] if len(sys.argv) > 4 else 'models/kitebeach_fn.glb'))
 R("'Fireworks over the lake · Downtown Dubai'", "'Our places, Tiger, a boss and fireworks · about 25 min'")
 R("head(wrap,'Look');btn(wrap,LOOK.on?'Look: Cartoon':'Look: Realistic',LOOK.on?'Tap for the realistic look':'Tap for the cartoon look',true,()=>{lookSet(!LOOK.on);openMenu()});box.prepend(wrap)}",
   "head(wrap,'Look');lookMenu(wrap);box.prepend(wrap)}")

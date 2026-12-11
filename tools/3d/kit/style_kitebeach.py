@@ -149,7 +149,7 @@ for v in bm.verts:
     x, y = v.co.x * 90, v.co.y * 45 - 18
     v.co.x, v.co.y = x, y
     shore = max(0, min(1, (y - 6) / 9))
-    v.co.z = (math.sin(x * .18) * .35 + math.sin(x * .07 + y * .3) * .45 + math.cos(y * .25) * .25) * (1 - shore) * .9 - shore * 1.0 + .3
+    v.co.z = globals().get('DUNE', 1.0) * (math.sin(x * .18) * .35 + math.sin(x * .07 + y * .3) * .45 + math.cos(y * .25) * .25) * (1 - shore) * .9 - shore * 1.0 + .3
 sand = bm_obj('sand', bm, C['sand'])
 sea = cyl('sea', (0, 150, -.55), 220, .1, SEA, seg=64)
 shal = cyl('shallow', (0, 22, -.45), 1, .02, SHALLOW, seg=48); shal.scale = (95, 9, 1)
@@ -300,12 +300,13 @@ def kite(x, y, z, c1, c2, roll=0.0):
     for v in s.data.skin_vertices[0].data:
         v.radius = (.025, .025)
     s.data.materials.append(C['white'])
-for (x, y, z, a, b, r) in [(-6, 16, 11, 'red', 'yellow', .2), (5, 22, 14, 'blue', 'pink', -.15), (15, 14, 9, 'purple', 'teal', .25), (-18, 20, 12, 'orange', 'white', -.1)]:
-    kite(x, y, z, a, b, r)
+if not globals().get('NO_KITES'):
+    for (x, y, z, a, b, r) in [(-6, 16, 11, 'red', 'yellow', .2), (5, 22, 14, 'blue', 'pink', -.15), (15, 14, 9, 'purple', 'teal', .25), (-18, 20, 12, 'orange', 'white', -.1)]:
+        kite(x, y, z, a, b, r)
 
 # ---------------- Tiger (from the anniversary kit) on the sand ----------------
 kit = bpy.data.scenes.get('anniv_kit')
-if kit and 'tiger' in kit.objects:
+if kit and 'tiger' in kit.objects and not globals().get('NO_TIGER'):
     def take(o):
         cp = o.copy()
         col.objects.link(cp)

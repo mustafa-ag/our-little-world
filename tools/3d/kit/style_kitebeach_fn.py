@@ -5,6 +5,7 @@ import bpy, os, math
 from mathutils import Vector
 KIT = os.path.expanduser('~/Pictures/InkDefenders3D/our-little-world-3d/kit')
 g = {'__name__': '__style__', 'NO_RENDER': True}
+g.update(globals().get('PASS', {}))
 exec(compile(open(os.path.join(KIT, 'style_kitebeach.py')).read(), 'style_kitebeach.py', 'exec'), g)
 sc = bpy.data.scenes['style_kitebeach']
 col = sc.collection
@@ -108,12 +109,28 @@ try:
 except Exception as e:
     print('no bloom', e)
 
-cam = sc.camera
-def shot(name, loc, target):
-    cam.location = Vector(loc)
-    cam.rotation_euler = (Vector(target) - cam.location).to_track_quat('-Z', 'Y').to_euler()
-    sc.render.filepath = os.path.join(KIT, 'preview', name)
-    bpy.ops.render.render(write_still=True)
-shot('style_beach_fn_1.png', (3.5, -9.5, 2.6), (1.0, 10, 3.2))
-shot('style_beach_fn_2.png', (-22, -14, 9), (2, 14, 2))
-result = {'ok': True, 'vt': sc.view_settings.view_transform, 'look': sc.view_settings.look}
+if globals().get('EXPORT'):
+    # game export: plain colours (the exporter can't carry procedural textures), everything but the camera and the sun
+    for m in bpy.data.materials:
+        if not m.name.startswith('st_') or not m.use_nodes:
+            continue
+        b = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+        if b:
+            for l in list(b.inputs['Base Color'].links) + list(b.inputs['Normal'].links):
+                m.node_tree.links.remove(l)
+            b.inputs['Base Color'].default_value = m.diffuse_color
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in col.objects:
+        o.select_set(o.type in ('MESH', 'EMPTY'))
+    bpy.ops.export_scene.gltf(filepath=EXPORT, export_format='GLB', use_selection=True, use_active_scene=True, export_apply=True, export_yup=True, export_animations=False)
+    result = {'export': EXPORT, 'bytes': os.path.getsize(EXPORT), 'tris': sum(len(o.data.polygons) for o in col.objects if o.type == 'MESH')}
+else:
+    cam = sc.camera
+    def shot(name, loc, target):
+        cam.location = Vector(loc)
+        cam.rotation_euler = (Vector(target) - cam.location).to_track_quat('-Z', 'Y').to_euler()
+        sc.render.filepath = os.path.join(KIT, 'preview', name)
+        bpy.ops.render.render(write_still=True)
+    shot('style_beach_fn_1.png', (3.5, -9.5, 2.6), (1.0, 10, 3.2))
+    shot('style_beach_fn_2.png', (-22, -14, 9), (2, 14, 2))
+    result = {'ok': True, 'vt': sc.view_settings.view_transform, 'look': sc.view_settings.look}
