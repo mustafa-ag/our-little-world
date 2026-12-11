@@ -4882,13 +4882,15 @@ const _rk={a:new THREE.Vector3(),b:new THREE.Vector3(),c:new THREE.Vector3(),t:n
 function rkPos(s,r,y,out){const th=s/RK.R;return out.set(RK.C[0]+RK.R*Math.cos(th)-Math.cos(th)*r,RK.alt+2.5*Math.sin(th*2)+y,RK.C[1]+RK.R*Math.sin(th)-Math.sin(th)*r)}// r = metres to the rider's right
 function rkTan(s,out){const th=s/RK.R;return out.set(-Math.sin(th),0,Math.cos(th))}
 function rkPlan(){const c=(DTF&&DTF.c)||[MS.spot.x+Math.sin(MS.spot.face)*45,MS.spot.z+Math.cos(MS.spot.face)*45];RK.C=[c[0],c[1]];RK.alt=17;RK.R=0;
- for(const R of[56,50,44,38,32]){let ok=true;for(let i=0;i<40&&ok;i++){const th=i/40*6.283;for(const k of[R-9,R,R+9])if(inBuilding(c[0]+Math.cos(th)*k,c[1]+Math.sin(th)*k,5)){ok=false;break}}if(ok){RK.R=R;break}}
- if(!RK.R){RK.R=34;RK.alt=46}}
+ // the widest loop whose whole width only passes over low things (planters, lamps): she can dip to alt-7.5
+ const top=R=>{let mx=0;for(let i=0;i<60;i++){const th=i/60*6.283;for(const k of[R-9,R,R+9]){const x=c[0]+Math.cos(th)*k,z=c[1]+Math.sin(th)*k;for(const b of blds){const q=b.bb;if(x<q[0]-5||x>q[2]+5||z<q[1]-5||z>q[3]+5)continue;if(inRing(x,z,b.r)||ringDist(x,z,b.r)<5)mx=Math.max(mx,b.h||0)}}}return mx};
+ for(const R of[56,50,44,38,32])if(top(R)<8){RK.R=R;break}
+ if(!RK.R){RK.R=40;RK.alt=top(40)+12}}
 function rkMesh(){const g=new THREE.Group(),bg=new THREE.CylinderGeometry(.42,.42,3,18);bg.rotateX(Math.PI/2);const body=tMesh(bg,0xff4f5e);g.add(body);
  for(const z of[-.9,.5]){const sg=new THREE.CylinderGeometry(.435,.435,.34,18);sg.rotateX(Math.PI/2);const st=new THREE.Mesh(sg,toonMat(0xffffff));st.position.z=z;g.add(st)}
  const ng=new THREE.ConeGeometry(.42,1,18);ng.rotateX(Math.PI/2);const nose=tMesh(ng,0xffc23f);nose.position.z=2;g.add(nose);
  for(let i=0;i<3;i++){const f=tMesh(new THREE.BoxGeometry(.06,.7,.8),0xffc23f),a=i*2.094+Math.PI;f.position.set(Math.sin(a)*.55,Math.cos(a)*.55,-1.3);f.rotation.z=-a;g.add(f)}
- const fl=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),new THREE.MeshBasicMaterial({color:0xffe08a}));fl.position.z=-1.7;fl.scale.z=1.8;g.add(fl);g.userData.flame=fl;return g}
+ const fl=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),new THREE.MeshBasicMaterial({color:0xffe08a}));fl.position.z=-1.75;fl.scale.z=1.8;g.add(fl);g.userData.flame=fl;return g}
 function rkGate(sg){const r=(Math.random()*2-1)*6,y=-1.5+Math.random()*5,g=new THREE.Group(),m=new THREE.MeshBasicMaterial({color:0xff6fa5});
  for(let i=0;i<26;i++){const t=i/26*6.283,hx=16*Math.pow(Math.sin(t),3)/16*3,hy=(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))/16*3+.4,b=new THREE.Mesh(new THREE.SphereGeometry(.2,8,6),m);b.position.set(hx,hy,0);g.add(b)}
  rkPos(sg,r,y,g.position);rkTan(sg,_rk.t);g.rotation.y=Math.atan2(_rk.t.x,_rk.t.z);scene.add(g);RK.items.push({k:'gate',s:sg,r,y,g})}
@@ -4906,10 +4908,10 @@ function rkFire(){if(!RK.on||RK.cd>0||RK.go>0)return;RK.cd=.28;sfx('swing');cons
  else fwLaunch({c:rkPos(RK.s+42,RK.r+(Math.random()*2-1)*6,RK.y+3+Math.random()*5,new THREE.Vector3()),from:nose,rise:.45,n:150,R:7,size:.6,color:FW_COLS[(Math.random()*6)|0],quiet:1})}
 function rkTick(dt,t){if(!RK.on)return;const ix=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0)+joy.x,iy=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0)+joy.y;
  RK.cd-=dt;if(RK.go>0){const b=Math.ceil(RK.go);RK.go-=dt;const a=Math.ceil(RK.go);if(a!==b){if(a>0){toast(String(a));sfx('beep')}else{toast('Hold on!');sfx('go')}}}
- if(RK.soak>0)RK.soak-=dt;const vt=RK.go>0?0:RK.soak>0?8:15.5;RK.v+=(vt-RK.v)*Math.min(1,dt*1.6);RK.s+=RK.v*dt;
+ if(RK.soak>0)RK.soak-=dt;const vt=RK.go>0?0:RK.soak>0?8:14.5+RK.line*.7;RK.v+=(vt-RK.v)*Math.min(1,dt*1.6);RK.s+=RK.v*dt;
  RK.vr+=(Math.max(-1,Math.min(1,ix))*9-RK.vr)*Math.min(1,dt*5);RK.vy+=(Math.max(-1,Math.min(1,iy))*7-RK.vy)*Math.min(1,dt*5);RK.r=Math.max(-9,Math.min(9,RK.r+RK.vr*dt));RK.y=Math.max(-5,Math.min(7,RK.y+RK.vy*dt));
  const pos=rkPos(RK.s,RK.r,RK.y,_rk.a),T=rkTan(RK.s,_rk.t),face=Math.atan2(T.x,T.z),bob=RK.go>0?Math.sin(t*3)*.12:0;pos.y+=bob;
- RK.g.position.copy(pos);RK.g.rotation.set(-RK.vy*.035,face,-RK.vr*.04);RK.g.userData.flame.scale.set(1+Math.random()*.3,1+Math.random()*.3,1.6+Math.random()*.9);
+ RK.g.position.copy(pos);RK.g.rotation.set(-RK.vy*.035,face,-RK.vr*.04);RK.g.userData.flame.scale.set(1+Math.random()*.3,1+Math.random()*.3,1.5+Math.random()*1.2);
  her.position.set(pos.x+T.x*.35,pos.y-.02,pos.z+T.z*.35);ps.face=face;her.rotation.y=face;ps.vy=0;ps.speed=0;
  if(MM.ready){MM.goal=null;MM.hold={x:pos.x-T.x*.5,z:pos.z-T.z*.5,face,y:pos.y-.02}}
  if((RK.fr++&1)===0&&RK.v>2){rkPos(RK.s-2,RK.r,RK.y,_rk.b);splash(_rk.b,1,0xffc23f,.6)}
@@ -4918,8 +4920,8 @@ function rkTick(dt,t){if(!RK.on)return;const ix=(keys.KeyD||keys.ArrowRight?1:0)
  for(const it of RK.items.slice()){const ds=it.s-RK.s,kill=()=>{scene.remove(it.g);RK.items=RK.items.filter(x=>x!==it)};
   if(it.k==='gate'){it.g.scale.setScalar(1+Math.sin(t*5)*.06);if(ds<0){kill();
     if(Math.hypot(RK.r-it.r,RK.y-it.y)<3.5){const m=ANV_MEM[RK.line];chime('heart');splash(pos,14,0xff6fa5,1.4);RK.line++;
-     fwSay(m[0],{c:rkPos(it.s+52,0,3,new THREE.Vector3()),dir:rkTan(it.s+52,new THREE.Vector3()),dist:52,maxW:24,color:FW_COLS[RK.line%6],hold:2.4});scCap('Moomoo',m[1],4.4);
-     for(const d of[74,86,98])rkCloud(it.s+d);if(RK.line<ANV_MEM.length)RK.next=it.s+128;else RK.end=it.s+112}
+     {const wc=rkPos(it.s+50,0,3.5,new THREE.Vector3()),wd=wc.clone().sub(pos).setY(0).normalize();fwSay(m[0],{c:wc,dir:wd,dist:50,maxW:24,color:FW_COLS[RK.line%6],hold:2.4})}scCap('Moomoo',m[1],4.4);
+     for(const d of[74,86,98])rkCloud(it.s+d);if(RK.line<ANV_MEM.length)RK.next=it.s+128;else{RK.end=it.s+112;for(let k=0;k<5;k++)setTimeout(()=>{if(RK.on)fwLaunch({c:rkPos(RK.s+40+Math.random()*25,(Math.random()*2-1)*16,4+Math.random()*10,new THREE.Vector3()),rise:.5,n:170,R:8,size:.6,color:FW_COLS[k%6],quiet:k>1})},700+k*520)}}
     else{toast('Missed it! Here it comes again');RK.next=it.s+58}}}
   else{it.g.position.y+=Math.sin(t*2+it.s)*dt*.4;if(it.dead){it.dead-=dt;if(it.dead<=0){kill();RK.pops++;sfx('pop');continue}}
    if(ds<0&&!it.dead){if(Math.hypot(RK.r-it.r,RK.y-it.y)<2.6){RK.soak=1.1;toast('Soaked!');sfx('spill');splash(pos,12,0x7fb2ff,1.2)}kill()}}}
