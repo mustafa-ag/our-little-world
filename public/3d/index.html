@@ -5717,8 +5717,10 @@ function sceneTruckPicnic(done){const props=[];let F=null;
   const cupH=add(cupMesh(),.82,sy+.1,-.02),cupM=add(cupMesh(),-.82,sy+.1,-.02);
   const gl=add(tkGullMesh(.55),3,F.y,1.9);gl.visible=false;gl.rotation.y=f+Math.PI;
   const headOf=(Bn,out)=>{(Bn.Head||Bn.Neck||Bn.Hips).getWorldPosition(out);return out};
-  // where his hand should end up when he feeds her: just in front of her mouth, on his side. The aim is corrected each frame from where the hand really is.
-  const fOff=new THREE.Vector3(),v3=new THREE.Vector3(),mouthOf=out=>{headOf(HB,out);out.y+=.03;out.x+=Math.sin(f)*.1+(seatM[0]-seatH[0])*.22;out.z+=Math.cos(f)*.1+(seatM[1]-seatH[1])*.22;return out};
+  // where his hand should end up when he feeds her: just in front of her mouth, on his side. She sits closer than his arm is long, so the
+  // elbow has to bend by however much the target is inside his reach (a straight arm went over her head).
+  const q1=new THREE.Vector3(),q2=new THREE.Vector3(),q3=new THREE.Vector3(),reach=(Bn,S,tgt,min)=>{const a=Bn[S+'Arm'],b=Bn[S+'ForeArm'],c=Bn[S+'Hand'];if(!a||!b||!c)return min;a.getWorldPosition(q1);b.getWorldPosition(q2);c.getWorldPosition(q3);
+   const A=q1.distanceTo(q2)+q2.distanceTo(q3)+.06,L=q1.distanceTo(tgt);return L<A?Math.max(min,Math.min(1.2,Math.tan(Math.acos(Math.max(.25,L/A)))/1.41)):min},mouthOf=out=>{headOf(HB,out);out.y+=.03;out.x+=Math.sin(f)*.1+(seatM[0]-seatH[0])*.22;out.z+=Math.cos(f)*.1+(seatM[1]-seatH[1])*.22;return out};
   const place=()=>{hs.pin=seatH;hs.face=f;hs.sit=1;her.position.x=seatH[0];her.position.z=seatH[1];ps.face=f;her.rotation.y=f;if(mm){MM.goal=null;MM.hold={x:seatM[0],z:seatM[1],face:f};MM.root.position.x=seatM[0];MM.root.position.z=seatM[1];MM.face=f;ms.sit=1}
    TK.free=1;MM.carry2=0;if(TK.stack){const q=F.pt(-1.5,.05);TK.stack.position.set(q[0],F.y,q[1]);TK.stack.rotation.set(0,f,0);TK.stack.userData.tray.visible=false}};
   const camLake=(k,cut)=>scnCam(F,2.5-.3*k,1.6,2.5,0,.9,.1,cut),camClose=(k,cut)=>scnCam(F,.9-.2*k,1.35,2.2,0,1,.05,cut);
@@ -5728,13 +5730,13 @@ function sceneTruckPicnic(done){const props=[];let F=null;
    {dur:3.8,enter(){flag={};scCap('Moomoo','Burgers. Fries. Saddle. The sea.',2)},tick(k,dt,sec){camLake(k);if(sec>2.1&&!flag.a){flag.a=1;scCap('Juju','And one very angry seagull.',1.6)}}},
    // 2 he feeds her a fry
    {dur:4.8,enter(){flag={};camClose(0,true);scCap('Moomoo','Open. Quality control.',1.9);scnPose(hs,{SP:[-.1,1,.06],NK:[-.28,1,.12]});
-     fOff.set(0,0,0);if(mm){scnPose(ms,(t,dt,Bn,face)=>{if(flag.aim){mouthOf(v).add(fOff)}else{box.getWorldPosition(v);v.y+=.2}return scnAim(Bn,face,'Left',v,.12)});ms.after=Bn=>{if(flag.aim&&!flag.eat){handPos(Bn,'Left',v2);mouthOf(v3).sub(v2);fOff.addScaledVector(v3,.25).clampLength(0,.8);fry.position.copy(v2);fry.position.y+=.06}}}},
+     if(mm){scnPose(ms,(t,dt,Bn,face)=>{if(flag.aim){mouthOf(v)}else{box.getWorldPosition(v);v.y+=.2}return scnAim(Bn,face,'Left',v,reach(Bn,'Left',v,.12))});ms.after=Bn=>{if(flag.aim&&!flag.eat){handPos(Bn,'Left',v2);fry.position.copy(v2);fry.position.y+=.06}}}},
     tick(k,dt,sec){camClose(k);if(k>.25&&!flag.aim){flag.aim=1;fry.visible=true;if(!mm){headOf(HB,v);fry.position.copy(v)}}
      if(k>.62&&!flag.eat){flag.eat=1;fry.visible=false;scnTone(240,.06,.06,'square');scnTone(200,.06,.06,'square',.1);scnPose(ms,null);if(A.Nod){A.Nod.reset().play();anim.nodT=.9}}
      if(k>.72&&!flag.c){flag.c=1;scCap('Juju','…Okay. Ten out of ten.',1.6)}},exit(){ms.after=null;scnPose(ms,null);scnPose(hs,null);fry.visible=false}},
    // 3 her turn: she offers him one, then eats it herself
    {dur:5.2,enter(){flag={};camClose(1,true);scCap('Juju','Your turn. Aaah…',1.7);fry2.visible=true;if(mm)scnPose(ms,{SP:[.12,1,.05],NK:[.3,1,.16]});
-     scnPose(hs,(t,dt,Bn,face)=>{if(flag.back)return{RA:[-.2,-.1,.75],RF:[.3,.95,.25]};if(mm)headOf(MM.bones,v);else{const q=F.pt(-.4,.2);v.set(q[0],sy+.7,q[1])}v.y-=.05;return scnAim(Bn,face,'Right',v,.1)});hs.after=Bn=>{if(!flag.eat){handPos(Bn,'Right',v2);fry2.position.copy(v2);fry2.position.y+=.06}}},
+     scnPose(hs,(t,dt,Bn,face)=>{if(flag.back)return{RA:[-.2,-.1,.75],RF:[.3,.95,.25]};if(mm)headOf(MM.bones,v);else{const q=F.pt(-.4,.2);v.set(q[0],sy+.7,q[1])}v.y-=.05;return scnAim(Bn,face,'Right',v,reach(Bn,'Right',v,.1))});hs.after=Bn=>{if(!flag.eat){handPos(Bn,'Right',v2);fry2.position.copy(v2);fry2.position.y+=.06}}},
     tick(k,dt,sec){camClose(1);if(k>.46&&!flag.back){flag.back=1;scCap('Juju','Mine.',1.1)}if(k>.6&&!flag.eat){flag.eat=1;fry2.visible=false;scnTone(240,.06,.06,'square');scnTone(200,.06,.06,'square',.1)}
      if(k>.66&&!flag.c){flag.c=1;scnPose(hs,null);if(mm)scnPose(ms,t=>({NK:[.26*Math.sin(t*9),1,.1]}));scCap('Moomoo','Betrayal. On food truck night.',2)}},exit(){hs.after=null;scnPose(hs,null);scnPose(ms,null);fry2.visible=false}},
    // 4 the lattes
