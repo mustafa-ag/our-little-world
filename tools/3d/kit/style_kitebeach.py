@@ -360,6 +360,7 @@ def shot(name, loc, target):
     sc.render.filepath = os.path.join(OUT, name)
     bpy.ops.render.render(write_still=True)
 
-shot('style_beach_1.png', (3.5, -9.5, 2.6), (1.0, 10, 3.2))
-shot('style_beach_2.png', (-22, -14, 9), (2, 14, 2))
+if not globals().get('NO_RENDER'):
+    shot('style_beach_1.png', (3.5, -9.5, 2.6), (1.0, 10, 3.2))
+    shot('style_beach_2.png', (-22, -14, 9), (2, 14, 2))
 result = {'objects': len(col.objects)}
