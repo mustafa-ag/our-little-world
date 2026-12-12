@@ -6696,6 +6696,21 @@ function fnkLoad(){if(FNK.ok||FNK.loading)return;FNK.loading=true;const U=FNK.ur
 // a freshly built place: point its palms, trees, bushes, plants and tables (built from the shared originals) at the cartoon ones
 {const _b=buildCity;buildCity=function(){const r=_b.apply(this,arguments);try{if(FN.on&&FNK.rules){fnkSources(true);fnkSwap(cityGroup,true)}}catch(e){dbgNote('cartoon kit',e)}return r}}
 {const _b=buildHome;buildHome=function(){const r=_b.apply(this,arguments);try{if(FN.on&&FNK.rules){fnkSources(true);fnkSwap(cityGroup,true)}}catch(e){dbgNote('cartoon kit',e)}return r}}
+// ---------- mission characters (Bean Gang, Full Fat, Abu Shawk, Sheikh Seagull, Mr Whiskers, gulls, bees...) ----------
+// They are built in code from toon materials with ink shells. In the Cartoon look they get the same soft, slightly glossy
+// shading as everything else and lose the ink (style B has none); their shapes and animation hooks are untouched.
+const FNT={map:new Map(),t:0,list:new Set()};
+function fnkSoft(m){let s=FNT.map.get(m);if(s)return s;
+ s=new THREE.MeshStandardMaterial({color:m.color?m.color.clone():new THREE.Color(0xffffff),map:m.map||null,roughness:.42,metalness:0,envMapIntensity:.9,
+  transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest,side:m.side,depthWrite:m.depthWrite,vertexColors:m.vertexColors,
+  emissive:m.emissive?m.emissive.clone():new THREE.Color(0),emissiveIntensity:m.emissiveIntensity==null?1:m.emissiveIntensity});s.name=(m.name||'')+'_soft';FNT.map.set(m,s);return s}
+function fnkToonRoots(){const r=[];try{if(typeof CB!=='undefined'){if(CB.boss&&CB.boss.g)r.push(CB.boss.g);for(const b of CB.beans||[])if(b&&b.g)r.push(b.g)}}catch(e){}return r}
+function fnkToon(on){const seen=new Set();
+ if(on){for(const root of fnkToonRoots())root.traverse(o=>{if(!o.isMesh||seen.has(o))return;seen.add(o);const u=o.userData;
+   if(u.outline){if(o.visible){o.visible=false;u.fnInk=1;FNT.list.add(o)}return}
+   const m=o.material;if(m&&!Array.isArray(m)&&m.isMeshToonMaterial&&!u.fnT0){u.fnT0=m;o.material=fnkSoft(m);FNT.list.add(o)}})}
+ else{for(const o of FNT.list){const u=o.userData;if(u.fnInk){o.visible=true;delete u.fnInk}if(u.fnT0){o.material=u.fnT0;delete u.fnT0}}FNT.list.clear()}}
+{const _lt=lookTick;lookTick=function(){_lt();try{if(FN.on){const t=performance.now();if(t-FNT.t>400){FNT.t=t;fnkToon(true)}}else if(FNT.list.size)fnkToon(false)}catch(e){}}}
 
 // ---------- Story: people, quests, places (from the 2D game's data) ----------
 let GD=null,LOC='dubai_oasis';
