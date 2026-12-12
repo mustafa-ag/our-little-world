@@ -29,7 +29,7 @@ function eoNight(){const n=!!night;if(EO.night===n)return;EO.night=n;const M=EO.
  each('glassL',m=>{m.emissive.setHex(0xffb860);m.emissiveIntensity=n?1.35:0});
  each('lampG',m=>{m.emissive.setHex(0xffd88a);m.emissiveIntensity=n?2.6:.15});
  each('water',m=>{m.envMapIntensity=n?.5:1.4});
- for(const l of EO.lights)l.intensity=n?l.userData.i:0}
+ for(const l of EO.lights)l.intensity=n?l.userData.i:(l.userData.d||0)}
 fnPlace('edinburgh_oldtown',{url:'models/edioldtown_fn.glb',
  hide(o){return !eoKeep(o)},
  put(m){EO.root=m;EO.mats={};EO.night=null;
@@ -47,7 +47,7 @@ fnPlace('edinburgh_oldtown',{url:'models/edioldtown_fn.glb',
   // (made once, dark by day, so switching day and night never recompiles the shaders)
   EO.lights=[];for(const [i,d] of[[6,20],[5,15],[5,15],[4,14]]){const l=new THREE.PointLight(0xffc27a,0,d,1.5);l.userData.i=i;cityGroup.add(l);EO.lights.push(l)}
   if(EDC&&EDC.fountain)EO.lights[0].position.set(EDC.fountain[0],4.5,EDC.fountain[1]);
-  {const h=new THREE.HemisphereLight(0x7088d0,0x5a4030,0);h.userData.i=.9;cityGroup.add(h);EO.lights.push(h)}
+  {const h=new THREE.HemisphereLight(0x9cc4ff,0x8a6a48,0);h.userData.i=.9;h.userData.d=.75;cityGroup.add(h);EO.lights.push(h)}// by day it lifts the deep shade of the closes
   eoNight();eoLamps(true)},
  undo(m){for(const c of EO.hid)c.visible=true;EO.hid=[];for(const l of EO.lights)l.parent&&l.parent.remove(l);EO.lights=[];EO.root=null;EO.mats={}}});
 // the two following lights sit on the street lamps nearest to her (checked twice a second)

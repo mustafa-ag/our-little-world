@@ -229,7 +229,7 @@ def mat(name, rgb, rough=.6, coat=0.0, sheen=0.0, emit=0.0, spec=.4, metal=0.0):
 FAC = dict(  # facade stones and harls
     sandA=(226, 192, 140), sandB=(212, 172, 118), sandC=(236, 208, 160), sandR=(196, 132, 100),
     greyA=(178, 174, 166), greyB=(156, 152, 146), ochre=(238, 198, 112), cream=(244, 230, 200),
-    pink=(236, 178, 160), sage=(186, 204, 164), blueg=(170, 192, 206), castle=(176, 168, 152), castleB=(150, 144, 132))
+    pink=(236, 178, 160), sage=(186, 204, 164), blueg=(170, 192, 206), castle=(200, 188, 166), castleB=(176, 166, 148))
 for k, v in FAC.items():
     mat('f_' + k, v, .85)
 mat('plinth', (118, 112, 106), .85)
