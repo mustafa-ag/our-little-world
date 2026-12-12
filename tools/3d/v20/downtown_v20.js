@@ -36,7 +36,7 @@ function dtfnPut(m){DTFN.root=m;DTFN.mats=[];const protos={},seen=new Set();
   if(/pave|asphalt|grass|dash|curb|quay|pool/.test(mt.name))o.castShadow=false});
  for(const k in protos)for(const o of protos[k]){o.parent.remove(o);o.updateMatrix();o.geometry=dtfnFloat(o.geometry);o.geometry.applyMatrix4(o.matrix);const mt=o.material;if(!seen.has(mt)){seen.add(mt);DTFN.mats.push(mt)}}
  for(const mt of DTFN.mats){const n=mt.name.replace(/^dtfn_/,'');mt.userData.fnName=n;
-  if(n==='railGlass'){mt.transparent=true;mt.opacity=.35;mt.depthWrite=false}
+  if(n==='railGlass'){mt.transparent=true;mt.opacity=.28;mt.depthWrite=false}
   if(/^glass|^win|^shop|^pool/.test(n))mt.envMapIntensity=.8;if(/^burj$|^burjLit/.test(n))mt.envMapIntensity=.6;
   if(DTFN_GLOW[n]){const g=DTFN_GLOW[n];mt.emissive=new THREE.Color(g[0]);mt.emissiveIntensity=g[1]}}
  // lamps and bushes at the spots stored in the GLB

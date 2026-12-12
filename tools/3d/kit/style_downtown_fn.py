@@ -96,13 +96,13 @@ def mat(name, rgb, rough=.5, coat=0.0, emit=0.0, spec=.45, metal=0.0, glow=None)
 
 WARM = ((255, 196, 120), 3.0)
 P = dict(
-    pave=mat('pave', (232, 206, 170), .8), paveB=mat('paveB', (236, 170, 130), .8), paveC=mat('paveC', (255, 244, 226), .7),
+    pave=mat('pave', (232, 206, 170), .8), paveB=mat('paveB', (226, 168, 136), .8), paveC=mat('paveC', (255, 244, 226), .7),
     quay=mat('quay', (214, 190, 156), .85), asphalt=mat('asphalt', (92, 100, 122), .9), dash=mat('dash', (255, 255, 250), .6),
     curb=mat('curb', (236, 236, 240), .6), grass=mat('grass', (104, 200, 80), .85), grassD=mat('grassD', (80, 176, 70), .85),
     pool=mat('pool', (60, 200, 240), .08, coat=.6), white=mat('white', (252, 252, 250), .35, coat=.2),
     cream=mat('cream', (255, 240, 214), .7), sand=mat('sand', (240, 206, 150), .75), sandD=mat('sandD', (214, 172, 116), .75),
     peach=mat('peach', (255, 200, 160), .7), rose=mat('rose', (250, 176, 170), .7), mintW=mat('mintW', (190, 236, 214), .7),
-    roof=mat('roof', (226, 222, 216), .8), roofD=mat('roofD', (180, 178, 186), .7),
+    roof=mat('roof', (238, 226, 206), .8), roofD=mat('roofD', (180, 178, 186), .7),
     glassA=mat('glassA', (70, 150, 235), .15, spec=.5), glassALit=mat('glassALit', (70, 150, 235), .15, spec=.5, glow=WARM),
     glassB=mat('glassB', (40, 186, 196), .15, spec=.5), glassBLit=mat('glassBLit', (40, 186, 196), .15, spec=.5, glow=WARM),
     glassC=mat('glassC', (96, 118, 232), .15, spec=.5), glassCLit=mat('glassCLit', (96, 118, 232), .15, spec=.5, glow=WARM),
@@ -567,7 +567,7 @@ for p in D['roads']:
             ux, uz = dx / L, dz / L
             V = [(a[0] - uz * .15, 0, a[1] + ux * .15), (b[0] - uz * .15, 0, b[1] + ux * .15), (b[0] - uz * .15, .1, b[1] + ux * .15), (a[0] - uz * .15, .1, a[1] + ux * .15),
                  (a[0] + uz * .15, 0, a[1] - ux * .15), (b[0] + uz * .15, 0, b[1] - ux * .15), (b[0] + uz * .15, .1, b[1] - ux * .15), (a[0] + uz * .15, .1, a[1] - ux * .15)]
-            add(P['curb'], V, [(3, 2, 6, 7), (0, 1, 2, 3), (7, 6, 5, 4)] if hypot(mx - D['sp'][0], mz - D['sp'][1]) < 200 else [(3, 2, 6, 7)])
+            add(P['curb'], V, [(3, 2, 6, 7), (0, 1, 2, 3), (7, 6, 5, 4)] if hypot(mx - D['sp'][0], mz - D['sp'][1]) < 120 else [(3, 2, 6, 7)])
 
 # the promenade: along the lake edge a cream coping band, then a terracotta band, with a light inlay every few metres
 SH = D['shore']  # [x, z, nx, nz]: n points at the water; rails stand 0.4 m in from the edge
@@ -630,7 +630,7 @@ def win_rect(x, y, z, yaw, w, hh, lit=False, sill=True, shutter=None):
     add(P['winLit'] if lit else P['win'], xf([(-w / 2, -hh / 2, .09), (w / 2, -hh / 2, .09), (w / 2, hh / 2, .09), (-w / 2, hh / 2, .09)], (x, y, z), yaw), [(0, 1, 2, 3)])
     if sill:
         V, F = extrude2d([(-w / 2 - .25, -hh / 2 - .3), (w / 2 + .25, -hh / 2 - .3), (w / 2 + .25, -hh / 2 - .15), (-w / 2 - .25, -hh / 2 - .15)], .5, back=False)
-        add(P['trim'], xf(V, (x, y, z), yaw), F)
+        add(P['trim'], xf(V, (x, y, z), yaw), F[:1] + F[3:4])
     if shutter:
         for sx in (-1, 1):
             V, F = extrude2d([(-.22, -hh / 2), (.22, -hh / 2), (.22, hh / 2), (-.22, hh / 2)], .1, back=False)
@@ -639,12 +639,12 @@ def win_rect(x, y, z, yaw, w, hh, lit=False, sill=True, shutter=None):
 
 def win_arch(x, y, z, yaw, w, hh, lit=False, frame=None):
     frame = frame or P['trim']
-    V, F = extrude2d(arch_pts(w + .36, hh), .14, back=False)
+    V, F = extrude2d(arch_pts(w + .36, hh, 3), .14, back=False)
     add(frame, xf(V, (x, y - .18, z), yaw), F)
-    pts = arch_pts(w, hh - .05)
+    pts = arch_pts(w, hh - .05, 3)
     add(P['winLit'] if lit else P['win'], xf([(a, b, .08) for a, b in pts], (x, y, z), yaw), [tuple(range(len(pts)))])
     V, F = extrude2d([(-w / 2 - .3, -.32), (w / 2 + .3, -.32), (w / 2 + .3, -.16), (-w / 2 - .3, -.16)], .5, back=False)
-    add(frame, xf(V, (x, y, z), yaw), F)
+    add(frame, xf(V, (x, y, z), yaw), F[:1] + F[3:4])
 
 
 def awning(x, z, yaw, w, y, m, depth=1.3):
@@ -845,6 +845,9 @@ def arabic(b, rnd, wallm='sand', windows=True):
             elif windows:
                 win_arch(x + sin(yaw) * .01, y, z + cos(yaw) * .01, yaw, 1.1, 1.3, lit=rnd.random() < .35)
                 STATS['windows'] += 1
+            else:  # far away: just the arched glass, no frame
+                pts = arch_pts(1.2, 1.3, 3)
+                add(P['winLit'] if rnd.random() < .35 else P['win'], xf([(a, b, .03) for a, b in pts], (x, y, z), yaw), [tuple(range(len(pts)))])
         if windows:
             ledge(r, y + 3.0, .14, .12, P['sandD'])
         y += fl
@@ -870,7 +873,7 @@ for b in LB:
     rnd = random.Random(int(b['c'][0] * 7 + b['c'][1] * 13))
     if b is MALL or b is SOUK or b is ADDR:
         continue
-    near = hypot(b['c'][0] - SP[0], b['c'][1] - SP[1]) < 230
+    near = hypot(b['c'][0] - SP[0], b['c'][1] - SP[1]) < 190
     if b['h'] >= 60:
         tower(b, rnd)
     elif b is PALACE or (b['h'] <= 16 and b['c'][1] > 140 and b['c'][0] < 150):
@@ -966,7 +969,7 @@ stage('burj')
 # =====================================================================================================================
 # THE DUBAI MALL: storefronts, cream walls with a glass band, pilasters, a gold-lit cornice, skylight domes on the roof
 # =====================================================================================================================
-mr = MALL['r']
+mr = ccw(simplify(MALL['raw'], 1.0))
 mrnd = random.Random(27)
 walls(mr, 0, 7, None, lambda i, L: P['shopLit'] if mrnd.random() < .7 else P['shop'])
 ledge(mr, 7, .8, .5, P['trim'])
@@ -986,9 +989,19 @@ for x, z, yaw, i, L in along(mr, 11, 2.0, 6):
     rbox(P['trim'], x, 25.6, z, 2.4, .8, 1.8, yaw, 0, base=True, drop=('-y',))
 xs = [p[0] for p in mr]
 zs = [p[1] for p in mr]
-for t in range(40):
+DOMES = []
+for t in range(160):
     x, z = mrnd.uniform(min(xs), max(xs)), mrnd.uniform(min(zs), max(zs))
-    if all(inpoly(x + dx, z + dz, mr) for dx in (-12, 12) for dz in (-12, 12)) and hypot(x - E['x'], z - E['z']) > 30:
+    if t % 3 == 2 and all(inpoly(x + dx, z + dz, mr) for dx in (-10, 10) for dz in (-7, 7)) and not any(hypot(x - q[0], z - q[1]) < 26 for q in DOMES):
+        DOMES.append((x, z))  # a roof garden: lawn in a white kerb with bushes
+        rr_ = [(x - 9, z - 6), (x + 9, z - 6), (x + 9, z + 6), (x - 9, z + 6)]
+        cap(rr_, 27.12, P['grass'])
+        ledge(rr_, 27, .35, .3, P['trim'])
+        for k in range(5):
+            blob(P['leaf'] if k % 2 else P['leafD'], x - 7 + k * 3.5, 27.6, z + mrnd.uniform(-4, 4), 1.1, (1, .8, 1), 2)
+        continue
+    if all(inpoly(x + dx, z + dz, mr) for dx in (-12, 12) for dz in (-12, 12)) and hypot(x - E['x'], z - E['z']) > 30 and not any(hypot(x - q[0], z - q[1]) < 26 for q in DOMES):
+        DOMES.append((x, z))
         R = mrnd.choice([7, 9, 11])
         put_lathe(P['trim'], [(R + .8, 27), (R + .8, 28.4), (R, 28.6)], (x, 0, z), 12)
         put_lathe(P['glassA'], [(R * cos(a), 28.5 + R * .55 * sin(a)) for a in [q / 5 * pi / 2 for q in range(6)]], (x, 0, z), 12)
@@ -1486,8 +1499,8 @@ nt.links.new(sep.outputs['Z'], rmp.inputs[0])
 nt.links.new(rmp.outputs[0], bgn.inputs[0])
 nt.links.new(bgn.outputs[0], wo.inputs[0])
 els = rmp.color_ramp.elements
-stops = [(0.0, (255, 232, 206)), (.06, (196, 226, 255)), (.3, (96, 172, 255)), (.75, (52, 128, 240))] if not NIGHT else \
-        [(0.0, (120, 84, 130)), (.08, (52, 58, 120)), (.35, (22, 30, 78)), (.8, (8, 12, 40))]
+stops = [(0.5, (255, 232, 206)), (.53, (196, 226, 255)), (.65, (96, 172, 255)), (.9, (52, 128, 240))] if not NIGHT else \
+        [(0.5, (120, 84, 130)), (.54, (52, 58, 120)), (.68, (22, 30, 78)), (.9, (8, 12, 40))]
 els[0].position, els[0].color = stops[0][0], lin(stops[0][1])
 els[1].position, els[1].color = stops[-1][0], lin(stops[-1][1])
 for pos_, c_ in stops[1:-1]:
@@ -1495,7 +1508,7 @@ for pos_, c_ in stops[1:-1]:
     e_.color = lin(c_)
 bgn.inputs[1].default_value = 1.0 if not NIGHT else .6
 sc.render.engine = 'BLENDER_EEVEE'
-for attr, val in (('use_raytracing', True), ('use_shadows', True), ('use_fast_gi', True), ('taa_render_samples', 32)):
+for attr, val in (('use_raytracing', True), ('use_shadows', True), ('use_fast_gi', True), ('taa_render_samples', int(globals().get('SAMPLES', 32)))):
     try:
         setattr(sc.eevee, attr, val)
     except Exception:
