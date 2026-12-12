@@ -21,7 +21,7 @@ M = dict(
     trim=mat('trim', (252, 248, 238), .45, coat=.2),
     slate=mat('slate', (84, 100, 124), .55, coat=.25), lead=mat('lead', (122, 132, 148), .65),
     glass=mat('glass', (52, 86, 128), .08, coat=.8, spec=.8), glassLit=mat('glassLit', (60, 96, 138), .08, coat=.8, spec=.8),
-    goth=mat('goth', (240, 204, 132), .7), gothD=mat('gothD', (216, 172, 104), .75), gothL=mat('gothL', (250, 232, 184), .6),
+    goth=mat('goth', (226, 196, 146), .7), gothD=mat('gothD', (200, 166, 116), .75), gothL=mat('gothL', (242, 228, 196), .6),
     gold=mat('gold', (246, 196, 72), .25, spec=.9, metal=.35, coat=.4),
     dial=mat('dial', (252, 248, 232), .35), black=mat('black', (36, 38, 46), .45, coat=.3),
     gslate=mat('gslate', (70, 88, 118), .5, coat=.3), gslateD=mat('gslateD', (58, 72, 98), .6), shade=mat('shade', (60, 52, 44), .9),
@@ -786,6 +786,7 @@ if D.get('eye'):
 bridge()
 for x, z, yaw in ((66, -9.9, 0), (56.89, -1.37, 1.7)):
     phone_box(x, z, yaw)
+veg_kit()
 ninst = flush_instances()
 
 # ---------------- preview-only ground (the game keeps its own) ----------------

@@ -27,9 +27,21 @@ function euNight(){const r=FNP.root;if(!r||!['london_westminster','london_westen
 // shared put(): no shadows from the small instanced parts (cheap on a phone), glass a little glossier, night state
 function euPut(m){m.traverse(o=>{if(!o.isMesh)return;const n=o.material&&o.material.name||'';
   if(o.isInstancedMesh&&!/(chim|lamp|rail|butt|pinn)/.test((o.name||'')+' '+(o.geometry.name||'')))o.castShadow=false;
-  if(/glass|_pod$/.test(n)){o.material.envMapIntensity=1.6;o.material.roughness=Math.min(o.material.roughness,.12)}});euNight()}
+  if(/glass|_pod$/.test(n)){o.material.envMapIntensity=1.6;o.material.roughness=Math.min(o.material.roughness,.12)}});
+ try{euVegSwap(m)}catch(e){dbgNote('cartoon greenery',e)}euNight()}
+
+// greenery: the game's own shrubs, hedges and street trees are swapped for the cartoon kit in the model (K_* meshes),
+// copying their instance matrices, so every bush stays exactly where it was (and every tree keeps its collision)
+function euVegKind(c){if(!c.isInstancedMesh||!MATS)return null;const mt=c.material;
+ if(mt===MATS.shrubG)return typeof STV!=='undefined'&&c.geometry===STV.hedgeGeo?['K_hedge']:['K_shrub'];
+ if(mt===MATS.shrubF)return['K_shrubF','K_shrubF_fl'];
+ if(MATS.tree&&mt===MATS.tree.trunkMat)return['K_trunk'];if(MATS.tree&&mt===MATS.tree.crownMat)return['K_crown'];return null}
+function euVegSwap(m){const K={};m.traverse(o=>{if(o.isMesh&&/^K_/.test(o.name)){K[o.name]=o;o.visible=false}});if(!K.K_shrub)return;
+ for(const c of FNP.hidden){const ks=euVegKind(c);if(!ks)continue;for(const k of ks){const p=K[k];if(!p)continue;
+  const im=new THREE.InstancedMesh(p.geometry,p.material,c.count);im.instanceMatrix.copy(c.instanceMatrix);im.castShadow=true;im.receiveShadow=true;
+  im.userData.keepGeo=true;im.computeBoundingSphere();m.add(im)}}}
 
 // ---- Westminster: Big Ben, the Palace, Victoria Tower, the Eye, the bridge, phone boxes, London buildings ----
 fnPlace('london_westminster',{url:'models/westminster_fn.glb',
- hide(c){return euShell(c)||['oldPost','roofDetail','ukRoofs','placeLondon'].includes(c.userData.euTag)},
+ hide(c){return euShell(c)||!!euVegKind(c)||['oldPost','roofDetail','ukRoofs','placeLondon'].includes(c.userData.euTag)},
  put(m){euPut(m)},undo(){}});

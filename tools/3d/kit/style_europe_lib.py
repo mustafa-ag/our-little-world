@@ -32,7 +32,7 @@ def lin(rgb):
 MATS = {}
 
 
-def mat(name, rgb, rough=.5, coat=0.0, sheen=0.0, emit=0.0, spec=.45, metal=0.0, alpha=1.0):
+def mat(name, rgb, rough=.5, coat=0.0, sheen=0.0, emit=0.0, spec=.45, metal=0.0, alpha=1.0, vcol=False):
     key = PFX + name
     if key in MATS:
         return MATS[key]
@@ -61,6 +61,10 @@ def mat(name, rgb, rough=.5, coat=0.0, sheen=0.0, emit=0.0, spec=.45, metal=0.0,
             m.surface_render_method = 'BLENDED'
         except Exception:
             pass
+    if vcol:
+        vc = nt.nodes.new('ShaderNodeVertexColor')
+        vc.layer_name = 'Col'
+        nt.links.new(vc.outputs[0], b.inputs['Base Color'])
     nt.links.new(b.outputs[0], out.inputs[0])
     m.diffuse_color = c
     m.roughness = rough
@@ -671,6 +675,111 @@ def edges_out(r):
         ux, uz = dx / L, dz / L
         nx, nz = uz, -ux
         yield a, b, L, ux, uz, nx, nz, atan2(nx, nz)
+
+
+# ---------------- cartoon greenery kit ----------------
+# K_* objects are not placed in the world: the game copies the instance matrices of its own shrubs, hedges and trees
+# onto them (europe_v20.js euVeg), so the greenery keeps exactly the same places (and the trees their collision).
+def blob_vf(r, seg=10, rings=7, lump=.12, seed=0.0, flat=.85):
+    V, F = [], []
+    V.append((0, -r * flat, 0))
+    for i in range(1, rings):
+        t = i / rings * pi
+        for k in range(seg):
+            a = k / seg * 2 * pi
+            n = 1 + lump * (sin(3 * a + seed * 7.1 + i) * cos(2 * t + seed * 3.3) + .5 * sin(5 * a - seed * 2.3 + 2 * i))
+            V.append((r * sin(t) * cos(a) * n, -r * cos(t) * n * flat, r * sin(t) * sin(a) * n))
+    V.append((0, r * flat * 1.05, 0))
+    for k in range(seg):
+        F.append((0, 1 + (k + 1) % seg, 1 + k))
+    for i in range(rings - 2):
+        for k in range(seg):
+            a, b = 1 + i * seg + k, 1 + i * seg + (k + 1) % seg
+            F.append((a, b, b + seg, a + seg))
+    top = len(V) - 1
+    base = 1 + (rings - 2) * seg
+    for k in range(seg):
+        F.append((base + k, base + (k + 1) % seg, top))
+    return V, F
+
+
+def shade_by_height(ob, lo, hi, c0, c1):
+    """vertex colours: c0 at the bottom (game y lo) to c1 at the top: a soft toy gradient on foliage"""
+    me = ob.data
+    ca = me.color_attributes.new('Col', 'BYTE_COLOR', 'POINT')
+    for i, v in enumerate(me.vertices):
+        t = min(1, max(0, (v.co.z - lo) / max(hi - lo, 1e-3)))
+        ca.data[i].color = tuple(c0[j] + (c1[j] - c0[j]) * t for j in range(3)) + (1,)
+
+
+def kit_part(name, m, parts, lo=None, hi=None, c0=None, c1=None):
+    V, F = [], []
+    for v, f in parts:
+        o = len(V)
+        V.extend(v)
+        F.extend(tuple(i + o for i in ff) for ff in f)
+    ob = mk('K_' + name, V, F, m, sharp=0)
+    ob['apart'] = 'K_' + name
+    ob.hide_render = True
+    if c0:
+        shade_by_height(ob, lo, hi, c0, c1)
+    return ob
+
+
+def veg_kit(leaf_rgb=(84, 176, 72), hedge_rgb=(60, 150, 70), bark_rgb=(130, 88, 60), flower_rgb=(255, 120, 170)):
+    """a puffy shrub, a flowering shrub, a hedge and a tree (trunk with branches + a canopy of lumpy puffs);
+    foliage colour lives in the vertex colours (a darker underside, sunny top)"""
+    rnd = random.Random(7)
+    leaf = mat('leafV', (255, 255, 255), .55, coat=.15, sheen=.3, vcol=True)
+    bark = mat('barkV', (255, 255, 255), .7, vcol=True)
+    flower = mat('flowerK', flower_rgb, .5, coat=.2)
+    L = [((v / 255) ** 2.2) for v in leaf_rgb]
+    Hc = [((v / 255) ** 2.2) for v in hedge_rgb]
+    B = [((v / 255) ** 2.2) for v in bark_rgb]
+    lo_c, hi_c = tuple(L[i] * (.5, .62, .45)[i] for i in range(3)), tuple(min(1, L[i] * (1.15, 1.12, .95)[i]) for i in range(3))
+    leafD = leaf
+    P = []
+    for k in range(7):
+        a = k / 7 * 2 * pi + rnd.random()
+        rr = .55 if k else 0
+        r = .55 + rnd.random() * .2 if k else .75
+        V, F = blob_vf(r, 9, 6, .1, k)
+        P.append((xf(V, (rr * cos(a), r * .85 + (.25 if not k else 0), rr * sin(a))), F))
+    kit_part('shrub', leaf, P, 0, 1.4, lo_c, hi_c)
+    kit_part('shrubF', leaf, P, 0, 1.4, lo_c, hi_c)
+    P = []
+    for k in range(9):
+        a = rnd.random() * 2 * pi
+        rr = rnd.random() * .7
+        x, z = rr * cos(a), rr * sin(a)
+        y = 1.0 + .25 * (1 - rr) + rnd.random() * .1
+        for j in range(5):
+            b = j / 5 * 2 * pi
+            V, F = lathe([(0, 0), (.06, .01), (.07, .025), (0, .035)], 6)
+            P.append((xf(V, (x + cos(b) * .07, y, z + sin(b) * .07)), F))
+    kit_part('shrubF_fl', flower, P)
+    P = []
+    V, F = rbox(2.5, 1.0, 1.15, .32, 3)
+    P.append((xf(V, (0, -.05, 0)), F))
+    for k in range(6):
+        V, F = blob_vf(.34 + rnd.random() * .08, 8, 5, .12, k)
+        P.append((xf(V, (-1.0 + k * .4, .95, (rnd.random() - .5) * .3)), F))
+    kit_part('hedge', leafD, P, 0, 1.3, tuple(Hc[i] * .55 for i in range(3)), tuple(min(1, Hc[i] * 1.15) for i in range(3)))
+    # tree: tapered trunk with three branches, root flare, a canopy of puffs
+    P = []
+    V, F = lathe([(.55, 0), (.38, .25), (.3, .8), (.26, 3.2), (.22, 4.4), (0, 4.6)], 8)
+    P.append((V, F))
+    for k, (a, l) in enumerate(((0.3, 1.7), (2.4, 1.5), (4.3, 1.6))):
+        V, F = tube([(0, 3.0 + k * .4, 0), (cos(a) * l * .5, 3.8 + k * .4, sin(a) * l * .5), (cos(a) * l, 4.5 + k * .3, sin(a) * l)], [.16, .1, .05], 6, True)
+        P.append((V, F))
+    kit_part('trunk', bark, P, 0, 5, tuple(B[i] * .7 for i in range(3)), tuple(B[i] * 1.05 for i in range(3)))
+    P = []
+    pts = [(0, 6.4, 0, 2.3), (1.5, 5.6, .6, 1.6), (-1.4, 5.7, .9, 1.55), (.3, 5.5, -1.6, 1.6), (-1.1, 6.9, -.8, 1.5),
+           (1.2, 7.0, -.6, 1.45), (.2, 7.9, .4, 1.4), (-.3, 5.0, 1.7, 1.2), (1.9, 6.4, 1.6, 1.1)]
+    for k, (x, y, z, r) in enumerate(pts):
+        V, F = blob_vf(r, 12, 8, .1, k)
+        P.append((xf(V, (x * .95, y, z * .95)), F))
+    kit_part('crown', leaf, P, 3.2, 9.2, lo_c, hi_c)
 
 
 # ---------------- light, render, export ----------------

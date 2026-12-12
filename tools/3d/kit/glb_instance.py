@@ -67,11 +67,16 @@ def quantize(J, BIN):
                 accs.append({'bufferView': add(raw, 4, 34962), 'componentType': 5120, 'normalized': True, 'count': len(N), 'type': 'VEC3'})
                 at['NORMAL'] = len(accs) - 1
             for k in [k for k in at if k not in ('POSITION', 'NORMAL')]:
-                d = acc_data(at[k])
                 a0 = J['accessors'][at[k]]
-                raw = b''.join(struct.pack('<%df' % len(v), *v) for v in d)
+                bv = J['bufferViews'][a0['bufferView']]
+                n = {'SCALAR': 1, 'VEC2': 2, 'VEC3': 3, 'VEC4': 4}[a0['type']]
+                csz = {5126: 4, 5125: 4, 5123: 2, 5122: 2, 5121: 1, 5120: 1}[a0['componentType']]
+                el = n * csz
+                st = bv.get('byteStride', el)
+                o = bv.get('byteOffset', 0) + a0.get('byteOffset', 0)
+                raw = b''.join(bytes(BIN[o + i * st:o + i * st + el]) + b'\0' * ((-el) % 4) for i in range(a0['count']))
                 a2 = {kk: vv for kk, vv in a0.items() if kk not in ('bufferView', 'byteOffset')}
-                a2['bufferView'] = add(raw, None, 34962)
+                a2['bufferView'] = add(raw, el + (-el) % 4, 34962)
                 accs.append(a2)
                 at[k] = len(accs) - 1
             if 'indices' in pr:
