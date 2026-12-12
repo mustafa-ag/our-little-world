@@ -6,7 +6,7 @@ const FNG={tex:{}};
 function fnGroundTex(kind){if(FNG.tex[kind])return FNG.tex[kind];const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),R=(a,b)=>a+Math.random()*(b-a);
  const wrap=f=>{for(const ox of[-256,0,256])for(const oy of[-256,0,256]){x.save();x.translate(ox,oy);f();x.restore()}};
  const blob=(col,n,r0,r1)=>{for(let i=0;i<n;i++){const px=R(0,256),py=R(0,256),r=R(r0,r1);x.fillStyle=col();wrap(()=>{x.beginPath();x.arc(px,py,r,0,7);x.fill()})}};
- if(kind==='asphalt'){x.fillStyle='#777980';x.fillRect(0,0,256,256);blob(()=>`rgba(255,255,255,${R(.035,.07)})`,7,24,60);blob(()=>`rgba(255,255,255,${R(.12,.22)})`,40,1,2.2);blob(()=>`rgba(40,40,48,${R(.1,.18)})`,26,1.2,2.6)}
+ if(kind==='asphalt'){x.fillStyle='#777980';x.fillRect(0,0,256,256);blob(()=>`rgba(255,255,255,${R(.015,.03)})`,5,30,70);blob(()=>`rgba(255,255,255,${R(.1,.18)})`,30,.8,1.6);blob(()=>`rgba(40,40,48,${R(.06,.12)})`,18,.8,1.8)}
  else{// paving: 2x2 big slabs with soft rounded corners, warm sandstone, light grout
   x.fillStyle='#c9a274';x.fillRect(0,0,256,256);
   for(let i=0;i<2;i++)for(let j=0;j<2;j++){const h=R(32,40),s=R(62,74),l=R(76,82),px=i*128+4,py=j*128+4,w=120,r=10;
