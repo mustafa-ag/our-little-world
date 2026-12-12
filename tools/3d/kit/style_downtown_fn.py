@@ -1060,13 +1060,13 @@ x, z = ew(0, 1.5)
 rbox(P['mall'], x, 17.5, z, 18.2, 4.5, 3.2, ey, .3, 2, base=True)
 sx_, sz_ = ew(0, 3.2)
 text_mesh(P['sign'], 'THE DUBAI MALL', 1.45, (sx_, 19.6, sz_), ey, .25)
-x, z = ew(0, 1.0)
+x, z = ew(0, 1.45)
 rbox(P['shopLit'], x, 0, z, 18, 17.5, .3, ey, 0, base=True, drop=('-y', '+y'))
 for q in range(11):
-    x, z = ew(-9 + q * 1.8, 1.25)
+    x, z = ew(-9 + q * 1.8, 1.7)
     rbox(P['white'], x, 0, z, .22, 17.5, .25, ey, .05, 1, base=True, drop=('-y',))
 for q in range(1, 8):
-    x, z = ew(0, 1.25)
+    x, z = ew(0, 1.7)
     rbox(P['white'], x, q * 2.2, z, 18, .2, .25, ey, .05, 1, base=True)
 for dx in (-5.4, 0, 5.4):
     x, z = ew(dx, 2.2)
@@ -1084,10 +1084,6 @@ for q in range(6):
 x, z = ew(0, 10.7)
 rbox(P['white'], x, 6.6, z, 22.4, .7, .4, ey, .15, 2, base=True)
 rbox(P['mallLed'], x, 6.45, z + 0, 22.4, .15, .44, ey, 0, base=True)
-for sx in (-1, 1):
-    a = ew(sx * 10, 10.5)
-    b = ew(sx * 9.2, 6.5)
-    put_tube(P['steel'], [(a[0], 7.4, a[1]), (b[0], 15, b[1])], .07, 6)
 # forecourt: marble with gold inlay lines and two round planters
 x, z = ew(0, 9.5)
 rbox(P['paveC'], x, .01, z, 30, .04, 16.5, ey, 0, base=True, drop=('-y',))
@@ -1146,16 +1142,24 @@ def stadium(cx, cz, w, d, rot, n=6):
 
 rot = .45
 y = ADDR['h']
+addrG = mat('addrG', (62, 104, 150), .15, spec=.5)
+addrL = mat('addrGLit', (62, 104, 150), .15, spec=.5, glow=WARM)
 while y < 236:
     ring = stadium(AX, AZ, 40, 22, rot)
-    walls(ring, y, y + 7.2, None, lambda i, L: P['glassCLit'] if arnd.random() < .3 else P['glassC'])
-    ledge(ring, y + 6.8, .4, .3, P['white'])
+    walls(ring, y, y + 7.2, None, lambda i, L: addrL if arnd.random() < .3 else addrG)
+    ledge(ring, y + 6.8, .4, .3, P['trim'])
     y += 7.2
+# tall cream fins up both long faces
+for u in (-8, -4, 0, 4, 8):
+    for sv in (-1, 1):
+        x = AX + u * cos(rot) - sv * 11.3 * sin(rot)
+        z = AZ + u * sin(rot) + sv * 11.3 * cos(rot)
+        rbox(P['cream'], x, ADDR['h'], z, 1.2, 236 - ADDR['h'], 1.4, -rot, 0, base=True, drop=('-y',))
 for q in range(9):
     s = 1 - q / 9
     ring = stadium(AX + q * .8, AZ, 40 * s, 22 * (.5 + .5 * s), rot)
-    walls(ring, y, y + 7.2, P['glassC'])
-    ledge(ring, y + 6.6, .6, .35, P['white'] if q % 2 else P['burjLed'])
+    walls(ring, y, y + 7.2, addrG)
+    ledge(ring, y + 6.6, .6, .35, P['trim'] if q % 2 else P['burjLed'])
     cap(ring, y + 7.2, P['white'])
     y += 7.2
 put_lathe(P['white'], [(2.0, y), (.25, y + 40)], (AX + 7, 0, AZ), 8)
