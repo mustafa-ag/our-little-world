@@ -6579,7 +6579,7 @@ const nbGeo=(c,...gs)=>gs.some(g=>g&&c.geometry===g);
 const nbPalm=c=>{try{return nbGeo(c,MATS.palm.trunk,MATS.palm.crown,MATS.tree.trunk,MATS.tree.crown)}catch(e){return false}};
 const nbLampGeo=new Set();function nbIsLamp(c){if(!nbLampGeo.size&&ASSET.lamp)ASSET.lamp.traverse(o=>{if(o.isMesh)nbLampGeo.add(o.geometry)});return c.isMesh&&nbLampGeo.has(c.geometry)}
 // night: windows glow warm, lamps and signs brighter (materials are found by name in the cartoon model)
-const NB_GLOW={nb_glassW:[0,.9,0xffc678],nb_lamp:[.8,3.2],nb_sign:[1.2,2.6],nb_lobby:[.9,2.2],nb_cafeWarm:[.8,2.2]};
+const NB_GLOW={nb_glassW:[0,.9,0xffc678],nb_lamp:[.8,3.2],nb_sign:[1.2,2.6],nb_lobby:[.25,2.0],nb_cafeWarm:[.3,2.0]};
 function nbNight(){for(const m of NB.mats){const g=NB_GLOW[m.name];if(!g)continue;if(g[2]!=null&&!m.userData.nbE){m.emissive.set(g[2]);m.userData.nbE=1}
   m.emissiveIntensity=night?g[1]:g[0];if(m.name==='nb_glassW'&&night)m.color.set(0xffe0a8)}}
 function nbPut(m){NB.mats=[];const seen=new Set();m.traverse(o=>{if(!o.isMesh)return;const ms=Array.isArray(o.material)?o.material:[o.material];

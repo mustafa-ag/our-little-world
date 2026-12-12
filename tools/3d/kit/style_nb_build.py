@@ -9,13 +9,13 @@
 #                    a parapet and rooftop kit (AC, tanks, bulkhead), a crown on tall towers.
 #   palm(), lamp(), bush(), tree(), car-free street props.
 import random
-from math import sin, cos, pi, atan2, hypot, floor
+from math import sin, cos, pi, atan2, hypot, floor, sqrt
 
 # ---------------- palette ----------------
-GLASS = mat('glass', (130, 200, 240), .08, coat=.8, spec=.7)
-GLASSW = mat('glassW', (150, 210, 242), .08, coat=.8, spec=.7)  # these light up warm at night (the game swaps emissive)
+GLASS = mat('glass', (70, 150, 225), .06, coat=.9, spec=.8)
+GLASSW = mat('glassW', (90, 165, 230), .06, coat=.9, spec=.8)  # these light up warm at night (the game swaps emissive)
 TRIM = mat('trim', (255, 251, 244), .45, coat=.25)
-FRAME = mat('frame', (250, 250, 248), .4, coat=.3)
+FRAME = mat('frame', (255, 255, 255), .35, coat=.4)
 SILL = mat('sill', (236, 226, 208), .6)
 STONE = mat('stone', (214, 196, 168), .75)
 DARK = mat('dark', (52, 58, 72), .45, coat=.2)
@@ -27,8 +27,8 @@ SOIL = mat('soil', (110, 76, 50), .95)
 LEAF = mat('leaf', (70, 178, 74), .45, coat=.15)
 LEAFD = mat('leafD', (40, 136, 62), .45, coat=.15)
 LEAFY = mat('leafY', (150, 208, 70), .45, coat=.15)
-PALM = mat('palm', (78, 176, 70), .42, coat=.2, sheen=.2)
-PALMD = mat('palmD', (46, 140, 64), .42, coat=.2, sheen=.2)
+PALM = mat('palm', (60, 170, 60), .45, coat=.15, sheen=.2)
+PALMD = mat('palmD', (34, 128, 56), .45, coat=.15, sheen=.2)
 TRUNK = mat('trunk', (176, 128, 84), .75)
 TRUNKD = mat('trunkD', (140, 98, 64), .75)
 COCO = mat('coco', (120, 86, 50), .5)
@@ -47,7 +47,7 @@ RAIL = mat('rail', (150, 214, 240), .05, coat=.8, alpha=.45)
 SIGN = mat('sign', (255, 255, 255), .3, emit=3.0)
 
 WALLS = [mat('wall%d' % i, c, .8, coat=.05) for i, c in enumerate(
-    [(252, 238, 214), (244, 218, 178), (255, 206, 176), (255, 236, 186), (250, 248, 242), (214, 236, 222), (255, 222, 212), (232, 222, 246)])]
+    [(255, 226, 180), (246, 204, 150), (255, 186, 150), (255, 222, 140), (250, 246, 236), (186, 228, 200), (255, 198, 190), (214, 200, 245)])]
 ACCENTS = [mat('acc%d' % i, c, .45, coat=.35) for i, c in enumerate(
     [(232, 116, 74), (34, 178, 170), (250, 104, 104), (60, 140, 230), (255, 186, 40), (110, 190, 90), (150, 110, 220), (30, 90, 160)])]
 ROOFS = [mat('roof%d' % i, c, .5, coat=.3) for i, c in enumerate([(226, 100, 62), (196, 78, 52), (238, 130, 76), (160, 84, 62)])]
@@ -227,14 +227,51 @@ def palm(x, z, s=1.0, seed=0, h=6.8, y0=0.0):
     for k in range(3):
         a = k * 2.1 + rr.random()
         ball(COCO, top[0] + cos(a) * .25 * s, top[1] - .18 * s, top[2] + sin(a) * .25 * s, .14 * s, seg=6)
-    nf = 9
+    nf = 10
     for k in range(nf):
         a = k / nf * 6.28 + rr.random() * .3
         up = k % 3 == 0
-        lift = (.55 + rr.random() * .25) if up else (.05 + rr.random() * .25)
-        L = (2.6 + rr.random() * .7) * s * (.85 if up else 1)
-        leafm(PALM if k % 2 else PALMD, (top[0], top[1] + .1 * s, top[2]), a, lift, L, 1.15 * s,
-              curl=.6 if not up else .35, fold=.5, n=14, mw=1, serr=.72, droop=.25)
+        lift = (.75 + rr.random() * .3) if up else (.2 + rr.random() * .35)
+        L = (2.7 + rr.random() * .8) * s * (.85 if up else 1)
+        frond(PALM if k % 2 else PALMD, (top[0], top[1] + .1 * s, top[2]), a, lift, L, s, droop=.55 if not up else .35, seed=seed * 31 + k)
+
+
+def frond(m, base, yaw, lift, L, s=1.0, droop=.5, n=12, seed=0):
+    """a pinnate palm frond: an arching rib with pairs of narrow leaflets hanging off it in a V"""
+    hx, hz = sin(yaw), cos(yaw)
+    cl, sl = cos(lift), sin(lift)
+    P = []
+    for i in range(n + 1):
+        t = i / n
+        P.append((base[0] + hx * L * t * cl, base[1] + L * t * sl - droop * L * t * t, base[2] + hz * L * t * cl))
+    RP = P[::2]
+    tube(m, RP, [.045 * s * (1 - .7 * i / (len(RP) - 1)) for i in range(len(RP))], 4, False)
+    V, F = [], []
+    rr = random.Random(seed)
+    sx, sz = hz, -hx  # sideways
+    for i in range(1, n + 1):
+        t = i / n
+        p = P[i]
+        q = P[i - 1]
+        tx, ty, tz = p[0] - q[0], p[1] - q[1], p[2] - q[2]
+        tl = sqrt(tx * tx + ty * ty + tz * tz) or 1
+        tx, ty, tz = tx / tl, ty / tl, tz / tl
+        ll = (.25 + .75 * sin(pi * min(1, t * 1.05)) ** .6) * .78 * s
+        w = .085 * s
+        for side in (-1, 1):
+            dx = sx * side * .82 + tx * .45
+            dy = -.45 + ty * .45 - rr.random() * .15
+            dz = sz * side * .82 + tz * .45
+            dl = sqrt(dx * dx + dy * dy + dz * dz)
+            dx, dy, dz = dx / dl, dy / dl, dz / dl
+            tip = (p[0] + dx * ll, p[1] + dy * ll, p[2] + dz * ll)
+            mid = (p[0] + dx * ll * .45, p[1] + dy * ll * .45 + .03 * s, p[2] + dz * ll * .45)
+            ml = (mid[0] + tx * w, mid[1] + ty * w, mid[2] + tz * w)
+            mr = (mid[0] - tx * w, mid[1] - ty * w, mid[2] - tz * w)
+            b0 = len(V)
+            V.extend([p, ml, tip, mr])
+            F.append((b0, b0 + 1, b0 + 2, b0 + 3))
+    add(m, V, F)
 
 
 def street_lamp(x, z, s=1.0, yaw=0.0):

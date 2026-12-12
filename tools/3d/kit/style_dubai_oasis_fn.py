@@ -86,9 +86,9 @@ stat('buildings')
 # ---------------- 2. the SO2 tower (Moomoo's building) ----------------
 set_frame(CR['x'], CR['z'], CR['rot'])
 W2, D2 = SO2W / 2, SO2D / 2
-SO2S = mat('so2stone', (246, 222, 186), .7, coat=.1)
+SO2S = mat('so2stone', (255, 200, 160), .7, coat=.1)
 SO2F = mat('so2fin', (34, 156, 168), .4, coat=.5)
-LOBBY = mat('lobby', (255, 214, 150), .2, emit=1.6)
+LOBBY = mat('lobby', (255, 210, 150), .2, emit=.6)
 podH, fl, fh = 7.0, 10, 3.3
 H = podH + fl * fh
 rect = lambda x0, z0, x1, z1: [(x0, z0), (x1, z0), (x1, z1), (x0, z1)]
