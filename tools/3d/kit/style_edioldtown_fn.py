@@ -227,12 +227,13 @@ def mat(name, rgb, rough=.6, coat=0.0, sheen=0.0, emit=0.0, spec=.4, metal=0.0):
 
 # ---------------- palette: warm sandstone and grey stone, slate, painted doors and shopfronts ----------------
 FAC = dict(  # facade stones and harls
-    sandA=(226, 192, 140), sandB=(212, 172, 118), sandC=(236, 208, 160), sandR=(196, 132, 100),
-    greyA=(178, 174, 166), greyB=(156, 152, 146), ochre=(238, 198, 112), cream=(244, 230, 200),
-    pink=(236, 178, 160), sage=(186, 204, 164), blueg=(170, 192, 206), castle=(200, 188, 166), castleB=(176, 166, 148))
+    sandA=(242, 206, 148), sandB=(234, 190, 128), sandC=(248, 222, 170), sandR=(222, 150, 112),
+    greyA=(214, 204, 186), greyB=(196, 184, 168), ochre=(252, 206, 108), cream=(253, 240, 208),
+    pink=(252, 180, 168), sage=(196, 224, 166), blueg=(172, 210, 232), lav=(214, 192, 236), mint=(176, 230, 204),
+    castle=(222, 206, 178), castleB=(204, 188, 162))
 for k, v in FAC.items():
     mat('f_' + k, v, .85)
-mat('plinth', (118, 112, 106), .85)
+mat('plinth', (160, 146, 130), .85)
 mat('trim', (246, 236, 214), .55, coat=.15)        # cornices, string courses, sills, window surrounds
 mat('frame', (252, 250, 244), .35, coat=.3)        # painted sash frames
 mat('glass', (92, 146, 200), .06, coat=.8, spec=.7)  # dark sky-blue glass (by day the same as glassL)
@@ -258,7 +259,7 @@ mat('shopK', (40, 42, 50), .35, coat=.5)
 mat('gold', (240, 190, 70), .25, spec=.9, metal=.6)
 mat('iron', (40, 44, 52), .4, coat=.3)
 mat('pave', (240, 226, 200), 1.0)
-mat('setts', (196, 186, 176), 1.0)
+mat('setts', (214, 204, 192), 1.0)
 mat('kerb', (226, 220, 206), .9)
 mat('grass', (92, 190, 80), .8, sheen=.3)
 mat('grassD', (70, 160, 66), .8, sheen=.3)
@@ -266,7 +267,12 @@ mat('path', (236, 214, 166), 1.0)
 mat('basalt', (110, 100, 96), .8)
 mat('basaltL', (146, 134, 122), .8)
 mat('court', (214, 204, 184), 1.0)
-mat('rockV', (255, 255, 255), .85)   # the castle rock: white, coloured per vertex (grass melting into stone)
+mat('rockV', (255, 255, 255), .85)
+mat('rockF', (255, 255, 255), .9)    # the crags: faceted, coloured per face
+mat('crA', (168, 150, 132), .9)
+mat('crB', (140, 124, 112), .9)
+mat('crC', (190, 176, 156), .9)
+mat('moss', (118, 178, 84), .85, sheen=.3)   # the castle rock: white, coloured per vertex (grass melting into stone)
 mat('water', (110, 190, 240), .04, coat=1.0, spec=.8)
 mat('teal', (40, 140, 128), .35, coat=.4, metal=.3)
 mat('flagB', (20, 90, 200), .6, sheen=.3)
@@ -708,9 +714,9 @@ def focus_d(x, z):
 
 
 def detail(x, z):
-    if min(hypot(x - p[0], z - p[1]) for p in FOC2) < 75:
+    if min(hypot(x - p[0], z - p[1]) for p in FOC2) < 70:
         return 2
-    if min(hypot(x - p[0], z - p[1]) for p in FOC1) < 135:
+    if min(hypot(x - p[0], z - p[1]) for p in FOC1) < 105:
         return 1
     return 0
 
@@ -728,7 +734,7 @@ def zone(b):
     return 'VIC'
 
 
-ZFAC = dict(OT=['sandA', 'sandB', 'greyA', 'ochre', 'cream', 'pink', 'sage', 'blueg', 'sandC', 'greyB'],
+ZFAC = dict(OT=['sandA', 'sandB', 'greyA', 'ochre', 'cream', 'pink', 'sage', 'blueg', 'sandC', 'lav', 'mint', 'ochre', 'pink'],
             NT=['sandA', 'sandB', 'sandC', 'sandA', 'greyA'],
             VIC=['sandA', 'sandB', 'greyA', 'greyB', 'sandR', 'sandC'],
             castle=['castle', 'castleB'])
@@ -805,7 +811,7 @@ def window(lv, a, U, N, u, y, w, h, gm, box=False):
     # full: stone surround, painted frame ring, recessed glass, sash bar and astragal, a proper sill
     quad('trim', p - U * (w / 2 + .3) + UP * -.24 + N * .015, p + U * (w / 2 + .3) + UP * -.24 + N * .015,
          p + U * (w / 2 + .3) + UP * (h + .34) + N * .015, p - U * (w / 2 + .3) + UP * (h + .34) + N * .015, N)
-    frame_ring('frame', p, U, N, w, h, .1, .12, .02)
+    frame_ring('frame', p, U, N, w, h, .1, 0, .06)
     quad(gm, p - U * w / 2 + N * .03, p + U * w / 2 + N * .03, p + U * w / 2 + UP * h + N * .03, p - U * w / 2 + UP * h + N * .03, N)
     for (cc, hu, hv) in ((p + UP * (h * .52) + N * .06, w / 2, .04), (p + UP * (h * .52) + N * .055, .025, h / 2)):
         quad('frame', cc - U * hu - UP * hv, cc + U * hu - UP * hv, cc + U * hu + UP * hv, cc - U * hu + UP * hv, N)
@@ -813,8 +819,8 @@ def window(lv, a, U, N, u, y, w, h, gm, box=False):
     if box:  # a painted window box full of flowers
         bm = random.choice(['doorG', 'doorR', 'doorB'])
         fbox(bm, p + UP * -.02 + N * .4, U, UP, N, w / 2 - .02, .13, .15)
-        for k in range(5):
-            uu = -w / 2 + .14 + k * (w - .28) / 4
+        for k in range(3):
+            uu = -w / 2 + .16 + k * (w - .32) / 2
             q = p + U * uu + UP * (.16 + (k % 2) * .05) + N * (.4 + (k % 3 - 1) * .05)
             blob('leafD', tuple(q + UP * -.02), .12, (1.2, .8, 1.2), 1, k, .1)
             fl = FLOW[(k + int(u * 7)) % len(FLOW)]
@@ -858,6 +864,13 @@ def lantern(a, U, N, u):
     put_lathe('iron', [(0, 0), (.13, 0), (.2, .05), (0, .12)], tuple(q + UP * .02), 4, False)
     put_lathe('lampG', [(.08, 0), (.14, .3), (.12, .32), (0, .32)], tuple(q - UP * .32), 4, False)
     put_lathe('iron', [(0, 0), (.09, 0), (.05, -.08), (0, -.1)], tuple(q - UP * .32), 4, False)
+    # a hanging basket of flowers on the bracket
+    bq = p + N * .28 - UP * .55
+    put_tube('iron', [tuple(p + N * .28 + UP * .08), tuple(bq + UP * .2)], .012, 3, False)
+    blob('leafD', tuple(bq), .26, (1, .75, 1), 1, int(u * 13), .2)
+    for k in range(3):
+        ang = k * 2.1 + u
+        blob(FLOW[(k + int(u)) % len(FLOW)], tuple(bq + Vector((cos(ang) * .2, .1 - (k % 2) * .18, sin(ang) * .2))), .09, (1, .8, 1), 1, k, 0)
 
 
 def shopfront(lv, a, U, N, L, sm):
@@ -910,8 +923,9 @@ def stack(lv, c, U, N, y0, y1, n=3):
     c = Vector(c)
     w = max(1.0, n * .42 + .25)
     obox(BCUR['fac'], c + UP * ((y0 + y1) / 2), U, UP, N, w / 2, (y1 - y0) / 2, .45)
-    obox('trim', c + UP * (y1 + .09), U, UP, N, w / 2 + .1, .09, .55)
-    pots(lv, c, U, N, n if lv == 2 else min(n, 2), y1 + .18)
+    if lv >= 1:
+        obox('trim', c + UP * (y1 + .09), U, UP, N, w / 2 + .1, .09, .55)
+    pots(lv, c, U, N, min(n, 3), y1 + .18)
 
 
 def gable_roof(b, lv, rect, h, crow, roofm='slate'):
@@ -943,15 +957,15 @@ def gable_roof(b, lv, rect, h, crow, roofm='slate'):
     nst = 4 if hv > 4 else 3
     for s in (-1, 1):
         ge = C + U * (s * (hu - .28))
-        if crow:  # crow-stepped gables, the Old Town way
-            n = 4 if lv else 3
+        if crow and lv >= 1:  # crow-stepped gables, the Old Town way
+            n = 4 if lv >= 2 else 3
             for side in (-1, 1):
                 for k in range(n):
                     vo, vi = hv * (1 - k / n) + .1, hv * (1 - (k + 1) / n)
                     yb = hr * (1 - vo / hv) - .4
                     yt = hr * (1 - vi / hv) + .5
                     obox(fac, ge + Vv * (side * (vo + vi) / 2) + UP * ((yb + yt) / 2), Vv, UP, U, (vo - vi) / 2, (yt - yb) / 2, .3)
-                    if lv:
+                    if lv >= 2:
                         fbox('trim', ge + Vv * (side * (vo + vi) / 2) + UP * (yt + .06), Vv, UP, UP, (vo - vi) / 2 + .05, .36, .06)
         stack(lv, ge + U * (-s * .2) - UP * h, Vv, U, h + hr - 1.2, h + hr + 1.5, nst)
 
@@ -969,7 +983,8 @@ def mansard_roof(b, lv, ring, h, street_edges, flatonly=False):
         a, c = ring[i], ring[(i + 1) % n]
         a1, c1 = r1[i], r1[(i + 1) % n]
         Nout = Vector((c[1] - a[1], 0, -(c[0] - a[0]))).normalized()
-        quad(fac, (a1[0], h, a1[1]), (c1[0], h, c1[1]), (c1[0], h + .9, c1[1]), (a1[0], h + .9, a1[1]), -Nout)
+        if lv >= 1:
+            quad(fac, (a1[0], h, a1[1]), (c1[0], h, c1[1]), (c1[0], h + .9, c1[1]), (a1[0], h + .9, a1[1]), -Nout)
         if lv == 0:
             quad('trim', (a[0], h + .9, a[1]), (c[0], h + .9, c[1]), (c1[0], h + .9, c1[1]), (a1[0], h + .9, a1[1]), UP)
             continue
@@ -1067,16 +1082,22 @@ def building(k):
         lv = min(lv, 1)
     fac = 'f_' + rnd.choice(ZFAC[z])
     BCUR['fac'] = fac
-    named_castle = z == 'castle' and b['n'] != ''
+    import re as _re
+    named_castle = z == 'castle' and bool(_re.search('gatehouse|portcullis|argyle|david|battery|memorial|guides|audio', b['n'], _re.I))
+    great_hall = bool(_re.search('great hall', b['n'], _re.I))
+    palace = bool(_re.search('royal palace|queen ann|governor|hospital|war museum|barracks|royal scots', b['n'], _re.I))
     fh = dict(OT=3.15, NT=3.6, VIC=3.4, castle=3.8)[z]
-    ww, wh = dict(OT=(.95, 1.55), NT=(1.15, 1.95), VIC=(1.05, 1.75), castle=(.85, 1.35))[z]
-    sp = dict(OT=2.6, NT=3.1, VIC=2.9, castle=4.2)[z]
+    ww, wh = dict(OT=(.95, 1.55), NT=(1.15, 1.95), VIC=(1.05, 1.75), castle=(1.0, 1.7))[z]
+    sp = dict(OT=2.6, NT=3.1, VIC=2.9, castle=3.3)[z]
+    if great_hall:
+        ww, wh, sp, fh = 1.4, 3.2, 3.6, 6.0
     rings = b['rings']
     ring = rings[0]
     rect = min_rect(ring)
     A = area2(ring)
     ratio = A / max(1e-6, rect[4])
-    gable = (len(rings) == 1 and ratio > .88 and rect[3] < 10.5 and rect[3] > 2.2 and z != 'NT' and not named_castle and h < 30)
+    gable = (len(rings) == 1 and ratio > (.8 if z == 'castle' else .88) and rect[3] < (14 if z == 'castle' else 10.5) and rect[3] > 2.2
+             and z != 'NT' and not named_castle and h < 30)
     yb = y0 - (1.5 if y0 else .6)
     top = h + y0
     shopz = z in ('OT', 'NT') and h > 8 and lv >= 1 and not y0
@@ -1098,9 +1119,25 @@ def building(k):
             street = (not party) and ri == 0 and near_street(mx + N.x * 2, mz + N.z * 2, 5)
             wall_top = top + (.9 if not gable and not named_castle else 0)
             pl = y0 + (.85 if not shopz else .0)
-            quad('plinth', (a[0], yb, a[1]), (c[0], yb, c[1]), (c[0], pl, c[1]), (a[0], pl, a[1]), N)
+            if lv == 0:
+                pl = yb
+            else:
+                quad('plinth', (a[0], yb, a[1]), (c[0], yb, c[1]), (c[0], pl, c[1]), (a[0], pl, a[1]), N)
             quad(fac, (a[0], pl, a[1]), (c[0], pl, c[1]), (c[0], wall_top, c[1]), (a[0], wall_top, a[1]), N)
-            if party or L < 2.2 or (lv == 0 and not street and z != 'castle'):
+            if party or L < 2.2:
+                edges.append((a, c, L, U, N, party, street))
+                continue
+            if lv == 0 or (not street and lv == 1 and z != 'castle'):
+                # far blocks: one painted band of glass per floor (window rhythm by the frame colour piers)
+                if L > 3.0:
+                    nrow = int((h - 1.6) / fh)
+                    for row in range(nrow):
+                        ys = y0 + 1.0 + row * fh
+                        if ys + wh * .8 > y0 + h - .6:
+                            break
+                        P0 = Vector((a[0], ys, a[1])) + N * .04
+                        quad('glassL' if (row + k) % 3 == 0 else 'glass', P0 + U * .5, P0 + U * (L - .5), P0 + U * (L - .5) + UP * wh * .8, P0 + U * .5 + UP * wh * .8, N)
+                    STATS['bands'] = STATS.get('bands', 0) + 1
                 edges.append((a, c, L, U, N, party, street))
                 continue
             A3 = Vector((a[0], y0, a[1]))
@@ -1112,8 +1149,8 @@ def building(k):
                 door_done = True
                 door_edge = len(edges)
             if street and lv >= 1 and L > 6 and not y0:
-                for j in range(max(1, int(L / 14))):
-                    lantern(A3, U, N, (j + .5) * L / max(1, int(L / 14)) + (1.3 if door_edge == len(edges) else 0))
+                for j in range(max(1, int(L / 20))):
+                    lantern(A3, U, N, (j + .5) * L / max(1, int(L / 20)) + (1.3 if door_edge == len(edges) else 0))
             ncol = max(1, int((L - .8) / (sp * (1.0 if (lv or street) else 1.35))))
             first = 1 if (shop or not street) else 0
             g0 = 4.3 if shop else 1.0
@@ -1128,11 +1165,7 @@ def building(k):
                         continue
                     gm = 'glassL' if rnd.random() < .42 else 'glass'
                     wbox = lv >= 2 and z == 'OT' and row == (1 if not shop else 0) and rnd.random() < .45
-                    wl = lv if street else max(0, lv - 1)
-                    if wl == 0 and street:
-                        wbox = True
-                    if wl == 0 and street and z == 'NT' and hypot(cx - SPAWN[0], cz - SPAWN[1]) < 260:
-                        wl, wbox = 1, False   # Princes Street, facing the gardens
+                    wl = lv if street else max(1, lv - 1)
                     window(wl, A3, U, N, uu, ys, ww, wh * (1.12 if (z == 'NT' and row == 0) else 1), gm, wbox)
             edges.append((a, c, L, U, N, party, street))
     # string course and cornice
@@ -1147,8 +1180,23 @@ def building(k):
         flat_poly('court', rings, top + .02)
         merlons(ring, top, fac)
         return
+    if (palace or great_hall) and lv >= 1:
+        # round corner turrets with conical slate caps (the palace and the big castle blocks)
+        (rcx, rcz), (ux, uz), hu, hv, _ = rect
+        for su in (-1, 1):
+            for sv in (-1, 1):
+                if great_hall:
+                    break
+                tx = rcx + ux * su * hu - uz * sv * hv
+                tz = rcz + uz * su * hu + ux * sv * hv
+                if bld_at(tx + (tx - rcx) * .05, tz + (tz - rcz) * .05, k) >= 0:
+                    continue
+                put_lathe(fac, [(0, 0), (1.5, 0), (1.5, 3.0), (1.75, 3.3), (1.75, 3.6), (0, 3.6)], (tx, top - 2.5, tz), 12, False)
+                put_lathe('slate', [(0, 0), (2.0, 0), (1.0, 1.8), (0, 3.6)], (tx, top + 1.1, tz), 12)
+                blob('gold', (tx, top + 4.85, tz), .16, sub=1, bump=0)
     if gable:
-        gable_roof(b, lv, rect, top, crow=z in ('OT', 'castle') or rnd.random() < .25, roofm='roofR' if (z == 'OT' and rnd.random() < .15) else 'slate')
+        gable_roof(b, lv, rect, top, crow=(z == 'OT' or (z == 'castle' and not great_hall)) or rnd.random() < .25,
+                   roofm='roofR' if (z == 'OT' and rnd.random() < .15) else 'slate')
         return
     if len(rings) > 1:
         flat_poly('lead', rings, top + .02)
@@ -1165,6 +1213,8 @@ def building(k):
                     for j in range(nd):
                         dormer((a[0], 0, a[1]), U, N, (j + .5) * L / nd, top, 'glassL' if rnd.random() < .4 else 'glass')
     # chimney stacks on the party walls (or along the longest wall)
+    if lv == 0 and z in ('NT', 'VIC') and (b['i'] % 2):
+        return   # far New Town / Victorian blocks: every other one without a chimney stack
     pe = sorted([e for e in edges if e[5] and e[2] > 3.5], key=lambda e: -e[2])
     nmax = 3 if lv == 2 else 2 if lv == 1 else 1
     picks = pe[:nmax]
@@ -1191,7 +1241,7 @@ def ground():
             for i in range(n):
                 a, c = r[i], r[(i + 1) % n]
                 L = hypot(c[0] - a[0], c[1] - a[1])
-                if L < .3 or max(abs(a[0]), abs(a[1]), abs(c[0]), abs(c[1])) > 379 or focus_d((a[0] + c[0]) / 2, (a[1] + c[1]) / 2) > 200:
+                if L < .3 or max(abs(a[0]), abs(a[1]), abs(c[0]), abs(c[1])) > 379 or focus_d((a[0] + c[0]) / 2, (a[1] + c[1]) / 2) > 120:
                     continue
                 U = Vector((c[0] - a[0], 0, c[1] - a[1])) / L
                 N = Vector((U.z, 0, -U.x))
@@ -1263,6 +1313,8 @@ def rock():
     # one smooth surface coloured per vertex: lawn at the foot, mossy ledges, grey-brown crags, paler patches
     g = CUR[0].setdefault('rockV', Geo())
     g.C = []
+    gf = CUR[0].setdefault('rockF', Geo())
+    gf.C = []
     VID = {}
     cg, cg2, cb, cb2 = [Vector(lin(c)[:3]) for c in ((92, 190, 80), (70, 160, 66), (110, 100, 96), (150, 138, 124))]
 
@@ -1297,6 +1349,39 @@ def rock():
                 continue
             if all(ins for _, ins in c4):
                 continue
+            P = [Vector((x0 + (i + di) * st, Hh[i + di, j + dj][0] - .06, z0 + (j + dj) * st)) for di, dj in ((0, 0), (1, 0), (1, 1), (0, 1))]
+            nn = (P[2] - P[0]).cross(P[1] - P[3])
+            nn = nn.normalized() if nn.length else UP
+            if nn.y < 0:
+                nn = -nn
+            cx, cz = x0 + (i + .5) * st, z0 + (j + .5) * st
+            hm = sum(q.y for q in P) / 4
+            if nn.y < .62 and not on_ramp(cx, cz) and hm > 2.0:
+                # a crag: faceted, each facet its own warm grey or brown (two triangles, two tones), pushed out a little
+                hsh = (i * 73856093 ^ j * 19349663) & 1023
+                Q = P
+                pal = [(168, 150, 132), (146, 128, 114), (190, 174, 152), (156, 140, 126), (130, 116, 108)]
+                for tri, t in (((0, 1, 2), 0), ((0, 2, 3), 1)):
+                    c0 = lin(pal[(hsh + t * 3 + int(hm)) % 5])[:3]
+                    o = len(gf.V)
+                    for q in tri:
+                        gf.V.append(tuple(Q[q]))
+                        gf.C.append(c0)
+                    ff = (o, o + 1, o + 2)
+                    a, b, c = Vector(gf.V[o]), Vector(gf.V[o + 1]), Vector(gf.V[o + 2])
+                    if (b - a).cross(c - a).y < 0:
+                        ff = ff[::-1]
+                    gf.F.append(ff)
+                    gf.S.append(False)
+                # now and then a rock shelf sticking out, with moss on top
+                if hsh % 9 == 0:
+                    Uc = Vector((-nn.z, 0, nn.x)).normalized()
+                    Nc = Vector((nn.x, 0, nn.z)).normalized()
+                    hu, hv, hn = 1.0 + (hsh % 3) * .5, .5 + (hsh % 4) * .15, .7 + (hsh % 5) * .15
+                    c = Vector((cx, hm - hv * .2, cz)) + Nc * (hn * .55)
+                    obox(['crA', 'crB', 'crC'][hsh % 3], c, Uc, UP, Nc, hu, hv, hn)
+                    obox('moss', c + UP * (hv + .05), Uc, UP, Nc, hu * .92, .07, hn * .9)
+                continue
             f = (vid(i, j), vid(i + 1, j), vid(i + 1, j + 1), vid(i, j + 1))
             a, b, c = Vector(g.V[f[0]]), Vector(g.V[f[1]]), Vector(g.V[f[2]])
             if (b - a).cross(c - a).y < 0:
@@ -1328,7 +1413,10 @@ def rock():
         if not (1.5 < h < 22) or on_ramp(x, z) or in_ring(x, z, PLAT):
             continue
         r = rnd.uniform(1.2, 3.2)
-        blob(rnd.choice(['basalt', 'basaltL']), (x, h - r * .3, z), r, (1, rnd.uniform(.55, .9), rnd.uniform(.8, 1.2)), 1, n, .25)
+        V, F = ico(r, 1, n, .3)
+        put(rnd.choice(['crA', 'crB', 'crC']), xf(V, (x, h - r * .3, z), yaw=rnd.uniform(0, 6), s=(1, rnd.uniform(.55, .9), rnd.uniform(.8, 1.2))), F, False)
+        if rnd.random() < .5:
+            put('moss', xf(V, (x, h - r * .3 + .12, z), s=(.85, .35, .85)), F, False)
         n += 1
 
 
@@ -1357,6 +1445,53 @@ def esplanade():
                 q = G0 + U * (t + 1.5) + N * (sd * 12.8)
                 EXTRA['lamps2'].append([round(q.x, 2), round(edi_ground(q.x, q.z), 2), round(q.z, 2)])
             t += 3.0
+
+
+BUNT = ['flR', 'flY', 'doorB', 'flW', 'leaf', 'flP']
+
+
+def bunting():
+    """strings of little flags across the Old Town's streets, from wall to wall"""
+    mat('flagW', (250, 250, 250), .6)
+    done = []
+    for fl in D['footLines']:
+        acc = 0.0
+        for i in range(len(fl) - 1):
+            a, c = fl[i], fl[i + 1]
+            L = hypot(c[0] - a[0], c[1] - a[1])
+            if L < .5:
+                continue
+            ux, uz = (c[0] - a[0]) / L, (c[1] - a[1]) / L
+            t = (9 - acc) % 9
+            while t < L:
+                x, z = a[0] + ux * t, a[1] + uz * t
+                t += 9
+                if zone({'c': (x, z), 'inC': 0}) != 'OT' or bld_at(x, z) >= 0 or any(hypot(x - p[0], z - p[1]) < 11 for p in done):
+                    continue
+                ends = []
+                for sd in (1, -1):
+                    d = .5
+                    while d < 9 and bld_at(x + uz * sd * d, z - ux * sd * d) < 0:
+                        d += .4
+                    ends.append(d if d < 9 else None)
+                if None in ends or ends[0] + ends[1] < 4:
+                    continue
+                done.append((x, z))
+                A = Vector((x + uz * (ends[0] - .1), 6.6, z - ux * (ends[0] - .1)))
+                B = Vector((x - uz * (ends[1] - .1), 6.6, z + ux * (ends[1] - .1)))
+                n = 10
+                pts = [A + (B - A) * (k / n) - UP * (.9 * 4 * (k / n) * (1 - k / n)) for k in range(n + 1)]
+                put_tube('iron', [tuple(q) for q in pts], .015, 3, False)
+                span = (B - A).length
+                nf = int(span / .55)
+                for k in range(nf):
+                    f0 = (k + .1) / nf
+                    f1 = (k + .9) / nf
+                    q0 = A + (B - A) * f0 - UP * (.9 * 4 * f0 * (1 - f0))
+                    q1 = A + (B - A) * f1 - UP * (.9 * 4 * f1 * (1 - f1))
+                    tip = (q0 + q1) / 2 - UP * .38
+                    put(BUNT[k % len(BUNT)], [tuple(q0), tuple(q1), tuple(tip)], [(0, 1, 2)])
+            acc = (acc + L) % 9
 
 
 # ---------------- castle walls, towers, the gate ----------------
@@ -1629,6 +1764,7 @@ for k in range(len(BLD)):
     building(k)
 fountain()
 hub()
+bunting()
 proto_tree('proto_tree_b', 23, True)   # the trees on the rock's slopes (the street trees are the game's shared cartoon kit)
 proto_lamp()
 proto_bush()
@@ -1713,17 +1849,19 @@ def write_glb(path):
         smooth faces with byte normals"""
         out = []
         # flat
-        pos, idx, vmap = [], [], {}
+        pos, idx, vmap, cols = [], [], {}, []
         for f, sm in zip(g.F, g.S):
             if sm:
                 continue
             ids = []
             for i in f:
                 v = g.V[i]
-                key = (round(v[0], 4), round(v[1], 4), round(v[2], 4))
+                cc = g.C[i] if g.C else None
+                key = (round(v[0], 4), round(v[1], 4), round(v[2], 4), cc)
                 if key not in vmap:
                     vmap[key] = len(pos)
                     pos.append(v)
+                    cols.append(cc)
                 ids.append(vmap[key])
             for k in range(1, len(ids) - 1):
                 if ids[0] != ids[k] and ids[k] != ids[k + 1] and ids[0] != ids[k + 1]:
@@ -1731,19 +1869,20 @@ def write_glb(path):
         # split big ones so each fits 16-bit indices
         if pos:
             if len(pos) < 65536:
-                out.append(pack(pos, None, idx, mk))
+                out.append(pack(pos, None, idx, mk, cols if g.C else None))
             else:
                 tri = [idx[k:k + 3] for k in range(0, len(idx), 3)]
                 while tri:
-                    m2, p2, i2 = {}, [], []
+                    m2, p2, i2, c2 = {}, [], [], []
                     while tri and len(p2) < 65530:
                         t = tri.pop()
                         for i in t:
                             if i not in m2:
                                 m2[i] = len(p2)
                                 p2.append(pos[i])
+                                c2.append(cols[i])
                             i2.append(m2[i])
-                    out.append(pack(p2, None, i2, mk))
+                    out.append(pack(p2, None, i2, mk, c2 if g.C else None))
         # smooth
         acc_n = {}
         for f, sm in zip(g.F, g.S):
@@ -1837,7 +1976,14 @@ def crop(cx, cz, R):
 
 if not HAVE_BPY:
     _out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(KIT, 'edioldtown_fn.glb')
-    if len(sys.argv) > 2:
+    if len(sys.argv) > 2 and sys.argv[2] in ('W', 'E'):
+        # one half of the place (split at x = 0) for a light Blender Draco pass; the protos go with the east half
+        for g in list(GEO.values()):
+            keep = [(f, sm) for f, sm in zip(g.F, g.S) if (sum(g.V[i][0] for i in f) / len(f) < 0) == (sys.argv[2] == 'W')]
+            g.F, g.S = [f for f, _ in keep], [sm for _, sm in keep]
+        if sys.argv[2] == 'W':
+            PROTO.clear()
+    elif len(sys.argv) > 2:
         crop(*[float(v) for v in sys.argv[2].split(',')])
     print(write_glb(_out))
     if len(sys.argv) <= 2:
