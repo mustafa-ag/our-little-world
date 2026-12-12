@@ -84,8 +84,19 @@ kiosk, rails, benches) and the generic ground/lamps for a Blender-built town:
 - Rough edges: the viaduct piers have no collision (they stand in the road median, where nobody walks); Ski Dubai's
   position is found automatically inside the roof (a long run along Sheikh Zayed Road's direction), not surveyed.
 
-## Not done
-- dubai_marina and dubai_hills (I stopped after two places to keep the quality up).
+## Dubai Marina (dubai_marina)
+- `tools/3d/kit/style_marina_fn.py` (scene `style_marina`, data `kit/marina_fn_data.json`; generated from the Downtown
+  helpers by a small assembler, then the stone-clad tower variant was added by hand) → `public/3d/models/marina_fn.glb`
+  (Draco, ~0.95 MB, ~174k tris). Hooked in `downtown_v20.js` (`fnPlace('dubai_marina', …)`).
+- The Marina and JBR towers: glass in three colours with white slab bands, corner fins and three crown styles, plus
+  stone-clad towers (warm stone spandrels with glass ribbons); far towers use 14.4 m bands and no fins. JBR's podiums
+  with shopfronts and striped awnings; Dubai Marina Mall with its sign and arched glass front.
+- The Marina Walk along every quay: cream coping and terracotta bands, glass rails (instanced, 1306), navy lamps (163),
+  benches (152); 38 motor yachts (lofted hulls with boot stripe, teak deck, two-level cabin, flybridge, rails) and 31 open
+  boats moored side-on along the quays near the arrival point; warm night reflections on the water off the quays.
+- The JBR beach: about 70 parasols with pairs of sun loungers on the sand. No Cayan tower in the data, so none added.
+- Tested: loads (after the game had finished its own loading) with the rails, lamps, benches, yachts and boats instanced.
+
 
 ## Shared-file requests for the lead
 - None required. (Optional: `AS.dtfn` in v20_patch.py if the artifact build needs a blob URL; the hook uses the literal
