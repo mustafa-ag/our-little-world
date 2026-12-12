@@ -78,9 +78,9 @@ def dome(c, n, rw, rh, depth, col, rough=.3, seg=16):
     ff.append(tuple(reversed(range(seg)))); HB.add(vv, orient(vv, ff, c - n * .05), col, FIX, rough)
 for s in (-1, 1):
     c, n = onface(s * .11, HZ - .02); dome(c, n, .075, .09, .03, EYE, .12, 24)                 # big shiny eyes
-    c2, n2 = onface(s * .11, HZ - .058, .03); dome(c2, n, .036, .016, .004, IRIS, .3, 20)       # soft green glint at the bottom
-    c3, _ = onface(s * .11 - .024, HZ + .028, .03); dome(c3, n, .022, .025, .006, '#ffffff', .3, 18)  # one clean highlight
-    c4, _ = onface(s * .11 + .028, HZ + .004, .03); dome(c4, n, .009, .009, .004, '#ffffff', .3, 12)  # small sparkle, clear of the glint
+    dome(c + n * .011, n, .057, .069, .028, IRIS, .3, 24); dome(c + n * .0135, n, .051, .063, .028, EYE, .12, 24)  # thin green iris ring
+    c3, _ = onface(s * .11 - .024, HZ + .028, .036); dome(c3, n, .022, .025, .006, '#ffffff', .3, 18)  # one clean highlight
+    c4, _ = onface(s * .11 + .028, HZ + .004, .036); dome(c4, n, .009, .009, .004, '#ffffff', .3, 12)  # small sparkle, clear of the glint
     c5, n5 = onface(s * .19, HZ - .1, .002); dome(c5, n5, .05, .028, .004, PINK, .7)             # blush
     ear = Vector((s * .18, HZ + .225, -.02)); q = Quaternion((0, 0, 1), -s * .4)
     vv, ff = ellipsoid(ear + q @ Vector((0, -.008, .037)), (.042, .065, .016), 12, 8, q=q); HB.add(vv, ff, PINK, FIX, .7)

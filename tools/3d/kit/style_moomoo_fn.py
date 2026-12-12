@@ -156,35 +156,49 @@ if 'h' in PHASE:
         arc(B, bvh, x - s * .022, x + s * .022, ey + .006, ey + .02, .0042, '#1a110c', .5, push=.0035)   # upper lid line
         arc(B, bvh, x - s * .024, x + s * .022, ey + .036, ey + .043, .0068, HAIR, .7, push=.002, th1=.0045)  # thick brows
         dome(B, bvh, s * .07, 1.705, .017, .01, .0015, '#d98a7a', .6, .0006)
-    # smile, then a neat filled goatee: a soft moustache over the lip, a chin patch under it, joined at the corners
-    arc(B, bvh, -.022, .022, 1.682, 1.673, .0045, '#7a3a30', .4, n=10, push=.003)
-    # a neat goatee with a clean outline: a ring between a smooth outer contour (moustache, cheeks of the beard, chin) and
-    # the mouth opening, laid on the face and given a thin rounded rim
+    # lower face, layered on the skin: a faint stubble shade round the jaw, a short trimmed chin beard with a soft edge,
+    # a neat moustache, and a friendly closed smile with lips in a natural tone
     my = 1.677
-    O = [(.036, 0.), (.035, .015), (.027, .024), (.012, .027), (0., .0265), (-.012, .027), (-.027, .024), (-.035, .015), (-.036, 0.), (-.034, -.026), (-.026, -.044), (-.012, -.051), (0., -.053),
-         (.012, -.051), (.026, -.044), (.034, -.026)]
     def cr(P0, P1, P2, P3, t):
         return tuple(.5 * ((2 * P1[k]) + (-P0[k] + P2[k]) * t + (2 * P0[k] - 5 * P1[k] + 4 * P2[k] - P3[k]) * t * t + (-P0[k] + 3 * P1[k] - 3 * P2[k] + P3[k]) * t ** 3) for k in (0, 1))
-    outer = []
-    for i in range(len(O)):
-        for t in (0, .25, .5, .75): outer.append(cr(O[i - 1], O[i], O[(i + 1) % len(O)], O[(i + 2) % len(O)], t))
-    N = len(outer); ring = []
-    for i, (ox, oy) in enumerate(outer):
-        a = math.atan2(oy + .001, ox); ix, iy = .0255 * math.cos(a), -.001 + .0092 * math.sin(a)
-        ring.append([(lerp(ix, ox, k / 3), lerp(iy, oy, k / 3)) for k in range(4)])
-    vs = []; idx = {}
-    def V(i, k, lift):
-        key = (i, k, lift)
-        if key not in idx:
-            x, y = ring[i % N][k]; c, n = onhead(bvh, x, my + y, 0.); idx[key] = len(vs); vs.append(tuple(c + n * lift))
-        return idx[key]
-    fs = []
-    for i in range(N):
-        for k in range(3): fs.append((V(i, k, .0042), V(i + 1, k, .0042), V(i + 1, k + 1, .0042), V(i, k + 1, .0042)))
-        for k in (0, 3):  # rims down to the skin at the inner and outer edge
-            fs.append((V(i, k, .0042), V(i, k, .0005), V(i + 1, k, .0005), V(i + 1, k, .0042)) if k == 3 else (V(i, k, .0005), V(i, k, .0042), V(i + 1, k, .0042), V(i + 1, k, .0005)))
-    c0 = Vector(onhead(bvh, 0, my, 0.)[0]); fs = orient(vs, fs, c0 - Vector((0, 0, .08)))
-    B.add(vs, fs, BEARD, FIX, .85)
+    def fill(O, col, rough, lift, scale=1., rings=3, sub=3):
+        # a smooth closed outline (Catmull-Rom through O, face coords relative to the mouth) filled towards its centre,
+        # laid on the head, lifted a little and given a rim down to the skin
+        cx = sum(p[0] for p in O) / len(O); cy = sum(p[1] for p in O) / len(O)
+        outer = []
+        for i in range(len(O)):
+            for t in [k / sub for k in range(sub)]: outer.append(cr(O[i - 1], O[i], O[(i + 1) % len(O)], O[(i + 2) % len(O)], t))
+        outer = [(cx + (x - cx) * scale, cy + (y - cy) * scale) for x, y in outer]; N = len(outer); vs = []; fs = []
+        def P(x, y, l):
+            c, n = onhead(bvh, x, my + y, 0.); vs.append(tuple(c + n * l)); return len(vs) - 1
+        ctr = P(cx, cy, lift); grid = []
+        for k in range(1, rings + 1):
+            grid.append([P(cx + (x - cx) * k / rings, cy + (y - cy) * k / rings, lift) for x, y in outer])
+        base = [P(x, y, lift * .15) for x, y in outer]
+        for i in range(N):
+            j = (i + 1) % N; fs.append((ctr, grid[0][i], grid[0][j]))
+            for k in range(rings - 1): fs.append((grid[k][i], grid[k + 1][i], grid[k + 1][j], grid[k][j]))
+            fs.append((grid[-1][i], base[i], base[j], grid[-1][j]))
+        c0 = Vector(onhead(bvh, cx, my + cy, 0.)[0]); B.add(vs, orient(vs, fs, c0 - Vector((0, 0, .08))), col, FIX, rough)
+    # faint stubble shade round the jaw and chin (between skin and beard)
+    ST = [(.068, .014), (.067, -.012), (.06, -.032), (.044, -.044), (.022, -.05), (0., -.052), (-.022, -.05), (-.044, -.044), (-.06, -.032), (-.067, -.012), (-.068, .014),
+          (-.045, .02), (-.02, .022), (0., .022), (.02, .022), (.045, .02)]
+    fill(ST, '#bd8c6b', .85, .0022, rings=5, sub=2)
+    # short trimmed chin beard: a U that hugs the chin (dips in the middle at the top, little tufts along the bottom),
+    # dark brown with a softer lighter edge, joined to the lip by a narrow soul patch
+    GO = [(.022, -.024), (.012, -.028), (0., -.0305), (-.012, -.028), (-.022, -.024), (-.027, -.034), (-.025, -.044), (-.019, -.05), (-.012, -.056), (-.006, -.055),
+          (0., -.059), (.006, -.055), (.012, -.056), (.019, -.05), (.025, -.044), (.027, -.034)]
+    fill(GO, '#7a5a46', .9, .0032, scale=1.08, rings=4, sub=2)
+    fill(GO, '#3a2a20', .9, .0042, rings=4, sub=2)
+    fill([(.0045, -.0135), (.0035, -.027), (0., -.029), (-.0035, -.027), (-.0045, -.0135), (0., -.0125)], '#3a2a20', .9, .0042, rings=2, sub=2)
+    # neat moustache: two tapered strokes from the middle out, following the upper lip
+    for s in (-1, 1):
+        pts = [onhead(bvh, s * .031 * t, my + .0125 - .0075 * t * t, .0038)[0] for t in [i / 8 for i in range(9)]]
+        v, f = chain(pts, .0056, .0024, 8, wide=1.6, thin=.6, side=(0, 1, 0)); B.add(v, f, '#2e2019', FIX, .88)
+    # closed, friendly smile: a soft lip line, a hint of upper lip and a fuller lower lip
+    arc(B, bvh, -.021, .021, my + .0045, my - .0015, .0024, '#8a4a40', .45, n=12, push=.0038)
+    dome(B, bvh, 0, my + .0028, .0135, .0028, .0022, '#9a5a50', .5, .0026, 20)
+    dome(B, bvh, 0, my - .0062, .0125, .0044, .0032, '#a8625a', .45, .0026, 20)
     mkb('mm_face', B, 'head', 'h', 70.)
     # a rounded hair mass covered in many small, tight curls (shorter at the sides and the nape)
     random.seed(12); pr = [ellipsoid((0, 1.772, -.012), (HR[0] * 1.07, HR[1] * 1.06, HR[2] * 1.08), 26, 16)]
