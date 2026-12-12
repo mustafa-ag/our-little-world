@@ -235,8 +235,8 @@ for k, v in FAC.items():
 mat('plinth', (118, 112, 106), .85)
 mat('trim', (246, 236, 214), .55, coat=.15)        # cornices, string courses, sills, window surrounds
 mat('frame', (252, 250, 244), .35, coat=.3)        # painted sash frames
-mat('glass', (64, 104, 150), .08, coat=.8, spec=.7)  # dark sky-blue glass (by day the same as glassL)
-mat('glassL', (64, 104, 150), .08, coat=.8, spec=.7)  # the windows that light up at night (the game sets the glow)
+mat('glass', (92, 146, 200), .06, coat=.8, spec=.7)  # dark sky-blue glass (by day the same as glassL)
+mat('glassL', (92, 146, 200), .06, coat=.8, spec=.7)  # the windows that light up at night (the game sets the glow)
 mat('slate', (86, 98, 118), .55, coat=.2)
 mat('slateD', (70, 80, 98), .55, coat=.2)
 mat('lead', (128, 134, 142), .45)
@@ -257,14 +257,14 @@ mat('shopT', (30, 130, 130), .35, coat=.5)
 mat('shopK', (40, 42, 50), .35, coat=.5)
 mat('gold', (240, 190, 70), .25, spec=.9, metal=.6)
 mat('iron', (40, 44, 52), .4, coat=.3)
-mat('pave', (196, 188, 174), .85)
-mat('setts', (120, 122, 130), .7)
+mat('pave', (228, 214, 190), .85)
+mat('setts', (150, 148, 156), .7)
 mat('kerb', (214, 208, 196), .7)
 mat('grass', (92, 190, 80), .8, sheen=.3)
 mat('grassD', (70, 160, 66), .8, sheen=.3)
 mat('path', (226, 206, 160), .9)
-mat('basalt', (96, 92, 98), .8)
-mat('basaltL', (128, 122, 122), .8)
+mat('basalt', (110, 100, 96), .8)
+mat('basaltL', (146, 134, 122), .8)
 mat('court', (190, 182, 166), .85)
 mat('water', (110, 190, 240), .04, coat=1.0, spec=.8)
 mat('teal', (40, 140, 128), .35, coat=.4, metal=.3)
@@ -730,6 +730,7 @@ ZFAC = dict(OT=['sandA', 'sandB', 'greyA', 'ochre', 'cream', 'pink', 'sage', 'bl
             NT=['sandA', 'sandB', 'sandC', 'sandA', 'greyA'],
             VIC=['sandA', 'sandB', 'greyA', 'greyB', 'sandR', 'sandC'],
             castle=['castle', 'castleB'])
+EXTRA = {'lanterns': [], 'slope_trees': []}
 STATS = dict(win=0, shop=0, door=0, gable=0, mansard=0, flat=0, stack=0)
 
 
@@ -839,6 +840,18 @@ def door(lv, a, U, N, u, dm, fan=True):
 def face_tri(V, i, j, k, n):
     a, b, c = Vector(V[i]), Vector(V[j]), Vector(V[k])
     return (i, j, k) if (b - a).cross(c - a).dot(n) >= 0 else (i, k, j)
+
+
+def lantern(a, U, N, u):
+    """a black iron wall lantern on a curly bracket, glowing at night"""
+    STATS['lantern'] = STATS.get('lantern', 0) + 1
+    p = Vector(a) + U * u + UP * 3.7
+    put_tube('iron', [tuple(p + N * .02), tuple(p + N * .35 + UP * .12), tuple(p + N * .55 + UP * .05)], .03, 5, True)
+    q = p + N * .55
+    EXTRA['lanterns'].append([round(q.x, 2), round(q.y - .16, 2), round(q.z, 2)])
+    put_lathe('iron', [(0, 0), (.13, 0), (.2, .05), (0, .12)], tuple(q + UP * .02), 4, False)
+    put_lathe('lampG', [(.08, 0), (.14, .3), (.12, .32), (0, .32)], tuple(q - UP * .32), 4, False)
+    put_lathe('iron', [(0, 0), (.09, 0), (.05, -.08), (0, -.1)], tuple(q - UP * .32), 4, False)
 
 
 def shopfront(lv, a, U, N, L, sm):
@@ -1092,6 +1105,9 @@ def building(k):
                 door(lv, A3, U, N, L / 2, rnd.choice(DOORS), z != 'castle')
                 door_done = True
                 door_edge = len(edges)
+            if street and lv >= 1 and L > 6 and not y0:
+                for j in range(max(1, int(L / 14))):
+                    lantern(A3, U, N, (j + .5) * L / max(1, int(L / 14)) + (1.3 if door_edge == len(edges) else 0))
             ncol = max(1, int((L - .8) / (sp * (1.0 if (lv or street) else 1.35))))
             first = 1 if (shop or not street) else 0
             g0 = 4.3 if shop else 1.0
@@ -1154,6 +1170,9 @@ def ground():
     for poly in D['land']:
         rings = [clean_ring(r) for r in poly]
         flat_poly('pave', [r for r in rings if len(r) > 2], 0.0)
+        for r in rings[1:]:  # the holes (the fountain pond) get paving too
+            if len(r) > 2:
+                flat_poly('pave', [r], -.005)
     for poly in ROADS:
         flat_poly('setts', [r for r in poly if len(r) > 2], .02)
         for r in poly:
@@ -1263,6 +1282,18 @@ def rock():
             g.F.append(f)
             g.S.append(True)
     flat_poly('court', [PLAT], H - .04)
+    # trees on the grassy lower slopes of the rock (out of the way: nobody walks up there)
+    rt = random.Random(9)
+    tries = 0
+    while len(EXTRA['slope_trees']) < 45 and tries < 8000:
+        tries += 1
+        x, z = rt.uniform(x0, x1), rt.uniform(z0, z1)
+        h = edi_ground(x, z)
+        if not (2.5 < h < 16) or on_ramp(x, z) or bld_at(x, z) >= 0 or any(hypot(x - t[0], z - t[2]) < 7 for t in EXTRA['slope_trees']):
+            continue
+        if min(seg_dist(x, z, GATE, MILE), 999) < 30:
+            continue
+        EXTRA['slope_trees'].append([round(x, 1), round(h - .3, 2), round(z, 1), round(rt.uniform(.85, 1.2), 2)])
     # chunky boulders round the foot of the cliffs
     rnd = random.Random(5)
     n = 0
@@ -1501,14 +1532,16 @@ def proto_tree(name, seed, tall):
     for k in range(3):
         a = k * 2.1 + .4
         put_tube('bark', [(0, 2.0 + k * .5, 0), (cos(a) * 1.0, 3.0 + k * .5, sin(a) * 1.0), (cos(a) * 1.8, 3.8 + k * .5, sin(a) * 1.8)], [.17, .12, .07], 6)
-    cl = [(0, hgt * .78, 0, 2.3)]
-    for k in range(6):
-        a = k / 6 * 2 * pi + rnd.uniform(-.3, .3)
-        r = rnd.uniform(1.5, 1.9)
-        cl.append((cos(a) * 1.7, hgt * .62 + rnd.uniform(-.4, .6), sin(a) * 1.7, r))
-    cl.append((0, hgt * .98, 0, 1.6))
+    cl = [(0, hgt * .8, 0, 2.1)]
+    for k in range(7):
+        a = k / 7 * 2 * pi + rnd.uniform(-.3, .3)
+        cl.append((cos(a) * 1.75, hgt * .66 + rnd.uniform(-.3, .5), sin(a) * 1.75, rnd.uniform(1.15, 1.45)))
+    for k in range(5):
+        a = k / 5 * 2 * pi + .6
+        cl.append((cos(a) * 1.1, hgt * .95 + rnd.uniform(-.2, .3), sin(a) * 1.1, rnd.uniform(1.0, 1.25)))
+    cl.append((0, hgt * 1.1, 0, 1.1))
     for i, (x, y, z, r) in enumerate(cl):
-        blob(['leaf', 'leafB', 'leafD'][i % 3] if not tall else ['leafD', 'leaf', 'leafD'][i % 3], (x, y, z), r, (1, .88, 1), 2, seed + i, .14)
+        blob(['leaf', 'leafB', 'leafD'][i % 3] if not tall else ['leafD', 'leaf', 'leafD'][i % 3], (x, y, z), r, (1, .85, 1), 2, seed + i, .22)
     CUR[0] = GEO
 
 
@@ -1718,7 +1751,9 @@ def write_glb(path):
 
 
 if not HAVE_BPY:
-    print(write_glb(sys.argv[1] if len(sys.argv) > 1 else os.path.join(KIT, 'edioldtown_fn.glb')))
+    _out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(KIT, 'edioldtown_fn.glb')
+    print(write_glb(_out))
+    json.dump(EXTRA, open(os.path.join(KIT, 'style_edioldtown_extra.json'), 'w'), separators=(',', ':'))
     raise SystemExit(0)
 
 
