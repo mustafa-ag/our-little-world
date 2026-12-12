@@ -22,3 +22,9 @@ function fnGround(){if(typeof MATS==='undefined'||!MATS||!MATS.asphalt)return;co
 {const _s=streetV15;streetV15=function(){const r=_s.apply(this,arguments);try{for(const k of['asphalt','paving']){const m=MATS[k];if(m){m.userData.fngTint=m.color.getHex();m.userData.fngMine=null}}fnGround()}catch(e){dbgNote('cartoon ground',e)}return r}}
 {const _lt=lookTick;lookTick=function(){_lt();if(typeof FN!=='undefined'&&FN.on&&MATS&&MATS.asphalt&&MATS.asphalt.userData.fngMine!==MATS.asphalt.map){try{fnGround()}catch(e){dbgNote('cartoon ground',e)}}}}
 {const _fs=fnSet;fnSet=function(on,keep){_fs(on,keep);try{fnGround()}catch(e){dbgNote('cartoon ground',e)}}}
+// the places' own cartoon models carry their own road materials (dtfn_asphalt, ad_asphalt, …), some in a strong navy:
+// bring them to the same neutral grey as the shared roads, once per loaded model
+function fnRoadTone(root){root.traverse(o=>{if(!o.isMesh)return;for(const m of(Array.isArray(o.material)?o.material:[o.material])){
+  if(!m||m.userData.fngRoad||!/asphalt|(^|_)road/i.test(m.name||''))continue;m.userData.fngRoad=1;
+  const c=m.color,l=(c.r*.3+c.g*.59+c.b*.11);m.color.setRGB(.26+l*.15,.265+l*.15,.28+l*.15)}})}
+{const _lt=lookTick;lookTick=function(){_lt();if(typeof FNP!=='undefined'&&FNP.root&&!FNP.root.userData.fngRoad){FNP.root.userData.fngRoad=1;try{fnRoadTone(FNP.root)}catch(e){dbgNote('cartoon roads',e)}}}}
