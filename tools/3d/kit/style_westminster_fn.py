@@ -11,125 +11,7 @@ _kit = os.path.expanduser('~/Pictures/InkDefenders3D/our-little-world-3d/kit')
 exec(compile(open(os.path.join(_kit, 'style_europe_lib.py')).read(), 'style_europe_lib.py', 'exec'))
 D = json.load(open(os.path.join(KIT, 'europe_westminster.json')))
 random.seed(5)
-
-# ---------------- palette (the game's Cartoon grade adds ~40% saturation: keep these a little soft) ----------------
-M = dict(
-    portland=mat('portland', (222, 198, 152), .75), portlandD=mat('portlandD', (186, 162, 124), .8),
-    stucco=mat('stucco', (238, 220, 186), .6, coat=.1), stuccoD=mat('stuccoD', (200, 182, 150), .7),
-    stock=mat('stock', (214, 170, 116), .85), stockD=mat('stockD', (176, 134, 90), .85),
-    redb=mat('redb', (196, 92, 70), .85), redbD=mat('redbD', (150, 66, 52), .85),
-    trim=mat('trim', (246, 242, 232), .45, coat=.2),
-    slate=mat('slate', (84, 100, 124), .55, coat=.25), lead=mat('lead', (122, 132, 148), .65),
-    glass=mat('glass', (30, 54, 96), .25, coat=.5, spec=.6), glassLit=mat('glassLit', (40, 64, 106), .25, coat=.5, spec=.6),
-    goth=mat('goth', (218, 186, 134), .7), gothD=mat('gothD', (192, 156, 106), .75), gothL=mat('gothL', (236, 218, 180), .6),
-    gold=mat('gold', (246, 196, 72), .25, spec=.9, metal=.35, coat=.4),
-    dial=mat('dial', (252, 248, 232), .35), black=mat('black', (36, 38, 46), .45, coat=.3),
-    gslate=mat('gslate', (70, 88, 118), .5, coat=.3), gslateD=mat('gslateD', (58, 72, 98), .6), shade=mat('shade', (60, 52, 44), .9),
-    green=mat('green', (40, 128, 92), .4, coat=.5), lampG=mat('lampG', (255, 238, 190), .3, emit=1.5),
-    red=mat('red', (222, 34, 40), .3, coat=.6), white=mat('white', (250, 250, 248), .4, coat=.2),
-    brick=mat('brick', (176, 84, 62), .85), pot=mat('pot', (214, 120, 76), .7),
-    doorR=mat('doorR', (206, 36, 52), .3, coat=.6), doorB=mat('doorB', (36, 84, 176), .3, coat=.6),
-    doorG=mat('doorG', (28, 120, 84), .3, coat=.6), doorK=mat('doorK', (34, 36, 44), .3, coat=.6),
-    doorY=mat('doorY', (240, 186, 40), .3, coat=.6),
-    eye=mat('eye', (244, 246, 250), .3, coat=.4, metal=.2), pod=mat('pod', (180, 224, 246), .05, coat=.9, spec=.9),
-    flagB=mat('flagB', (20, 50, 140), .6, sheen=.3), flagR=mat('flagR', (214, 24, 40), .6, sheen=.3), flagW=mat('flagW', (250, 250, 250), .6, sheen=.3),
-    # preview-only ground (the game keeps its own ground, roads and Thames)
-    pave=mat('pave', (214, 208, 196), .9), asph=mat('asph', (70, 74, 84), .9), grass=mat('grass', (110, 196, 84), .8),
-    water=mat('water', (60, 150, 210), .05, coat=1.0, spec=1.0),
-)
-STY = {  # wall, plinth, trim, weight
-    'portland': ('portland', 'portlandD', 'trim'), 'stucco': ('stucco', 'stuccoD', 'trim'),
-    'stock': ('stock', 'stockD', 'trim'), 'redb': ('redb', 'redbD', 'trim')}
-
-# ---------------- instanced parts (kept low-poly: there are thousands of each) ----------------
-def quad(w, h, y0=0.0, z=0.0):
-    return [(-w / 2, y0, z), (w / 2, y0, z), (w / 2, y0 + h, z), (-w / 2, y0 + h, z)], [(0, 1, 2, 3)]
-
-
-def rect_pts(w, h, y0=0.0):
-    return [(-w / 2, y0), (w / 2, y0), (w / 2, y0 + h), (-w / 2, y0 + h)]
-
-
-def sash_parts(w=1.15, h=1.95):
-    """a white sash window frame: the frame face and its inner reveal, the meeting rail, a sill (32 triangles)"""
-    f, d = .12, .11
-    V, F = frame2d(rect_pts(w, h), rect_pts(w - 2 * f, h - 2 * f, f), d)
-    n = 4
-    F = [fc for k, fc in enumerate(F) if k % 3 != 1]          # no outer sides (they sit against the wall)
-    P = [(V, F)]
-    y = h * .5
-    P.append(([(-w / 2 + f, y - .04, .06), (w / 2 - f, y - .04, .06), (w / 2 - f, y + .04, .06), (-w / 2 + f, y + .04, .06),
-               (-w / 2 + f, y + .04, 0), (w / 2 - f, y + .04, 0)], [(0, 1, 2, 3), (3, 2, 5, 4)]))
-    V, F = rbox(w + .3, .12, .26, 0, 1)                   # sill
-    P.append((xf(V, (0, -.12, .13)), F))
-    return P
-
-
-make_proto('win', M['trim'], sash_parts())
-make_proto('win_tall', M['trim'], sash_parts(1.15, 2.4))
-make_proto('glass', M['glass'], [quad(.95, 1.75, .1, .02)])
-make_proto('glassL', M['glassLit'], [quad(.95, 1.75, .1, .02)])
-make_proto('glass_tall', M['glass'], [quad(.95, 2.2, .1, .02)])
-make_proto('glassL_tall', M['glassLit'], [quad(.95, 2.2, .1, .02)])
-# a stone lintel over the stone buildings' windows
-V, F = rbox(1.5, .24, .16, 0, 1)
-make_proto('lint_p', M['portland'], [(xf(V, (0, 0, .08)), F)])
-make_proto('lint_t', M['trim'], [(xf(V, (0, 0, .08)), F)])
-
-V, F = rbox(.9, 1.0, .9, 0, 1)
-make_proto('pil_t', M['trim'], [(V, F)])
-make_proto('pil_p', M['portlandD'], [(V, F)])
-
-# London front doors: a panelled door with a fanlight, a white pilaster surround with a little cornice, and a step
-def door_parts():
-    P = []
-    V, F = rbox(1.15, 2.3, .12, 0, 1)
-    P.append((xf(V, (0, .25, .06)), F))
-    for y in (.55, 1.55):
-        for x in (-.27, .27):
-            V, F = rbox(.4, .8, .06, 0, 1)
-            P.append((xf(V, (x, y, .13)), F))
-    return P
-
-
-for c in ('doorR', 'doorB', 'doorG', 'doorK', 'doorY'):
-    make_proto(c, M[c], door_parts())
-P = []
-for x in (-.75, .75):
-    V, F = rbox(.28, 2.9, .22, .03, 1)
-    P.append((xf(V, (x, 0, .11)), F))
-V, F = rbox(2.0, .3, .34, .04, 1)
-P.append((xf(V, (0, 2.9, .17)), F))
-V, F = rbox(1.9, .22, .7, .03, 1)                       # step
-P.append((xf(V, (0, 0, .35)), F))
-fan = [(.55 * cos(a), 2.56 + .3 * sin(a)) for a in [i / 10 * pi for i in range(11)]]
-make_proto('door_sur', M['trim'], P)
-fanV, fanF = extrude2d([(x, y) for x, y in fan] + [(-.55, 2.55), (.55, 2.55)][:0], .04)
-make_proto('fan', M['glassLit'], [(xf(fanV, (0, 0, .08)), fanF)])
-
-# chimney stacks: brick with a stone cap, and three chimney pots
-P = []
-V, F = rbox(1.7, 2.4, .95, 0, 1)
-P.append((V, F))
-V, F = rbox(1.95, .25, 1.15, 0, 1)
-P.append((xf(V, (0, 2.4, 0)), F))
-make_proto('chim', M['brick'], P)
-P = []
-for x in (-.5, 0, .5):
-    V, F = lathe([(.17, 0), (.13, .5), (.17, .56), (.17, .62), (.12, .62), (0, .5)], 6)
-    P.append((xf(V, (x, 2.65, 0)), F))
-make_proto('pots', M['pot'], P)
-# dormer (slate cheeks and roof, facing +z) and its white window
-P = []
-V = [(-.75, 0, -1.4), (.75, 0, -1.4), (.75, 0, 0), (-.75, 0, 0), (-.75, 1.5, -1.4), (.75, 1.5, -1.4), (.75, 1.5, 0), (-.75, 1.5, 0)]
-F = [(0, 1, 2, 3)[::-1], (3, 2, 6, 7), (1, 0, 4, 5), (0, 3, 7, 4), (2, 1, 5, 6)]
-P.append((V, F))
-V = [(-.95, 1.45, .15), (.95, 1.45, .15), (0, 2.2, .15), (-.95, 1.45, -1.5), (.95, 1.45, -1.5), (0, 2.2, -1.5)]
-F = [(0, 1, 2), (3, 5, 4), (0, 3, 4, 1), (0, 2, 5, 3), (1, 4, 5, 2)]
-P.append((V, F))
-make_proto('dorm', M['slate'], P)
-make_proto('dorm_w', M['trim'], [(xf(v, (0, .3, 0), s=.62), f) for v, f in sash_parts(1.15, 1.55)])
-make_proto('dorm_g', M['glass'], [quad(.6, .85, .38, .02)])
+exec(compile(open(os.path.join(_kit, 'style_europe_uk.py')).read(), 'style_europe_uk.py', 'exec'))
 
 # gothic: pointed lancet window (stone frame, glass, mullion and transom), buttress, pinnacle, merlon
 def lancet(w, h, n=8):
@@ -167,9 +49,9 @@ for x, y, sx, sy in ((0, 0, .1, 2.95), (0, 1.6, 1.05, .1)):
 V, F = rbox(1.6, .18, .34, 0, 1)
 P.append((xf(V, (0, -.18, .17)), F))
 make_proto('lancet', M['gothL'], P)
-gv, gf = extrude2d(L_in, .04)
-make_proto('lancet_g', M['glass'], [(xf(gv, (0, 0, .03)), gf)])
-make_proto('lancet_gL', M['glassLit'], [(xf(gv, (0, 0, .03)), gf)])
+gv, gf = [(x, y, 0) for x, y in L_in], [tuple(range(len(L_in)))]
+make_proto('lancet_g', M['glass'], [(xf(gv, (0, 0, .05)), gf)])
+make_proto('lancet_gL', M['glassLit'], [(xf(gv, (0, 0, .05)), gf)])
 V, F = rbox(.9, 1.0, .55, 0, 1)                      # buttress (scaled to the wall height per instance)
 make_proto('butt', M['gothD'], [(xf(V, (0, 0, .2)), F)])
 P = []
@@ -186,148 +68,6 @@ make_proto('merlon_p', M['portland'], [(V, F)])
 
 def stack_count():
     return sum(len(v) for v in PLACE.values())
-
-
-# ---------------- generic London buildings on their footprints ----------------
-WALL = Acc('wm_wall')
-ROOF = Acc('wm_roof')
-DOORC = ['doorR', 'doorB', 'doorG', 'doorK', 'doorY', 'doorB', 'doorK']
-
-
-RINGS = []
-for _b in D['buildings']:
-    _r = ccw([list(p) for p in _b['r']])
-    RINGS.append((_r, (min(p[0] for p in _r), min(p[1] for p in _r), max(p[0] for p in _r), max(p[1] for p in _r))))
-
-
-def hidden_side(x, z, me=None):
-    """true if (x, z) is inside another building (a party wall or a yard between joined buildings)"""
-    for r, bb in RINGS:
-        if r is me or x < bb[0] or x > bb[2] or z < bb[1] or z > bb[3]:
-            continue
-        if in_ring(x, z, r):
-            return True
-    return False
-
-
-def edge_hidden(a, b, nx, nz, r):
-    mx, mz = (a[0] + b[0]) / 2 + nx * 1.5, (a[1] + b[1]) / 2 + nz * 1.5
-    return in_ring(mx, mz, r) or hidden_side(mx, mz)
-
-
-def windows_on(r, y0, h, sty, stone, tall, door_edge=None, door_col='doorK'):
-    first = True
-    for ei, (a, b, L, ux, uz, nx, nz, yaw) in enumerate(edges_out(r)):
-        if L < 2.6 or edge_hidden(a, b, nx, nz, r):
-            continue
-        n = max(1, int((L - 1.6) / 3.6))
-        step = L / n
-        floors = [y0 + 1.05] if h < 30 else []
-        y = y0 + 4.6
-        while y + 2.5 < y0 + h - .8:
-            floors.append(y)
-            y += 3.5 if not tall else 4.2
-        di = n // 2 if ei == door_edge else -1
-        for i in range(n):
-            t = (i + .5) * step
-            x, z = a[0] + ux * t, a[1] + uz * t
-            for fi, fy in enumerate(floors):
-                pos = (x + nx * .01, fy, z + nz * .01)
-                if fi == 0 and i == di and fy < y0 + 2:
-                    inst(door_col, (x, y0, z), yaw)
-                    inst('door_sur', (x, y0, z), yaw)
-                    inst('fan', (x, y0, z), yaw)
-                    continue
-                big = tall and fi > 0 and fi == 1
-                inst('win_tall' if big else 'win', pos, yaw, 1.15)
-                lit = random.random() < .35
-                inst(('glassL' if lit else 'glass') + ('_tall' if big else ''), pos, yaw, 1.15)
-                if stone and sty == 'portland':
-                    inst('lint_p' if sty == 'portland' else 'lint_t', (pos[0], fy + (2.45 if big else 2.0) * 1.15, pos[2]), yaw, 1.15)
-
-
-def uk_building(b, bi):
-    r = clean_ring(b['r'])
-    if len(r) < 3:
-        return
-    r = ccw(r)
-    h, y0 = b['h'], b.get('y0', 0) or 0
-    hv = ((bi * 2654435761) % 1013) / 1013
-    sty = 'portland' if h > 30 else ['portland', 'portland', 'stucco', 'stock', 'stock', 'redb'][int(hv * 6)]
-    wm, pm, tm = (M[k] for k in STY[sty])
-    stone = sty in ('portland', 'stucco')
-    prism('w', r, y0 - .3, y0 + h, wm, acc=WALL)
-    if stone and h >= 8:
-        band(r, y0 - .3, y0 + 3.85, .12, pm, WALL)                  # a rusticated ground floor
-    else:
-        band(r, y0 - .3, y0 + .85, .14, pm, WALL)
-    if h >= 8:
-        band(r, y0 + 3.85, y0 + 4.15, .16, tm, WALL)
-        # corner pilasters / quoins at the outside corners
-        n = len(r)
-        for i in range(n):
-            a, b_, c = r[i - 1], r[i], r[(i + 1) % n]
-            cr = (b_[0] - a[0]) * (c[1] - b_[1]) - (b_[1] - a[1]) * (c[0] - b_[0])
-            la, lc = hypot(b_[0] - a[0], b_[1] - a[1]), hypot(c[0] - b_[0], c[1] - b_[1])
-            if cr > 0 and la > 3 and lc > 3:
-                ang = atan2(b_[1] - a[1], b_[0] - a[0])
-                inst('pil_p' if sty == 'portland' else 'pil_t', (b_[0], y0 - .3, b_[1]), -ang, (1, h - .3, 1))
-    rounded_band(r, y0 + h - .6, .55, .38, tm, WALL)
-    o = obb(r)
-    top = y0 + h
-    if o['fill'] > .72 and o['W'] * o['D'] >= 30 and min(o['W'], o['D']) <= 26 and h < 45:
-        H, ax, ridge = hip_roof(o, top + .02, .55, M['slate'], ROOF, over=.5, fascia=tm)
-        c, s = cos(o['ang']), sin(o['ang'])
-        for k in (-.33, .33):
-            u, v = (k * o['W'], 0) if ax else (0, k * o['D'])
-            px, pz = o['cx'] + u * c - v * s, o['cz'] + u * s + v * c
-            hh = H * (1 - (abs(k * max(o['W'], o['D'])) - ridge) / (min(o['W'], o['D']) / 2 + .5)) if abs(k * max(o['W'], o['D'])) > ridge else H
-            inst('chim', (px, top + max(0, hh) * .6, pz), -o['ang'] + (0 if ax else pi / 2))
-            inst('pots', (px, top + max(0, hh) * .6, pz), -o['ang'] + (0 if ax else pi / 2))
-        # dormers on the long slopes
-        Lg, Sh = max(o['W'], o['D']), min(o['W'], o['D'])
-        if Lg > 9 and Sh > 7:
-            nd = int((Lg - 4) / 5.0)
-            for side in (-1, 1):
-                for i in range(nd):
-                    t = ((i + .5) / nd - .5) * (Lg - 5)
-                    inw = Sh / 2 + .5 - 1.6
-                    u, v = (t, side * inw) if ax else (side * inw, t)
-                    px, pz = o['cx'] + u * c - v * s, o['cz'] + u * s + v * c
-                    yaw = -o['ang'] + (0 if side > 0 else pi) if ax else -o['ang'] + (pi / 2 if side < 0 else -pi / 2)
-                    # facing outwards: local +z must point to the slope's outside
-                    fx, fz = (0, side) if ax else (side, 0)
-                    wx, wz = fx * c - fz * s, fx * s + fz * c
-                    yaw = atan2(wx, wz)
-                    hy = top + .02 + H * (1.6 / (Sh / 2 + .5)) - .3
-                    for k in ('dorm', 'dorm_w', 'dorm_g'):
-                        inst(k, (px, hy, pz), yaw)
-    else:
-        q = mansard(r, top + .02, 3.2, 2.4, M['slate'], M['lead'], ROOF)
-        if q is not None and abs(area2(q)) > 300:
-            oq = obb(q)
-            w_, d_ = min(oq['W'] * .3, 9), min(oq['D'] * .3, 7)
-            if in_ring(oq['cx'], oq['cz'], q):
-                V, F = rbox(w_, 2.6, d_, .2, 2)
-                ROOF.add(M['portlandD'], xf(V, (oq['cx'], top + 3.2, oq['cz']), -oq['ang']), F)
-                V, F = rbox(w_ + .4, .3, d_ + .4, .1, 1)
-                ROOF.add(M['trim'], xf(V, (oq['cx'], top + 5.8, oq['cz']), -oq['ang']), F)
-        if q is not None:
-            for (a, bb, L, ux, uz, nx, nz, yaw) in edges_out(r):
-                if L < 6:
-                    continue
-                nd = int((L - 3) / 6.0)
-                for i in range(nd):
-                    t = (i + .5) * L / nd
-                    inst('dorm', (a[0] + ux * t - nx * 1.2, top + .3, a[1] + uz * t - nz * 1.2), yaw)
-                    inst('dorm_w', (a[0] + ux * t - nx * 1.2, top + .3, a[1] + uz * t - nz * 1.2), yaw)
-                    inst('dorm_g', (a[0] + ux * t - nx * 1.2, top + .3, a[1] + uz * t - nz * 1.2), yaw)
-    # the longest street side gets the front door
-    best, de = 0, None
-    for ei, (a, bb, L, ux, uz, nx, nz, yaw) in enumerate(edges_out(r)):
-        if L > best:
-            best, de = L, ei
-    windows_on(r, y0, h, sty, stone, h > 14 and sty in ('portland', 'stucco'), de if h < 30 else None, DOORC[bi % len(DOORC)])
 
 
 def gothic_building(b, bi):
@@ -392,7 +132,7 @@ def big_ben(c, ang):
         return xf(V, (0, 0, 0), a)
 
     S = 11.0
-    bx(M['gothD'], 0, -.5, 0, S + 1.6, 3.5, S + 1.6, .25)       # plinth
+    bx(M['gothD'], 0, -.5, 0, 14.6, 3.5, 14.6, .3)              # plinth (the tower's collision box is 14.8 wide)
     bx(M['goth'], 0, 3, 0, S, 49, S, .2)                          # shaft
     for sx in (-1, 1):
         for sz in (-1, 1):
@@ -563,7 +303,7 @@ def victoria(c, ang):
         return xf(V, (0, 0, 0), a)
 
     S = 21.0
-    V, F = rbox(S + 2, 4, S + 2, .3, 2)
+    V, F = rbox(25.4, 4, 25.4, .3, 2)                       # plinth (collision box 26 wide)
     A.add(M['gothD'], W(xf(V, (0, -.5, 0))), F)
     V, F = rbox(S, 84, S, .3, 2)
     A.add(M['goth'], W(V), F)
@@ -671,14 +411,14 @@ def london_eye(c, ang):
 
 # ---------------- Westminster Bridge: green parapets and three-globe lamps ----------------
 P = []
-V, F = rbox(3.05, .22, .42, .06, 2)
+V, F = rbox(3.05, .22, .42, .05, 1)
 P.append((V, F))
-V, F = rbox(3.05, .22, .36, .08, 2)
+V, F = rbox(3.05, .22, .36, .06, 1)
 P.append((xf(V, (0, .95, 0)), F))
 for x in (-1.0, -.33, .33, 1.0):
-    V, F = lathe([(.1, 0), (.16, .18), (.08, .45), (.12, .6), (.1, .76)], 6)
+    V, F = lathe([(.1, 0), (.16, .2), (.07, .48), (.11, .76)], 5)
     P.append((xf(V, (x, .2, 0)), F))
-V, F = rbox(.36, 1.25, .5, .06, 2)
+V, F = rbox(.36, 1.25, .5, .05, 1)
 P.append((xf(V, (-1.45, 0, 0)), F))
 make_proto('rail', M['green'], P)
 P = []
@@ -710,39 +450,6 @@ def bridge():
             inst('lamp', (x, 1.2, z), yaw)
             inst('lampglobe', (x, 1.2, z), yaw)
             inst('lampcap', (x, 1.2, z), yaw)
-
-
-# ---------------- K6 phone boxes (the game puts two near where she arrives; their collision stays) ----------------
-def phone_box(x, z, yaw):
-    A = Acc('phone')
-    W = lambda V: xf(V, (x, 0, z), yaw)
-    V, F = rbox(1.25, .2, 1.25, .04, 1)
-    A.add(M['red'], W(V), F)
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            V, F = rbox(.16, 2.25, .16, .04, 1)
-            A.add(M['red'], W(xf(V, (sx * .52, .2, sz * .52))), F)
-    for k in range(4):
-        a = k * pi / 2
-        V, F = rbox(.9, 1.75, .03, 0, 1)
-        A.add(M['glassLit' if k == 0 else 'glass'], W(xf(xf(V, (0, .4, .53)), yaw=a)), F)
-        for yy in [.4 + i * .25 for i in range(8)]:
-            V, F = rbox(.92, .05, .07, .01, 1)
-            A.add(M['red'], W(xf(xf(V, (0, yy, .54)), yaw=a)), F)
-        for xx in (-.3, 0, .3):
-            V, F = rbox(.05, 1.75, .07, .01, 1)
-            A.add(M['red'], W(xf(xf(V, (xx, .4, .54)), yaw=a)), F)
-        V, F = rbox(.9, .2, .06, .02, 1)
-        A.add(M['white'], W(xf(xf(V, (0, 2.24, .56)), yaw=a)), F)
-        V, F = extrude2d([(.6 * cos(t), .25 * sin(t)) for t in [i / 12 * pi for i in range(13)]], .2)
-        A.add(M['red'], W(xf(xf(V, (0, 2.48, .55)), yaw=a)), F)
-    V, F = rbox(1.2, .3, 1.2, .05, 1)
-    A.add(M['red'], W(xf(V, (0, 2.15, 0))), F)
-    V, F = lathe([(.62, 0), (.6, .25), (.45, .45), (0, .55)], 16, pi / 4)
-    A.add(M['red'], W(xf(V, (0, 2.45, 0))), F)
-    V, F = lathe([(0, 0), (.1, .03), (.08, .15), (0, .2)], 8)
-    A.add(M['gold'], W(xf(V, (0, 2.98, 0))), F)
-    return A.done()
 
 
 def central_tower(x, z, y):
@@ -793,8 +500,8 @@ for bi, b in enumerate(D['buildings']):
     else:
         uk_building(b, bi)
         nb += 1
-WALL.done()
-ROOF.done()
+WALL.done(soft=('trim', 'portlandD', 'stuccoD', 'stockD', 'redbD'))
+ROOF.done(soft=('trim',))
 big_ben(D['bigben']['c'], D['bigben']['ang'])
 victoria(D['victoria']['c'], D['victoria']['ang'])
 if D.get('eye'):

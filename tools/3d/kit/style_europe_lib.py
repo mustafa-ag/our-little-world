@@ -22,7 +22,7 @@ else:
     sc = bpy.data.scenes.new(SCN)
 bpy.context.window.scene = sc
 col = sc.collection
-PFX = SCN.replace('style_', '')[:4] + '_'   # material / mesh name prefix, unique per place
+PFX = SCN.replace('style_', '')[:6] + '_'   # material / mesh name prefix, unique per place
 
 
 def lin(rgb):
@@ -250,11 +250,12 @@ class Acc:
         p[1].extend(V)
         p[2].extend(tuple(i + o for i in f) for f in F)
 
-    def done(self, sharp=40):
+    def done(self, sharp=40, soft=()):
+        """soft: material names (without prefix) shaded smooth all over: mouldings read rounder and cost fewer vertices"""
         objs = []
         for k, (m, V, F) in self.parts.items():
             if V:
-                objs.append(mk(self.name + '_' + k, V, F, m, sharp=sharp))
+                objs.append(mk(self.name + '_' + k, V, F, m, sharp=0 if k[len(PFX):] in soft else sharp))
         self.parts = {}
         return objs
 
@@ -290,6 +291,7 @@ def make_proto(key, m, parts, smooth=True, sharp=40):
     col.objects.link(ob)
     ob.hide_render = True
     ob['apart'] = 'P_' + key
+    ob['pkey'] = key
     PROTO[key] = ob
     PLACE.setdefault(key, [])
     return ob
@@ -532,8 +534,9 @@ def prism(name, r, y0, y1, m, top=True, acc=None, bev=0.0):
     return o
 
 
-def band(r, y0, y1, out, m, acc, top=True):
-    """a projecting band (plinth, string course, cornice) around a ring: outer face, top and underside lips"""
+def band(r, y0, y1, out, m, acc, top=True, mask=None):
+    """a projecting band (plinth, string course, cornice) around a ring: outer face, top and underside lips;
+    mask[i] False skips edge i (party walls)"""
     q = offset_ring(r, out)
     n = len(r)
     V, F = [], []
@@ -547,6 +550,8 @@ def band(r, y0, y1, out, m, acc, top=True):
         V.append((x, y1, z))
     for i in range(n):
         j = (i + 1) % n
+        if mask is not None and not mask[i]:
+            continue
         F.append((i, j, n + j, n + i))                         # face
         F.append((2 * n + i, 2 * n + j, j, i))                 # underside
         if top:
@@ -554,7 +559,7 @@ def band(r, y0, y1, out, m, acc, top=True):
     acc.add(m, V, F)
 
 
-def rounded_band(r, y, h, out, m, acc, steps=3):
+def rounded_band(r, y, h, out, m, acc, steps=3, mask=None):
     """a cornice with a rounded (ovolo) front and a flat top: a chunky toy moulding"""
     n = len(r)
     V, F = [], []
@@ -566,6 +571,8 @@ def rounded_band(r, y, h, out, m, acc, steps=3):
         V.append((x, y + h, z))
     for k in range(steps + 1):
         for i in range(n):
+            if mask is not None and not mask[i]:
+                continue
             j = (i + 1) % n
             F.append((k * n + i, k * n + j, (k + 1) * n + j, (k + 1) * n + i))
     acc.add(m, V, F)
@@ -836,7 +843,7 @@ def export_glb(path):
     """join by material (protos 'P_*' and objects marked 'apart' stay whole), drop preview-only things, export, and
     save the instance lists next to the GLB (<path>.inst.json) for glb_instance.py"""
     for o in list(col.objects):
-        if o.get('preview') or (o.name.startswith('P_') and not ALL_INST.get(o.name[2:])):
+        if o.get('preview') or (o.get('pkey') and not ALL_INST.get(o['pkey'])):
             bpy.data.objects.remove(o, do_unlink=True)
     meshes = [o for o in col.objects if o.type == 'MESH']
     groups = {}
@@ -847,8 +854,9 @@ def export_glb(path):
         if len(objs) > 1:
             with bpy.context.temp_override(active_object=objs[0], selected_editable_objects=objs, selected_objects=objs):
                 bpy.ops.object.join()
-        objs[0].name = k
-        objs[0].data.name = k
+        if not objs[0].get('pkey'):
+            objs[0].name = k
+            objs[0].data.name = k
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_active_scene=True, export_apply=True, export_yup=True,
                               export_animations=False, export_lights=False, export_cameras=False, export_extras=False)
     json.dump(ALL_INST, open(path + '.inst.json', 'w'))
@@ -857,8 +865,8 @@ def export_glb(path):
         if o.type != 'MESH':
             continue
         t = sum(len(p.vertices) - 2 for p in o.data.polygons)
-        if o.name.startswith('P_'):
-            inst_tris += t * len(ALL_INST.get(o.name[2:], []))
+        if o.get('pkey'):
+            inst_tris += t * len(ALL_INST.get(o['pkey'], []))
         else:
             tris += t
     return {'export': path, 'bytes': os.path.getsize(path), 'groups': len(groups), 'tris': tris, 'inst_tris_drawn': inst_tris,

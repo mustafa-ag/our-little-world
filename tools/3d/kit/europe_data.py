@@ -67,7 +67,23 @@ def westminster(city):
     out['rails'] = rails
     return out
 
-PLACES = {'westminster': ('city_westminster.json', westminster)}
+def westend(city):
+    # placeLondon 'we': the Soho Square hut stands at the centre of the lawn nearest her arrival, turned to its longest edge
+    sp = city['spawn']
+    best, bd = None, 1e9
+    for g in city['grass']:
+        c = centroid(g[0])
+        d = math.hypot(c[0] - sp[0], c[1] - sp[1])
+        if d < bd:
+            bd, best = d, (g, c)
+    out = {}
+    if best and bd < 90:
+        out['hut'] = {'c': best[1], 'ang': foot_ang(best[0][0]), 'ring': best[0][0]}
+        out['spawn_game'] = [best[1][0], best[1][1] - 12]
+    return out
+
+
+PLACES = {'westminster': ('city_westminster.json', westminster), 'westend': ('city_westend.json', westend)}
 
 if __name__ == '__main__':
     place, dst = sys.argv[1], sys.argv[2]

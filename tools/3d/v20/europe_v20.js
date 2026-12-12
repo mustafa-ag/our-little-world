@@ -22,7 +22,8 @@ function euNight(){const r=FNP.root;if(!r||!['london_westminster','london_westen
   if(/glassLit$/.test(n)){m.emissive.setRGB(1,.78,.45);m.emissiveIntensity=on?1.25:0}
   else if(/_dial$/.test(n)){m.emissive.setRGB(1,.95,.8);m.emissiveIntensity=on?1.6:.12}
   else if(/_lampG$/.test(n)){m.emissive.setRGB(1,.9,.65);m.emissiveIntensity=on?3:.35}
-  else if(/_pod$/.test(n)){m.emissive.setRGB(.55,.8,1);m.emissiveIntensity=on?.8:0}})}
+  else if(/_pod$/.test(n)){m.emissive.setRGB(.55,.8,1);m.emissiveIntensity=on?.8:0}
+  else if(/_(goth|gothL|gothD)$/.test(n)){m.emissive.setRGB(1,.72,.38);m.emissiveIntensity=on?.16:0}})}// the Palace floodlit at night
 {const _sn=setNight;setNight=function(on){_sn(on);try{euNight()}catch(e){dbgNote('cartoon night',e)}}}
 // shared put(): no shadows from the small instanced parts (cheap on a phone), glass a little glossier, night state
 // detail tiles: windows, frames, merlons… come in 200 m tiles ('P_win@i_j'); tiles far from the camera are hidden (the
@@ -59,3 +60,16 @@ function euUndo(){euWater(false);euTufts(false);EU.tiles=null}
 fnPlace('london_westminster',{url:'models/westminster_fn.glb',
  hide(c){return euShell(c)||['oldPost','roofDetail','ukRoofs','placeLondon'].includes(c.userData.euTag)},
  put(m){euPut(m);euWater(true,'#2f9bbf','#7fd3e3');euTufts(true)},undo(){euUndo()}});
+
+// ---- West End · Soho: shopfronts, theatre marquees, bunting, the Soho Square hut; the game's phone boxes get the cartoon one
+// copy kit parts (K_<name>…, at the origin in the model) onto every instance of a hidden game object
+function euKitCopy(m,src,re){const parts=[];m.updateMatrixWorld(true);const inv=m.matrixWorld.clone().invert();
+ m.traverse(o=>{if(o.isMesh&&re.test(o.name)){parts.push(o);o.visible=false}});if(!src||!parts.length)return 0;const a=new THREE.Matrix4();
+ for(const p of parts){const rel=inv.clone().multiply(p.matrixWorld);const im=new THREE.InstancedMesh(p.geometry,p.material,src.count);
+  for(let i=0;i<src.count;i++){src.getMatrixAt(i,a);im.setMatrixAt(i,a.clone().multiply(rel))}im.castShadow=im.receiveShadow=true;im.userData.keepGeo=true;im.computeBoundingSphere();m.add(im)}
+ return parts.length}
+function euLnPhone(c){return c.isInstancedMesh&&c.material&&/^LN_(Red|GlassDark|White)$/.test(c.material.name)}
+fnPlace('london_westend',{url:'models/westend_fn.glb',
+ hide(c){return euShell(c)||['oldPost','roofDetail','ukRoofs'].includes(c.userData.euTag)||(c.userData.euTag==='placeLondon'&&(c.name==='hut'||euLnPhone(c)))},
+ put(m){euPut(m);try{euKitCopy(m,FNP.hidden.find(c=>c.isInstancedMesh&&c.material&&c.material.name==='LN_Red'),/^K_phone/)}catch(e){dbgNote('cartoon phones',e)}euTufts(true)},
+ undo(){euUndo()}});

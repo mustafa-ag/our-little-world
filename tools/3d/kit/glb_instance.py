@@ -2,7 +2,7 @@
 ({key: [[x, y, z, yaw, sx, sy, sz], ...]} in game coordinates = glTF y-up coordinates).
 usage: python3 glb_instance.py <in.glb> <inst.json> <out.glb>
 One prototype = one draw call and one copy of its mesh, however many windows/doors/lamps use it."""
-import json, struct, sys, math
+import json, struct, sys, math, re
 
 
 def quantize(J, BIN):
@@ -122,7 +122,7 @@ def main(src, ij, dst):
     scene_nodes = J['scenes'][J.get('scene', 0)]['nodes']
     for ni in range(len(J['nodes'])):
         node = J['nodes'][ni]
-        nm = node.get('name', '')
+        nm = re.sub(r'\.\d{3}$', '', node.get('name', ''))      # Blender adds .001 when another scene has the same name
         if not nm.startswith('P_'):
             continue
         lst = I.get(nm[2:])
