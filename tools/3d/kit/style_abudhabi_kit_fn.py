@@ -830,12 +830,12 @@ def hull(pts):
 
 def place_mats():
     P = dict(
-        lawn=mat('lawn', (110, 200, 70), .85, sheen=.4), lawnD=mat('lawnD', (84, 180, 64), .85, sheen=.4),
-        paving=mat('paving', (250, 222, 186), .7), pavingB=mat('pavingB', (246, 196, 160), .7), pavingC=mat('pavingC', (255, 240, 220), .65),
+        lawn=mat('lawn', (104, 192, 70), .85), lawnD=mat('lawnD', (90, 178, 60), .85), lawnS=mat('lawnS', (116, 200, 78), .85),
+        paving=mat('paving', (240, 207, 162), .7), pavingB=mat('pavingB', (232, 182, 140), .7), pavingC=mat('pavingC', (246, 224, 192), .65),
         asphalt=mat('asphalt', (92, 98, 118), .8), kerb=mat('kerb', (240, 236, 228), .6), line=mat('line', (255, 255, 255), .5),
-        sand=mat('sand', (255, 222, 160), .9), sandW=mat('sandW', (226, 186, 120), .7, coat=.3), quay=mat('quay', (236, 214, 184), .8),
-        rock=mat('rock', (226, 196, 160), .7), rockD=mat('rockD', (196, 166, 136), .75),
-        pool=mat('pool', (40, 200, 230), .05, coat=1.0, spec=.8), coping=mat('coping', (255, 252, 246), .4),
+        sand=mat('sand', (243, 207, 140), .9), sandW=mat('sandW', (215, 165, 106), .7, coat=.3), quay=mat('quay', (206, 186, 160), .8),
+        rock=mat('rock', (186, 160, 132), .7), rockD=mat('rockD', (156, 134, 116), .75),
+        pool=mat('pool', (40, 190, 226), .05, coat=1.0, spec=.8), coping=mat('coping', (236, 228, 214), .5),
         track=mat('track', (52, 120, 210), .7), trackR=mat('trackR', (236, 96, 80), .7),
         glassA=mat('glassA', (120, 196, 240), .08, coat=1.0, spec=.8), glassB=mat('glassB', (96, 170, 226), .08, coat=1.0, spec=.8),
         frame=mat('frame', (255, 252, 246), .35, coat=.3), roof=mat('roof', (200, 214, 226), .7), roofD=mat('roofD', (150, 164, 182), .7),
@@ -857,6 +857,8 @@ def build_ground(city, P, base='lawn', coast=True, rocks=True, skip_roads=False)
     lim = city.get('half', 400) - .5
     for li, poly in enumerate(lands):
         objs.append(flat_poly('g_land', poly, 0, P[base]))
+    if base == 'lawn':
+        stripes(city, P)
         for ring in poly:
             objs.append(walls('g_side', ring, -1.6, 0, P['quay']))
     # roads, kerbs, sidewalks, centre dashes
@@ -899,6 +901,37 @@ def build_ground(city, P, base='lawn', coast=True, rocks=True, skip_roads=False)
     if coast:
         objs += build_coast(city, P, rocks)
     return [o for o in objs if o]
+
+
+
+def stripes(city, P, cell=7.0):
+    """mowing stripes over the open lawn: every other 7 m column, broken wherever the cell isn't all lawn"""
+    lands, H = city.get('land', []), city.get('half', 400)
+    bad = [p for k in ('roads', 'sand', 'pools') for p in city.get(k, [])] + [b['p'] for b in city.get('buildings', [])]
+    bbs = []
+    for p in bad:
+        xs = [q[0] for q in p[0]]; zs = [q[1] for q in p[0]]
+        bbs.append((min(xs), min(zs), max(xs), max(zs), p))
+
+    def ok(x, z):
+        if not any(in_poly(x, z, p) for p in lands):
+            return False
+        for x0, z0, x1, z1, p in bbs:
+            if x0 - 1 <= x <= x1 + 1 and z0 - 1 <= z <= z1 + 1 and in_poly(x, z, p):
+                return False
+        return True
+    n = int(2 * H / cell)
+    for i in range(0, n, 2):
+        x0 = -H + i * cell
+        run = None
+        for j in range(n + 1):
+            z0 = -H + j * cell
+            good = j < n and all(ok(x, z) for x, z in ((x0 + .5, z0 + .5), (x0 + cell - .5, z0 + .5), (x0 + .5, z0 + cell - .5), (x0 + cell - .5, z0 + cell - .5)))
+            if good and run is None:
+                run = z0
+            if not good and run is not None:
+                flat_poly('g_stripe', [[(x0, run), (x0 + cell, run), (x0 + cell, z0), (x0, z0)]], .012, P['lawnS'])
+                run = None
 
 
 def build_coast(city, P, rocks=True, seed=4):
