@@ -6585,7 +6585,7 @@ function euNight(){const r=FNP.root;if(!r||!['london_westminster','london_westen
 // shared put(): no shadows from the small instanced parts (cheap on a phone), glass a little glossier, night state
 function euPut(m){m.traverse(o=>{if(!o.isMesh)return;const n=o.material&&o.material.name||'';
   if(o.isInstancedMesh&&!/(chim|lamp|rail|butt|pinn)/.test((o.name||'')+' '+(o.geometry.name||'')))o.castShadow=false;
-  if(/glass|_pod$/.test(n)){o.material.envMapIntensity=1.6;o.material.roughness=Math.min(o.material.roughness,.12)}});
+  if(/glass|_pod$/.test(n)){o.material.envMapIntensity=.8}});
  try{euVegSwap(m)}catch(e){dbgNote('cartoon greenery',e)}euNight()}
 
 // greenery: the game's own shrubs, hedges and street trees are swapped for the cartoon kit in the model (K_* meshes),

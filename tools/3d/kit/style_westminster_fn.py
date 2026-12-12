@@ -14,13 +14,13 @@ random.seed(5)
 
 # ---------------- palette (the game's Cartoon grade adds ~40% saturation: keep these a little soft) ----------------
 M = dict(
-    portland=mat('portland', (238, 226, 198), .75), portlandD=mat('portlandD', (206, 190, 158), .8),
-    stucco=mat('stucco', (250, 244, 230), .6, coat=.1), stuccoD=mat('stuccoD', (222, 214, 196), .7),
+    portland=mat('portland', (230, 212, 172), .75), portlandD=mat('portlandD', (198, 178, 142), .8),
+    stucco=mat('stucco', (246, 234, 208), .6, coat=.1), stuccoD=mat('stuccoD', (212, 198, 170), .7),
     stock=mat('stock', (214, 170, 116), .85), stockD=mat('stockD', (176, 134, 90), .85),
     redb=mat('redb', (196, 92, 70), .85), redbD=mat('redbD', (150, 66, 52), .85),
     trim=mat('trim', (252, 248, 238), .45, coat=.2),
     slate=mat('slate', (84, 100, 124), .55, coat=.25), lead=mat('lead', (122, 132, 148), .65),
-    glass=mat('glass', (52, 86, 128), .08, coat=.8, spec=.8), glassLit=mat('glassLit', (60, 96, 138), .08, coat=.8, spec=.8),
+    glass=mat('glass', (40, 70, 116), .12, coat=.6, spec=.7), glassLit=mat('glassLit', (48, 80, 126), .12, coat=.6, spec=.7),
     goth=mat('goth', (226, 196, 146), .7), gothD=mat('gothD', (200, 166, 116), .75), gothL=mat('gothL', (242, 228, 196), .6),
     gold=mat('gold', (246, 196, 72), .25, spec=.9, metal=.35, coat=.4),
     dial=mat('dial', (252, 248, 232), .35), black=mat('black', (36, 38, 46), .45, coat=.3),
@@ -75,6 +75,10 @@ make_proto('glassL_tall', M['glassLit'], [quad(.95, 2.2, .1, .02)])
 V, F = rbox(1.5, .24, .16, 0, 1)
 make_proto('lint_p', M['portland'], [(xf(V, (0, 0, .08)), F)])
 make_proto('lint_t', M['trim'], [(xf(V, (0, 0, .08)), F)])
+
+V, F = rbox(.9, 1.0, .9, 0, 1)
+make_proto('pil_t', M['trim'], [(V, F)])
+make_proto('pil_p', M['portlandD'], [(V, F)])
 
 # London front doors: a panelled door with a fanlight, a white pilaster surround with a little cornice, and a step
 def door_parts():
@@ -216,11 +220,11 @@ def windows_on(r, y0, h, sty, stone, tall, door_edge=None, door_col='doorK'):
     for ei, (a, b, L, ux, uz, nx, nz, yaw) in enumerate(edges_out(r)):
         if L < 2.6 or edge_hidden(a, b, nx, nz, r):
             continue
-        n = max(1, int((L - .8) / 3.8))
+        n = max(1, int((L - 1.6) / 3.6))
         step = L / n
         floors = [y0 + 1.05] if h < 30 else []
         y = y0 + 4.6
-        while y + 2.2 < y0 + h - .8:
+        while y + 2.5 < y0 + h - .8:
             floors.append(y)
             y += 3.5 if not tall else 4.2
         di = n // 2 if ei == door_edge else -1
@@ -235,11 +239,11 @@ def windows_on(r, y0, h, sty, stone, tall, door_edge=None, door_col='doorK'):
                     inst('fan', (x, y0, z), yaw)
                     continue
                 big = tall and fi > 0 and fi == 1
-                inst('win_tall' if big else 'win', pos, yaw)
+                inst('win_tall' if big else 'win', pos, yaw, 1.15)
                 lit = random.random() < .35
-                inst(('glassL' if lit else 'glass') + ('_tall' if big else ''), pos, yaw)
+                inst(('glassL' if lit else 'glass') + ('_tall' if big else ''), pos, yaw, 1.15)
                 if stone and sty == 'portland':
-                    inst('lint_p' if sty == 'portland' else 'lint_t', (pos[0], fy + (2.45 if big else 2.0), pos[2]), yaw)
+                    inst('lint_p' if sty == 'portland' else 'lint_t', (pos[0], fy + (2.45 if big else 2.0) * 1.15, pos[2]), yaw, 1.15)
 
 
 def uk_building(b, bi):
@@ -253,9 +257,21 @@ def uk_building(b, bi):
     wm, pm, tm = (M[k] for k in STY[sty])
     stone = sty in ('portland', 'stucco')
     prism('w', r, y0 - .3, y0 + h, wm, acc=WALL)
-    band(r, y0 - .3, y0 + .85, .14, pm, WALL)
+    if stone and h >= 8:
+        band(r, y0 - .3, y0 + 3.85, .12, pm, WALL)                  # a rusticated ground floor
+    else:
+        band(r, y0 - .3, y0 + .85, .14, pm, WALL)
     if h >= 8:
-        band(r, y0 + 3.85, y0 + 4.15, .1, tm if sty != 'portland' else pm, WALL)
+        band(r, y0 + 3.85, y0 + 4.15, .16, tm, WALL)
+        # corner pilasters / quoins at the outside corners
+        n = len(r)
+        for i in range(n):
+            a, b_, c = r[i - 1], r[i], r[(i + 1) % n]
+            cr = (b_[0] - a[0]) * (c[1] - b_[1]) - (b_[1] - a[1]) * (c[0] - b_[0])
+            la, lc = hypot(b_[0] - a[0], b_[1] - a[1]), hypot(c[0] - b_[0], c[1] - b_[1])
+            if cr > 0 and la > 3 and lc > 3:
+                ang = atan2(b_[1] - a[1], b_[0] - a[0])
+                inst('pil_p' if sty == 'portland' else 'pil_t', (b_[0], y0 - .3, b_[1]), -ang, (1, h - .3, 1))
     rounded_band(r, y0 + h - .6, .55, .38, tm, WALL)
     o = obb(r)
     top = y0 + h
