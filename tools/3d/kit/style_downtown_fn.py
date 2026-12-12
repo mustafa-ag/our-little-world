@@ -1538,13 +1538,13 @@ tc = nt.nodes.new('ShaderNodeTexCoord')
 sep = nt.nodes.new('ShaderNodeSeparateXYZ')
 rmp = nt.nodes.new('ShaderNodeValToRGB')
 bgn = nt.nodes.new('ShaderNodeBackground')
-nt.links.new(tc.outputs['Generated'], sep.inputs[0])
-nt.links.new(sep.outputs['Z'], rmp.inputs[0])
+nt.links.new(tc.outputs['Window'], sep.inputs[0])
+nt.links.new(sep.outputs['Y'], rmp.inputs[0])
 nt.links.new(rmp.outputs[0], bgn.inputs[0])
 nt.links.new(bgn.outputs[0], wo.inputs[0])
 els = rmp.color_ramp.elements
-stops = [(0.5, (255, 232, 206)), (.53, (196, 226, 255)), (.65, (96, 172, 255)), (.9, (52, 128, 240))] if not NIGHT else \
-        [(0.5, (120, 84, 130)), (.54, (52, 58, 120)), (.68, (22, 30, 78)), (.9, (8, 12, 40))]
+stops = [(0.0, (230, 236, 246)), (.35, (170, 214, 255)), (.75, (90, 165, 250)), (1.0, (60, 130, 235))] if not NIGHT else \
+        [(0.0, (90, 70, 120)), (.3, (40, 50, 110)), (.7, (18, 26, 70)), (1.0, (8, 12, 40))]
 els[0].position, els[0].color = stops[0][0], lin(stops[0][1])
 els[1].position, els[1].color = stops[-1][0], lin(stops[-1][1])
 for pos_, c_ in stops[1:-1]:
