@@ -62,12 +62,12 @@ fanlights. Party walls (edges whose outside is inside another building) get no w
    preview renders (only instances within r of (x,z) are made, to keep the shared Blender light). Each build is 1–9 s.
 3. `python3 tools/3d/kit/glb_instance.py <place>_fn.glb <place>_fn.glb.inst.json public/3d/models/<place>_fn.glb`:
    turns the `P_*` prototype nodes into EXT_mesh_gpu_instancing nodes (split into 200 m tiles for the heavy ones, rotation
-   as normalised shorts), and quantizes the static meshes (KHR_mesh_quantization: int16 positions, int8 normals,
-   uint16 indices). Three r170's GLTFLoader reads both.
+   as normalised shorts). Exports are Draco-compressed by Blender; for a non-Draco export it also quantizes the static
+   meshes (KHR_mesh_quantization). Three r170's GLTFLoader reads all of these.
 4. `python3 tools/3d/v20/v20_patch.py <base v19> public/3d/index.html`.
 
 ## Tested (browser pane, githack ?dbg, hidden pane)
-- All five load with #dbg empty; hide lists checked (what is hidden in each place, e.g. Frankfurt 47 objects: houses,
+- On the merged build (claude/3d-world + europe, Draco models) all five load with #dbg empty; hide lists checked (what is hidden in each place, e.g. Frankfurt 47 objects: houses,
   stalls, Dom, fountain, tree, roofs, cornices); footprints/building counts match the game (Westminster 227, Frankfurt
   665 + 68 market houses, Amman 618 with all 26 slope heights, Oadby 102 + 505 street houses).
 - Look Cartoon → Realistic → Cartoon in Oadby: all 101 hidden objects come back and hide again, no errors.
@@ -77,9 +77,11 @@ fanlights. Party walls (edges whose outside is inside another building) get no w
   Nour's wreath / Chloe's tea set / the Soho railings and benches stay).
 
 ## Rough edges (honest)
-- File sizes: Westminster 4.3 MB, West End 6.0 MB (1216 buildings, ~88k instanced parts), Frankfurt 3.8 MB, Amman 1.9 MB,
-  Oadby 0.9 MB. West End and Westminster are over the ~3 MB aim; the instance lists are ~40% of it. Merging each window's
-  frame and glass into one prototype (vertex colours) would roughly halve the instance data.
+- File sizes (Draco meshes + instance lists): Westminster 1.9 MB, West End 3.4 MB (1216 buildings, ~88k instanced
+  parts), Frankfurt 2.3 MB, Amman 1.0 MB, Oadby 0.5 MB. Most of it is now the instance lists (20 bytes a part); merging each
+  window's frame and glass into one prototype would roughly halve those. The models need the Draco decoder that
+  neighbourhoods_v20.js gives the shared loader (export with DRACO=False in europe_run.py to get the quantized,
+  decoder-free version instead).
 - Drawn triangles: the instanced detail adds roughly as much again as the rest of the scene in Westminster (measured one
   frame: 1.43 M without the model, 2.85 M with it, all passes); far tiles are hidden (170 m) and small parts cast no
   shadows. Not measured on a phone.
