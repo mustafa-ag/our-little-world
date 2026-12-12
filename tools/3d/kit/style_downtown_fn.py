@@ -969,7 +969,7 @@ stage('burj')
 # =====================================================================================================================
 # THE DUBAI MALL: storefronts, cream walls with a glass band, pilasters, a gold-lit cornice, skylight domes on the roof
 # =====================================================================================================================
-mr = ccw(simplify(MALL['raw'], 1.0))
+mr = ccw(simplify(MALL['raw'], .5))
 mrnd = random.Random(27)
 walls(mr, 0, 7, None, lambda i, L: P['shopLit'] if mrnd.random() < .7 else P['shop'])
 ledge(mr, 7, .8, .5, P['trim'])
