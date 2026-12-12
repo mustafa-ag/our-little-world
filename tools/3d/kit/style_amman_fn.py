@@ -43,9 +43,10 @@ def arch_pts(w, h, n=5):
     return pts
 
 
-A_IN = arch_pts(1.0, 1.9)
+A_IN = arch_pts(1.0, 1.9, 4)
 A_OUT = [(x * 1.28, y * 1.07 - .06) for x, y in A_IN]
 fv, ff = frame2d(A_OUT, A_IN, .12)
+ff = [f for k, f in enumerate(ff) if k % 3 != 1]          # no outer sides (against the wall)
 V, F = rbox(1.5, .12, .3, 0, 1)
 make_proto('awin', M['trim'], [(fv, ff), (xf(V, (0, -.18, .15)), F)])
 make_proto('aglass', M['glass'], [([(x, y, .02) for x, y in A_IN], [tuple(range(len(A_IN)))])])
@@ -59,9 +60,9 @@ for c in SHUT:  # a pair of open louvred shutters beside the window
 P = []                                   # a small iron balcony grille under some windows
 V, F = rbox(1.6, .06, .5, 0, 1)
 P.append((xf(V, (0, -.1, .25)), F))
-for k in range(9):
-    V, F = rbox(.035, .9, .035, 0, 1)
-    P.append((xf(V, (-.75 + k * .1875, -.1, .48)), F))
+for k in range(6):
+    V, F = rbox(.04, .9, .04, 0, 1)
+    P.append((xf(V, (-.7 + k * .28, -.1, .48)), F))
 V, F = rbox(1.6, .05, .05, 0, 1)
 P.append((xf(V, (0, .78, .48)), F))
 make_proto('grille', M['iron'], P)
