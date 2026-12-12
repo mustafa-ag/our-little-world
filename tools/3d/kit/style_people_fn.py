@@ -76,8 +76,14 @@ def torus(c, R, r, seg=20, rs=8, axis=(0, 1, 0), sx=1., sz=1.):
         for j in range(rs):
             a = i * rs + j; b = ((i + 1) % seg) * rs + j; c2 = ((i + 1) % seg) * rs + (j + 1) % rs; d = i * rs + (j + 1) % rs
             f.append((a, d, c2, b))
+    # orient every quad away from the tube's own centre line
+    out = []
+    for ff in f:
+        i = ff[0] // rs; a_ = math.tau * i / seg; ctr = Vector((R * math.sin(a_) * sx, 0, R * math.cos(a_) * sz))
+        P_ = [v[k] for k in ff]; nn = (P_[1] - P_[0]).cross(P_[3] - P_[0]); m_ = sum(P_, Vector()) / 4
+        out.append(ff if nn.dot(m_ - ctr) > 0 else tuple(reversed(ff)))
     q = Vector((0, 1, 0)).rotation_difference(Vector(axis).normalized())
-    return [tuple(Vector(c) + q @ p) for p in v], f
+    return [tuple(Vector(c) + q @ p) for p in v], out
 def join(prims):
     v = []; f = []
     for pv, pf in prims:
@@ -327,6 +333,12 @@ def auto_weights(objs, arm):
     return [o.name for o in objs if not any(len(v.groups) for v in o.data.vertices)]
 
 # ---------- face: big glossy eyes, brows, smile, blush (proper little shapes riding on the head) ----------
+def orient(v, f, c):
+    vote = 0
+    for ff in f:
+        a, b, d = Vector(v[ff[0]]), Vector(v[ff[1]]), Vector(v[ff[2]]); m = sum((Vector(v[i]) for i in ff), Vector()) / len(ff)
+        vote += 1 if (b - a).cross(d - a).dot(m - c) > 0 else -1
+    return f if vote >= 0 else [tuple(reversed(x)) for x in f]
 def face(sx, bvh, lod):
     B = Buf(); FX = SLOT['fixed'] / 16; f = sx == 'f'; seg = 12 if lod == 0 else 7
     def onhead(x, y, push=0.):
@@ -343,13 +355,25 @@ def face(sx, bvh, lod):
                 a = math.tau * i / seg; v.append(tuple(c + q @ Vector((r * math.cos(a), r * math.sin(a) * rh / rw, z - depth * .6))))
         for j in range(len(prof) - 1):
             for i in range(seg): a = j * seg + i; b = j * seg + (i + 1) % seg; fs.append((a, b, b + seg, a + seg))
-        fs.append(tuple(reversed(range(seg)))); B.add(v, [tuple(reversed(x)) for x in fs], col, (slot if slot is not None else SLOT['fixed']) / 16, rough)
+        fs.append(tuple(reversed(range(seg)))); B.add(v, orient(v, fs, c - n * .05), col, (slot if slot is not None else SLOT['fixed']) / 16, rough)
     def arc(x0, x1, y0, ym, th, col, rough, slot=None, n=7, push=.002):
+        n = n if lod == 0 else max(3, n // 2)
         pts = []
         for i in range(n + 1):
             t = i / n; x = lerp(x0, x1, t); y = y0 + (ym - y0) * (1 - (2 * t - 1) ** 2); pts.append(onhead(x, y, push)[0])
-        for a, b in zip(pts, pts[1:]):
-            v, fs = capsule(a, b, th, th, seg=6 if lod == 0 else 4); B.add(v, fs, col, (slot if slot is not None else SLOT['fixed']) / 16, rough)
+        # one swept tube with rounded (tapered) ends
+        sg = 6 if lod == 0 else 4; v = []; fs = []; m = len(pts)
+        for i, pnt in enumerate(pts):
+            d = (pts[min(i + 1, m - 1)] - pts[max(i - 1, 0)]).normalized(); nz = Vector((0, 0, 1)); sx = d.cross(nz).normalized(); sy = d.cross(sx).normalized()
+            r = th * (1. if 0 < i < m - 1 else .55)
+            for k in range(sg):
+                a_ = math.tau * k / sg; v.append(tuple(pnt + sx * math.cos(a_) * r + sy * math.sin(a_) * r))
+        for i in range(m - 1):
+            for k in range(sg): a_ = i * sg + k; b_ = i * sg + (k + 1) % sg; fs.append((a_, b_, b_ + sg, a_ + sg))
+        fs.append(tuple(range(sg))[::-1]); fs.append(tuple((m - 1) * sg + k for k in range(sg)))
+        q0 = [Vector(v[i]) for i in fs[0]]; nn = (q0[1] - q0[0]).cross(q0[3] - q0[0])
+        if nn.dot((q0[0] + q0[2]) / 2 - pts[0]) < 0: fs = [tuple(reversed(x)) for x in fs]
+        B.add(v, fs, col, (slot if slot is not None else SLOT['fixed']) / 16, rough)
     ey = 1.585; ex = .043
     for s in (-1, 1):
         x = CX + s * ex

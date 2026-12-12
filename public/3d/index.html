@@ -6711,6 +6711,8 @@ function fnkToon(on){const seen=new Set();
    const m=o.material;if(m&&!Array.isArray(m)&&m.isMeshToonMaterial&&!u.fnT0){u.fnT0=m;o.material=fnkSoft(m);FNT.list.add(o)}})}
  else{for(const o of FNT.list){const u=o.userData;if(u.fnInk){o.visible=true;delete u.fnInk}if(u.fnT0){o.material=u.fnT0;delete u.fnT0}}FNT.list.clear()}}
 {const _lt=lookTick;lookTick=function(){_lt();try{if(FN.on){const t=performance.now();if(t-FNT.t>400){FNT.t=t;fnkToon(true)}}else if(FNT.list.size)fnkToon(false)}catch(e){}}}
+// for other places' hide(): the geometry an object was built with, even while the cartoon twin is swapped in
+function fnkOrigGeo(o){return o&&o.userData&&o.userData.fn0?o.userData.fn0.g:o&&o.geometry}
 
 // ---------- Story: people, quests, places (from the 2D game's data) ----------
 let GD=null,LOC='dubai_oasis';
