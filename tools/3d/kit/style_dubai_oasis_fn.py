@@ -123,6 +123,7 @@ for k in range(1, 4):  # step nosings painted on the ramp
     box(TRIM, 0, y + .01, z, 2 * XW, .02, .12)
 for sx in (-1, 1):  # front edge of the platform and its sides
     face(STONE, [(sx * XW, 0, D2), (sx * XW, 0, D2 + 8.65), (sx * XW, .45, D2 + 7), (sx * XW, .45, D2)], (sx, 0, 0))
+BLOBMIN[0] = 2  # the first thing she sees: rounder bushes in the planters
 # planters (game solid: x = +-12.24 +-1.5, z = D2+.25 .. D2+8.75, h .8) with palms and flowers
 for sx in (-1, 1):
     px = sx * 12.24
@@ -134,6 +135,7 @@ for sx in (-1, 1):
     palm(px + sx * .2, D2 + 6.8, .7, seed=21 + sx, y0=.7)
     for k in range(10):
         bush(px + (k % 2 - .5) * 1.4, D2 + .9 + k * .75, .5, seed=40 + k + sx * 10, flowers=[FLOWR, FLOWY, FLOWP, FLOWW][k % 4], y0=.6)
+BLOBMIN[0] = 0
 # entrance canopy on two columns (game solids at x = +-10.2, z = D2+6.35..6.85, h 5)
 CAN = TRIM
 slab(CAN, fillet(ccw(rect(-11.9, D2, 11.9, D2 + 7.6)), .9, 3), 5.3, 5.75, .12)

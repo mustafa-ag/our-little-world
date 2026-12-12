@@ -8,7 +8,7 @@
 #                    strips between pilasters (far), stacked balconies, shopfronts with striped awnings at street level,
 #                    a parapet and rooftop kit (AC, tanks, bulkhead), a crown on tall towers.
 #   palm(), lamp(), bush(), tree(), car-free street props.
-import random
+import random, math
 from math import sin, cos, pi, atan2, hypot, floor, sqrt
 
 # ---------------- palette ----------------
@@ -162,17 +162,26 @@ def door(W, s, w=1.3, h=2.45, y0=.45, col=None, surround=STONE, canopy=TRIM, lam
         box(LAMP, x, y + .02, z, .1, .14, .1)
 
 
-def flower(m, x, y, z, r=.1, yaw=0.0):
-    """a little five-petal flower (a flat star of petals with a raised centre)"""
-    V = [(0, .02, 0)]
+def flower(m, x, y, z, r=.1, yaw=0.0, nrm=None):
+    """a little five-petal flower (a star of petals with a raised centre), facing up or along nrm"""
+    V = [(0, .03, 0)]
     n = 10
     for k in range(n):
         a = k / n * 2 * pi + yaw
-        rr_ = r if k % 2 == 0 else r * .45
-        V.append((cos(a) * rr_, -.01 if k % 2 == 0 else .01, sin(a) * rr_))
+        rr_ = r if k % 2 == 0 else r * .5
+        V.append((cos(a) * rr_, -.01 if k % 2 == 0 else .015, sin(a) * rr_))
     F = [(0, 1 + (k + 1) % n, 1 + k) for k in range(n)]
-    add(m, xf(V, (x, y, z)), F)
-    box(FLOWY if m != FLOWY else FLOWO, x, y + .02, z, r * .5, r * .3, r * .5)
+    c = [(0, .045, 0), (r * .22, .03, 0), (0, .03, r * .22), (-r * .22, .03, 0), (0, .03, -r * .22)]
+    if nrm is not None:
+        nx, ny, nz = nrm
+        L = sqrt(nx * nx + ny * ny + nz * nz) or 1
+        nx, ny, nz = nx / L, ny / L, nz / L
+        pitch = math.acos(max(-1, min(1, ny)))
+        yw = atan2(nx, nz)
+        V = xf(V, (0, 0, 0), yw, pitch)
+        c = xf(c, (0, 0, 0), yw, pitch)
+    add(m, [(x + a, y + b_, z + d) for a, b_, d in V], F)
+    add(FLOWY if m != FLOWY else FLOWO, [(x + a, y + b_, z + d) for a, b_, d in c], [(0, 2, 1), (0, 3, 2), (0, 4, 3), (0, 1, 4)])
 
 
 def planter_pot(x, z, s=1.0, seed=0, pot=POT):
@@ -197,7 +206,7 @@ def bush(x, z, r=.7, seed=0, flowers=None, m=None, y0=0.0):
         for k in range(5):
             a = rr.random() * 6.28
             e = rr.random() * .9
-            flower(flowers, x + cos(a) * r * .85 * cos(e), y0 + r * .7 + r * .7 * sin(e), z + sin(a) * r * .85 * cos(e), .12)
+            flower(flowers, x + cos(a) * r * .9 * cos(e), y0 + r * .7 + r * .75 * sin(e), z + sin(a) * r * .9 * cos(e), .13, nrm=(cos(a) * cos(e), sin(e) + .3, sin(a) * cos(e)))
 
 
 def tree(x, z, s=1.0, seed=0):

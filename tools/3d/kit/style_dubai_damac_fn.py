@@ -122,7 +122,7 @@ def climber(Wl, s, ytop, seed=0, far=False):
         blob(LEAF if k % 2 else LEAFD, x, y, z, .7, (1.25, .95, .6), 1, seed + k)
         for j in range(7):
             a = rr.random() * 6.28
-            flower(BOUG, x + cos(a) * .45 * abs(Wl.u[0]) + Wl.n[0] * .35, y + sin(a) * .4, z + cos(a) * .45 * abs(Wl.u[1]) + Wl.n[1] * .5, .3)
+            flower(BOUG, x + cos(a) * .45 * abs(Wl.u[0]) + Wl.n[0] * .35, y + sin(a) * .4, z + cos(a) * .45 * abs(Wl.u[1]) + Wl.n[1] * .5, .3, nrm=(Wl.n[0] + cos(a) * .4, sin(a) * .5, Wl.n[1] + sin(a) * .4))
 
 
 def gable_roof(m, edge_m, cx, cz, hu, hv, y, rise, thick=.18, along_z=True):
@@ -365,7 +365,7 @@ def mama():
             x = sx * (1.9 + k * .8)
             blob(LEAF if k % 2 else LEAFD, x, 1.45, 10.45, .42, (1.2, .8, 1), 1, 30 + k + sx * 5)
             for j in range(3):
-                flower(BOUG, x + (j - 1) * .3, 1.6 + .15 * j, 10.75, .14)
+                flower(BOUG, x + (j - 1) * .3, 1.6 + .15 * j, 10.8, .17, nrm=((j - 1) * .4, .5, 1))
     # open gate leaves (iron)
     for sx in (-1, 1):
         for k in range(6):
@@ -403,7 +403,7 @@ def bush_node():
     for k in range(18):
         a = rr.random() * 6.28
         e = rr.random() * 1.2
-        flower(BOUG if k % 3 else FLOWR, .85 * cos(a) * cos(e * .6), .55 + .7 * sin(e * .8), .85 * sin(a) * cos(e * .6), .16)
+        flower(BOUG if k % 3 else FLOWR, .85 * cos(a) * cos(e * .6), .55 + .7 * sin(e * .8), .85 * sin(a) * cos(e * .6), .18, nrm=(cos(a), .4 + e * .5, sin(a)))
 
 
 def umbrella_node():
@@ -436,7 +436,9 @@ th_b(); node('nbth_b', 'thb')
 th_b(True); node('nbth_b_far', 'thbf')
 th_c(); node('nbth_c', 'thc')
 th_c(True); node('nbth_c_far', 'thcf')
+BLOBMIN[0] = 2
 mama(); node('nbmama', 'mama')
+BLOBMIN[0] = 0
 bush_node(); node('nbbush', 'bush')
 umbrella_node(); node('nbumb', 'umb')
 # palms and street lamps come from the shared cartoon kit (people_v20.js)
@@ -459,8 +461,9 @@ if globals().get('EXPORT'):
 else:
     # preview: a little street of townhouses round Mama's house, sand, lagoon water
     lay = {'nbmama': (0, 0, 0), 'nbth_a': (-14, -1, 0), 'nbth_b': (14, -1, 0), 'nbth_c': (-24, -1, 0), 'nbth_a_far': (24, -1, 0),
-           'nbbush': (-8, 13, 0), 'nbumb': (-4, 22, 0), 'nbpalm': (7, 14, 0), 'nblamp': (3, 13.5, 0),
+           'nbbush': (-8, 13, 0), 'nbumb': (-4, 22, 0),
            'nbth_b_far': (-34, -1, 0), 'nbth_c_far': (34, -1, 0)}
+    palm(7, 14, 1.0, seed=7)  # (the game uses the shared cartoon palms; this one is only for the preview)
     for k, (x, z, rot) in lay.items():
         e = NODES[k][0]
         e.location = G(x, 0, z)
@@ -468,7 +471,7 @@ else:
     face(PV, [(-60, 0, -30), (60, 0, -30), (60, 0, 40), (-60, 0, 40)], (0, 1, 0))
     face(WATER, [(-60, .03, 20), (60, .03, 20), (60, .03, 40), (-60, .03, 40)], (0, 1, 0))
     finish(sc.collection, 'pv')
-    nb_light(sc, (50, 0, 150), night=bool(globals().get('NIGHT')))
+    nb_light(sc, (48, 0, -25), night=bool(globals().get('NIGHT')))
     out = []
     V = {'a': ((10, 9, 36), (0, 4, 0), 30), 'b': ((3, 2.2, 16), (0, 3, 4), 24), 'c': ((-20, 6, 22), (-18, 4, 0), 30)}
     for k in globals().get('SHOTS', 'ab'):

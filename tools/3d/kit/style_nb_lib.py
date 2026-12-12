@@ -230,8 +230,12 @@ def tube(m, path, radii, seg=8, cap=True):
     add(m, V, F)
 
 
+BLOBMIN = [0]
+
+
 def blob(m, x, y, z, r, s=(1, 1, 1), sub=1, seed=0, wob=.12):
-    """a lumpy rounded ball (bushes, tree canopies)"""
+    """a lumpy rounded ball (bushes, tree canopies); BLOBMIN[0] raises the subdivision for hero pieces"""
+    sub = max(sub, BLOBMIN[0])
     key = ('ico', sub)
     if key not in _CACHE:
         bm = bmesh.new()
@@ -558,7 +562,7 @@ def nb_light(sc, sun_deg=(52, 0, 35), energy=6.0, night=False):
     nt.links.new(bg.outputs[0], out.inputs[0])
     if not night:
         bg.inputs[0].default_value = lin((120, 185, 255))
-        bg.inputs[1].default_value = .55
+        bg.inputs[1].default_value = .8
     else:
         bg.inputs[0].default_value = lin((30, 40, 100))
         bg.inputs[1].default_value = .5
