@@ -23,6 +23,7 @@ function euNight(){const r=FNP.root;if(!r||!['london_westminster','london_westen
   else if(/_dial$/.test(n)){m.emissive.setRGB(1,.95,.8);m.emissiveIntensity=on?1.6:.12}
   else if(/_lampG$/.test(n)){m.emissive.setRGB(1,.9,.65);m.emissiveIntensity=on?3:.35}
   else if(/_pod$/.test(n)){m.emissive.setRGB(.55,.8,1);m.emissiveIntensity=on?.8:0}
+  else if(/^amman_(fBlack|fWhite|fGreen|fRed)$/.test(n)){}
   else if(/_(goth|gothL|gothD)$/.test(n)){m.emissive.setRGB(1,.72,.38);m.emissiveIntensity=on?.16:0}})}// the Palace floodlit at night
 {const _sn=setNight;setNight=function(on){_sn(on);try{euNight()}catch(e){dbgNote('cartoon night',e)}}}
 // shared put(): no shadows from the small instanced parts (cheap on a phone), glass a little glossier, night state
@@ -73,3 +74,15 @@ fnPlace('london_westend',{url:'models/westend_fn.glb',
  hide(c){return euShell(c)||['oldPost','roofDetail','ukRoofs'].includes(c.userData.euTag)||(c.userData.euTag==='placeLondon'&&(c.name==='hut'||euLnPhone(c)))},
  put(m){euPut(m);try{euKitCopy(m,FNP.hidden.find(c=>c.isInstancedMesh&&c.material&&c.material.name==='LN_Red'),/^K_phone/)}catch(e){dbgNote('cartoon phones',e)}euTufts(true)},
  undo(){euUndo()}});
+
+// ---- Amman · the Citadel: temple, Umayyad Palace, church, theatres and the flag in the cartoon model; limestone houses ----
+// the crafted ruins come from ammanCl / ammanTheatre (tag them as they are made); the flag is the 18 x 9 waving plane
+{const _cl=ammanCl;ammanCl=function(name){const m=_cl.apply(this,arguments);if(m)m.userData.euAm=name;return m}}
+{const _th=ammanTheatre;ammanTheatre=function(){const g=_th.apply(this,arguments);if(g)g.userData.euAm='theatre';return g}}
+function euAmFlag(c){const p=c.isMesh&&c.geometry&&c.geometry.parameters;return!!(p&&p.width===18&&p.height===9)}
+// the far jabals' and terraces' houses keep their boxes; in the Cartoon look their plaster photo texture goes (clean paint)
+function euAmHouses(on){if(typeof AMU==='undefined'||!AMU.hm)return;const m=AMU.hm;if(on){if(EU.amMap===undefined){EU.amMap=m.map;m.map=null;m.needsUpdate=true}}
+ else if(EU.amMap!==undefined){m.map=EU.amMap;EU.amMap=undefined;m.needsUpdate=true}}
+fnPlace('amman',{url:'models/amman_fn.glb',
+ hide(c){return euShell(c)||['oldPost','roofDetail'].includes(c.userData.euTag)||/^am_(temple|umayyad|church|flagpole)$/.test(c.userData.euAm||'')||c.userData.euAm==='theatre'||euAmFlag(c)},
+ put(m){euPut(m);euAmHouses(true)},undo(){euUndo();euAmHouses(false)}});

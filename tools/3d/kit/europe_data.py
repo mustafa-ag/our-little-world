@@ -83,7 +83,48 @@ def westend(city):
     return out
 
 
-PLACES = {'westminster': ('city_westminster.json', westminster), 'westend': ('city_westend.json', westend)}
+AMMAN_RT = {  # read from the running game (prepareAmman/placeAmman work them out from the hill they build at runtime)
+    'temple': {'c': [-167.5, 83.1], 'ang': -0.2526, 'y': 36}, 'umayyad': {'c': [-238.8, -100.2], 'ang': -2.056, 'y': 36},
+    'church': {'c': [-144.8, -3.6], 'ang': 0.2, 'y': 36}, 'th': {'c': [250.6, 327.9], 'rot': -2.1004, 'R': 55, 'r0': 12.1, 'hh': 22, 'tiers': 34},
+    'odeon': {'c': [308, 232.8], 'rot': -0.543, 'y': 4}, 'flag': [-103.1, 88.3], 'flagY': 36, 'spawn_game': [-222.9, -70.1],
+    # buildings on the slope: centroid -> (y0, h) after prepareAmman
+    'slope': "-228.6,43.6,36.00,16.00;1.1,23.3,1.36,21.96;-105.3,134.1,13.60,25.90;-151.2,164.6,3.32,23.81;-168.6,168.2,2.07,19.24;-187.3,170.9,1.22,16.13;-144.8,-3.6,35.76,7.24;-145.0,62.2,36.00,7.00;-225.4,-38.8,36.00,7.00;279.8,368.9,14.88,16.82;295.3,381.9,20.20,10.55;-111.1,141.4,15.20,23.30;-122.1,143.0,23.09,15.42;-119.0,132.1,30.11,12.50;-107.1,149.0,10.16,13.71;342.1,347.5,7.58,16.86;339.5,339.4,8.58,18.27;362.9,369.7,0.23,9.57;365.4,334.6,1.75,8.71;357.9,330.9,3.17,11.97;207.7,378.7,7.00,18.18;333.9,383.2,5.86,13.23;223.2,43.3,0.85,12.36;213.0,47.8,2.61,14.49;-95.9,90.2,36.00,7.00;115.2,-0.8,4.59,18.93"}
+
+
+def amman(city):
+    pois = city.get('pois', [])
+    poi = lambda rx: next((p for p in pois if re.search(rx, p['n'], re.I)), None)
+
+    def take_near(rx, near):
+        bi, bd = -1, 1e9
+        for i, b in enumerate(city['buildings']):
+            c = centroid(b['p'][0])
+            ok = bool(re.search(rx, b.get('n', ''), re.I))
+            d = math.hypot(c[0] - near[0], c[1] - near[1]) if near else 0
+            if (ok or (near and d < 30)) and d < bd:
+                bd, bi = d, i
+        if bi >= 0:
+            city['buildings'].pop(bi)
+    for rx in ('temple of hercules', 'umayyad', 'roman theat', 'odeon'):
+        p = poi(rx)
+        take_near(rx, p['c'] if p else None)
+    sl = {}
+    for e in AMMAN_RT['slope'].split(';'):
+        x, z, y0, h = map(float, e.split(','))
+        sl[(round(x, 1), round(z, 1))] = (y0, h)
+    n = 0
+    for b in city['buildings']:
+        c = centroid(b['p'][0])
+        k = min(sl, key=lambda q: math.hypot(q[0] - c[0], q[1] - c[1]))
+        if math.hypot(k[0] - c[0], k[1] - c[1]) < 1.0:
+            b['y0'], b['h'] = sl[k]
+            n += 1
+    out = {k: v for k, v in AMMAN_RT.items() if k != 'slope'}
+    out['slope_matched'] = n
+    return out
+
+
+PLACES = {'amman': ('city_amman.json', amman), 'westminster': ('city_westminster.json', westminster), 'westend': ('city_westend.json', westend)}
 
 if __name__ == '__main__':
     place, dst = sys.argv[1], sys.argv[2]
