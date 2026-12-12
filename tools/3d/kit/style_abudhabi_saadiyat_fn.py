@@ -19,7 +19,7 @@ bo, spots = beach_dressing(city, P, K, every=24, inland=10)
 objs += pontoons(city, P)
 
 # ---------------- the Louvre Abu Dhabi, cartoon ----------------
-LX, LZ = -40.0, -600.0      # out in the sea north of the beach
+LX, LZ = -40.0, -440.0      # out in the sea north of the beach
 R, YR, CAP = 66.0, 26.0, 11.0  # dome radius, rim height, how far the top rises above the rim
 shell = mat('louvre_shell', (150, 166, 186), .35, coat=.4)
 under = mat('louvre_under', (96, 110, 130), .6)
@@ -105,6 +105,6 @@ objs.append(rbox('lv_lobby', lgl, (LX, 4.5, LZ + R + 4), (24, 5.8, .6), 0, bev=.
 objs.append(rbox('lv_lobcap', rib, (LX, 7.6, LZ + R + 5), (27, .5, 4), 0, bev=.15))
 
 PV = [('palm', 20, 30, .3, 1.1), ('bench', 30, 36, 3.1, 1), ('lamp', 26, 33, 0, 1.25)]
-VIEWS = {'a': ((10, 6, -40), (-40, 18, -600)), 'b': ((140, 60, -300), (-40, 20, -600)), 'c': ((60, 22, 60), (100, 5, 0)),
-         'd': ((-40, 120, -470), (-40, 20, -600))}
+VIEWS = {'a': ((10, 6, -40), (-40, 18, -440)), 'b': ((140, 60, -300), (-40, 20, -440)), 'c': ((60, 22, 60), (100, 5, 0)),
+         'd': ((-40, 120, -310), (-40, 20, -440))}
 result = finish(sc, 'saadiyat', PV, VIEWS)
