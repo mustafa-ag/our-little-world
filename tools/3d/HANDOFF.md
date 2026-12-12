@@ -150,3 +150,36 @@ After many tries (hand-sculpted, then MakeHuman/MPFB, then a CellCog image-to-3D
   framed pictures are simple shapes, not real photos of them.
 - Still open: the A2_TXT memory lines (ask him), where Juju plays (ask him), and asking him to allow kenney.nl and
   quaternius.com (or download through his Mac's browser) for NPCs, cars and the later places.
+
+## Update, 12 Dec 2026 (evening): v20, every place has a Cartoon version
+- Built by seven agents in parallel, each on its own branch, then merged by the lead. Each agent left notes in
+  tools/3d/v20/NOTES_<agent>.md (what was built, how to rebuild, tests, rough edges). Read those before touching a place.
+- Build: `python3 tools/3d/v20/v20_patch.py <v19 index.html> public/3d/index.html`. It loads fn_core_v20.js, house_v20.js,
+  then every other *_v20.js in name order: abudhabi, downtown, edinburgh, europe, ground, interiors, neighbourhoods, people.
+- Shared pieces:
+  - fn_core_v20.js: `fnPlace(loc,{url,hide,put,undo})` registry; models swap in after buildCity/buildHome, old objects are
+    hidden (never removed), and Look switching restores them.
+  - neighbourhoods_v20.js gives the shared GLTF loader a Draco decoder (jsdelivr, same CDN as three.js); every gl.load waits
+    for it (falls through if it fails). Most cartoon GLBs are now Draco.
+  - people_v20.js: cartoon NPCs (incl. Mama, Baba, Fadwa, Shan, Nor looks), cars and street props, swapped globally.
+    Places that test old palm/tree/kit geometry in hide() must use fnkOrigGeo(o).
+  - ground_v20.js: with Look = Cartoon, roads get a medium neutral grey and paving gets big warm slabs (the region tint from
+    streetV15 made roads navy-black under the grade). Bright/Realistic get the tint back.
+- Places done: Mama's house, home (Apartment 1701), Yas Mall, Kite Beach (palms and sand fixed), Silicon Oasis, Damac
+  Lagoons, Yas Acres, Noya, Hudayriyat (+ cartoon food trucks), Abu Dhabi Corniche, The Corniche, Saadiyat, Yas Mall outside,
+  Downtown (day/night, rocket ride and fireworks checked), Sheikh Zayed Road, Old Town (pass 2), Fadwa's flat, Westminster,
+  West End, Amman, Frankfurt, Oadby.
+- Not done yet: dubai_marina and dubai_hills (downtown agent working on them), edinburgh_dean, edinburgh_uni (Heriot-Watt).
+- Re-compressing a finished GLB: import it into a temp scene in Blender, export with Draco, then
+  `python3 tools/3d/kit/glb_fixnames.py <original.glb> <draco.glb> <out.glb>` (Blender adds .001 to names; the game looks
+  some up by name).
+- Testing tips: open your OWN tab (tabs_create) — several agents share the pane. githack can stall on a fresh commit
+  (gamedata.json took 38 s once): wait, it isn't a code bug. With the pane hidden, remove #load by hand after start and
+  step frames with the clock stub. All agents share localStorage, so S.loc may point anywhere.
+- Asset packs on his Mac (CC0): assets/kenney/<28 packs>, assets/quaternius/{downtowncitymegakit,stylizednaturemegakit,
+  medievalvillagemegakit}. Agents ended up building everything in code; the packs are there for later.
+- Rough edges collected from the agents: Old Town is still ~260k tris and its gardens look washed out in strong sun;
+  Westminster's instanced detail doubles drawn triangles; West End GLB 3.4 MB; Silicon Oasis/Noya ~210k tris; Damac/Yas
+  villas one or three designs; Oadby bays stick out up to 0.9 m past collision; mission props in the mall (bags,
+  trolleys, Sale Rack) and Mr Whiskers/Abu Shawk are still the old simple shapes; framed pictures are not real photos.
+- Never been measured on her phone: do that before calling it done.
