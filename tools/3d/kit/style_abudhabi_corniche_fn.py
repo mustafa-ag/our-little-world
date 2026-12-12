@@ -14,7 +14,7 @@ P = place_mats()
 K = palette()
 build_ground(city, P, base='paving')
 build_buildings(city, P, seed=11)
-beach_dressing(city, P, K, every=15, inland=9)
+beach_dressing(city, P, K, every=22, inland=9)
 pontoons(city, P)
 sp = city['spawn']
 VIEWS = {'a': ((sp[0] - 25, 10, sp[1] + 25), (sp[0] + 20, 2, sp[1] - 20)), 'b': ((sp[0] + 30, 70, sp[1] + 120), (sp[0] + 60, 0, sp[1] - 80)),

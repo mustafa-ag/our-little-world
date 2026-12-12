@@ -15,7 +15,7 @@ P = place_mats()
 K = palette()
 objs = build_ground(city, P, base='paving')
 objs += build_buildings(city, P, seed=7)
-bo, spots = beach_dressing(city, P, K, every=14, inland=10)
+bo, spots = beach_dressing(city, P, K, every=24, inland=10)
 objs += pontoons(city, P)
 
 # ---------------- the Louvre Abu Dhabi, cartoon ----------------

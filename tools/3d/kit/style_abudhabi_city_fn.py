@@ -15,7 +15,7 @@ K = palette()
 build_ground(city, P, base='paving')
 # ADNOC HQ stays the game's own tower (its lift, roof terrace and missions live in it)
 build_buildings(city, P, seed=11, skip=lambda i, b: 'adnoc headquarters' in (b.get('n') or '').lower())
-beach_dressing(city, P, K, every=15, inland=8)
+beach_dressing(city, P, K, every=22, inland=8)
 
 pontoons(city, P)
 sp = city['spawn']

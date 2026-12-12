@@ -882,9 +882,17 @@ def build_ground(city, P, base='lawn', coast=True, rocks=True, skip_roads=False)
                     objs.append(put_ribbon('g_dash', [(a[0] + dx * t0, a[1] + dz * t0), (a[0] + dx * t1, a[1] + dz * t1)], .16, .05, P['line']))
                     s += 9
     # footpaths
+    dry = lands + sands + city.get('grass', [])
+    H = city.get('half', 400)
     for fl in city.get('footLines', []):
-        if len(fl) >= 2:
-            objs.append(put_ribbon('g_path', fl, 3.0, .032, P['pavingB']))
+        run = []
+        for x, z in fl + [(1e9, 1e9)]:
+            if abs(x) <= H and abs(z) <= H and any(in_poly(x, z, p) for p in dry):
+                run.append((x, z))
+            else:
+                if len(run) >= 2:
+                    objs.append(put_ribbon('g_path', run, 3.0, .032, P['pavingB']))
+                run = []
     # plazas round the buildings
     for b in city.get('buildings', []):
         hr = hull(b['p'][0])
@@ -971,7 +979,7 @@ def build_coast(city, P, rocks=True, seed=4):
     return objs
 
 
-def build_buildings(city, P, seed=1, skip=None):
+def build_buildings(city, P, seed=1, skip=None, far_d=230):
     """toy buildings on the game's own footprints: rounded corners, a plinth, floor bands, framed windows with sills,
     shop fronts with striped awnings on tall ones, a cornice and parapet, roof units"""
     objs = []
@@ -1017,7 +1025,9 @@ def build_buildings(city, P, seed=1, skip=None):
                 objs.append(mk('b_corner', xf(V, (p1.x, 0, p1.y)), F, T))
         longest = max(edges_of(ring), key=lambda e: e[4])
         perim = sum(e[4] for e in edges_of(ring))
-        if h > 30 or perim * nf / 2.9 > 500:
+        sp = city.get('spawn', [0, 0])
+        far = math.hypot(sum(q[0] for q in ring) / len(ring) - sp[0], sum(q[1] for q in ring) / len(ring) - sp[1]) > far_d
+        if h > 30 or perim * nf / 2.9 > 500 or far:
             # big or tall: ribbon windows, one glazed band per floor all round (a striped toy tower), a glass lobby
             G1 = P['glassA'] if rr.random() < .6 else P['glassB']
             gring = offset_ring(ring, .06)
@@ -1298,9 +1308,11 @@ def pontoons(city, P, step=6.0):
     """wooden decks on posts wherever a foot line runs out over the water"""
     objs = []
     land = city['land']
-    on_land = lambda x, z: any(in_poly(x, z, p) for p in land)
+    dry = land + city.get('sand', []) + city.get('grass', [])
+    on_land = lambda x, z: any(in_poly(x, z, p) for p in dry)
+    H = city.get('half', 400)
     for fl in city.get('footLines', []):
-        if len(fl) < 2:
+        if len(fl) < 2 or any(abs(x) > H or abs(z) > H for x, z in fl):
             continue
         wet = sum(0 if on_land(x, z) else 1 for x, z in fl)
         if wet < len(fl) * .6:

@@ -24,7 +24,7 @@ const ADF_LAYER={ad_lawn:0,ad_lawnS:1,ad_lawnD:1,ad_sand:2,ad_sandW:2,ad_paving:
 // plain toy materials: no sheen glow, only a little sky reflection (more on glass and water)
 // the game lights a scene much harder than Blender's preview does: deepen the Blender colours (a power curve on the
 // linear colour keeps them saturated instead of washing out to pastel under the Cartoon grade)
-const ADF_K=1.6,ADF_KM={ad_sand:1.3,ad_sandW:1.3,ad_paving:1.62,ad_pavingB:1.62,ad_pavingC:1.62,ad_lawn:1.45,ad_lawnS:1.45,ad_lawnD:1.45,ad_pool:1.0};
+const ADF_K=1.6,ADF_KM={ad_sand:1.3,ad_sandW:1.3,ad_paving:1.62,ad_pavingB:1.62,ad_pavingC:1.62,ad_lawn:1.3,ad_lawnS:1.3,ad_lawnD:1.3,ad_pool:1.0};
 function adfMat(mt){if(mt.userData.adf)return;mt.userData.adf=1;if('sheen' in mt)mt.sheen=0;
  if(mt.color&&!/lampglow|bulb/.test(mt.name)){const c=mt.color,k=ADF_KM[mt.name]||ADF_K;c.setRGB(c.r**k,c.g**k,c.b**k)}
  if(/paving|lawn|sand|asphalt|track|line|quay|kerb|roof$/.test(mt.name)){mt.roughness=1;if('specularIntensity' in mt)mt.specularIntensity=.25}mt.envMapIntensity=/glass|pool|louvre_rib|gold|steel/.test(mt.name)?1:.3}
@@ -50,7 +50,7 @@ function adfNight(){if(!ADF.mats)return;const n=!!night;if(ADF.night===n)return;
   else if(/glassB/.test(mt.name)){mt.emissive.set(n?0x203050:0x000000);mt.emissiveIntensity=n?.6:0}
   else{mt.emissiveIntensity=(mt.userData.ei0||1)*(n?2.2:1)}}}
 {const _lt=lookTick;lookTick=function(){_lt();if(FNP.root&&ADF.mats){adfNight();adfWater()}}}
-function adfPlace(loc,url,opt){fnPlace(loc,{url,hide:adfHide,put:m=>adfPut(m,opt),undo:m=>adfUndo(m,opt)})}
+function adfPlace(loc,url,opt){fnPlace(loc,{url,hide:c=>!(opt&&opt.keep&&opt.keep(c))&&adfHide(c),put:m=>adfPut(m,opt),undo:m=>adfUndo(m,opt)})}
 // ---- Hudayriyat: the food-truck court and cycle track follow the mission's runtime plan; cartoon food trucks ----
 const ADH={court:null,track:null,trk:null,key:''};
 const ADH_DEF={c:[-92.07,-108.97],tc:[-127.54,-120.79],a:[-.3162,.9487]};// where TK.plan usually lands on this map
@@ -72,3 +72,14 @@ function adhTruck(g,i){const T=ADH.trk;if(!T||!T.truck||!FN.on||FNP.loc!==TK_LOC
  u.wheels=[];for(const sx of[-1,1])for(const sz of[-1.55,1.95]){const w=new THREE.Group();w.position.set(sx*.95,.42,sz);for(const o of T.twheel)w.add(cl(o));g.add(w);u.wheels.push(w)}}
 {const _tt=tkTruck;tkTruck=function(i){const g=_tt(i);try{adhTruck(g,i)}catch(e){dbgNote('cartoon truck',e)}return g}}
 adfPlace('abudhabi_hudayriyat','models/abudhabi_hudayriyat_fn.glb',{put:adhPut,undo:adhUndo});
+
+// ---- the other Abu Dhabi places: toy towns on the game's own footprints (Saadiyat also has the cartoon Louvre dome offshore) ----
+adfPlace('abudhabi_corniche','models/abudhabi_corniche_fn.glb');
+adfPlace('abudhabi_saadiyat','models/abudhabi_saadiyat_fn.glb');
+adfPlace('abudhabi_yasmall','models/abudhabi_yasmall_fn.glb');
+// Abu Dhabi Corniche (crafted 'ad'): ADNOC HQ stays the game's own tower with its lobby, canopy, lift and roof terrace
+// (the lift, the rooftop and the ADNOC missions live there), and so does the distant skyline round the map
+adfPlace('abudhabi_city','models/abudhabi_city_fn.glb',{keep(c){const A=ADC;if(!A)return false;if(c===A.tower)return true;
+ if(A.c&&(c.position.x||c.position.z)&&Math.hypot(c.position.x-A.c[0],c.position.z-A.c[1])<70)return true;
+ if(c.isInstancedMesh&&c.instanceColor&&c.frustumCulled===false&&c.geometry&&c.geometry.type==='BoxGeometry')return true;
+ if(c.isMesh&&Math.abs(c.position.y+.02)<1e-6&&c.material&&c.material.color&&c.material.color.getHex()===0x9a8f80)return true;return false}});
