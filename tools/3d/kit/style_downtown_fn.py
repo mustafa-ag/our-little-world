@@ -96,22 +96,22 @@ def mat(name, rgb, rough=.5, coat=0.0, emit=0.0, spec=.45, metal=0.0, glow=None)
 
 WARM = ((255, 196, 120), 3.0)
 P = dict(
-    pave=mat('pave', (246, 228, 200), .8), paveB=mat('paveB', (236, 170, 130), .8), paveC=mat('paveC', (255, 244, 226), .7),
+    pave=mat('pave', (232, 206, 170), .8), paveB=mat('paveB', (236, 170, 130), .8), paveC=mat('paveC', (255, 244, 226), .7),
     quay=mat('quay', (214, 190, 156), .85), asphalt=mat('asphalt', (92, 100, 122), .9), dash=mat('dash', (255, 255, 250), .6),
     curb=mat('curb', (236, 236, 240), .6), grass=mat('grass', (104, 200, 80), .85), grassD=mat('grassD', (80, 176, 70), .85),
     pool=mat('pool', (60, 200, 240), .08, coat=.6), white=mat('white', (252, 252, 250), .35, coat=.2),
     cream=mat('cream', (255, 240, 214), .7), sand=mat('sand', (240, 206, 150), .75), sandD=mat('sandD', (214, 172, 116), .75),
     peach=mat('peach', (255, 200, 160), .7), rose=mat('rose', (250, 176, 170), .7), mintW=mat('mintW', (190, 236, 214), .7),
     roof=mat('roof', (226, 222, 216), .8), roofD=mat('roofD', (180, 178, 186), .7),
-    glassA=mat('glassA', (90, 170, 230), .08, coat=.5, spec=.7), glassALit=mat('glassALit', (90, 170, 230), .08, coat=.5, spec=.7, glow=WARM),
-    glassB=mat('glassB', (70, 200, 200), .08, coat=.5, spec=.7), glassBLit=mat('glassBLit', (70, 200, 200), .08, coat=.5, spec=.7, glow=WARM),
-    glassC=mat('glassC', (120, 150, 230), .08, coat=.5, spec=.7), glassCLit=mat('glassCLit', (120, 150, 230), .08, coat=.5, spec=.7, glow=WARM),
+    glassA=mat('glassA', (70, 150, 235), .15, spec=.5), glassALit=mat('glassALit', (70, 150, 235), .15, spec=.5, glow=WARM),
+    glassB=mat('glassB', (40, 186, 196), .15, spec=.5), glassBLit=mat('glassBLit', (40, 186, 196), .15, spec=.5, glow=WARM),
+    glassC=mat('glassC', (96, 118, 232), .15, spec=.5), glassCLit=mat('glassCLit', (96, 118, 232), .15, spec=.5, glow=WARM),
     win=mat('win', (60, 110, 170), .1, coat=.5, spec=.7), winLit=mat('winLit', (60, 110, 170), .1, coat=.5, spec=.7, glow=WARM),
     shop=mat('shop', (120, 190, 230), .1, coat=.4, spec=.7), shopLit=mat('shopLit', (120, 190, 230), .1, coat=.4, glow=((255, 220, 160), 2.2)),
     trim=mat('trim', (255, 250, 240), .45, coat=.2), gold=mat('gold', (240, 190, 70), .25, spec=.9, metal=.6),
     steel=mat('steel', (200, 210, 222), .25, metal=.5), dark=mat('dark', (50, 56, 70), .5),
-    burj=mat('burj', (150, 186, 220), .12, coat=.5, spec=.8), burjLit=mat('burjLit', (150, 186, 220), .12, coat=.5, glow=((255, 214, 160), 2.4)),
-    burjS=mat('burjS', (236, 242, 250), .2, coat=.4, metal=.3), burjLed=mat('burjLed', (236, 244, 255), .2, coat=.3, glow=((200, 225, 255), 6.0)),
+    burj=mat('burj', (88, 132, 190), .22, spec=.5, metal=.2), burjLit=mat('burjLit', (88, 132, 190), .22, spec=.5, metal=.2, glow=((255, 214, 160), 2.4)),
+    burjS=mat('burjS', (240, 244, 250), .3, coat=.2), burjLed=mat('burjLed', (236, 244, 255), .2, coat=.3, glow=((200, 225, 255), 6.0)),
     beacon=mat('beacon', (255, 40, 30), .3, emit=4.0),
     mall=mat('mall', (250, 228, 190), .7), mallD=mat('mallD', (232, 196, 146), .7), mallLed=mat('mallLed', (255, 226, 160), .3, glow=((255, 210, 130), 5.0)),
     sign=mat('sign', (255, 226, 150), .25, metal=.4, glow=((255, 220, 150), 6.0)),
@@ -512,6 +512,45 @@ for rl in D['roadLines']:
             add(P['dash'], [(x - uz * .1, .035, z + ux * .1), (x + uz * .1, .035, z - ux * .1),
                             (x + uz * .1 + ux * 3, .035, z - ux * .1 + uz * 3), (x - uz * .1 + ux * 3, .035, z + ux * .1 + uz * 3)], [(0, 1, 2, 3)])
             s += 9
+# plaza paving: a grid of light tiles (aligned with the mall entrance) round the arrival plaza and along the lake;
+# the darker base shows between them as grout, and every fourth row is a terracotta band
+_sh = {}
+for p_ in D['shore']:
+    _sh.setdefault((int(p_[0] // 8), int(p_[1] // 8)), []).append(p_)
+
+
+def shore_d(x, z):
+    k = (int(x // 8), int(z // 8))
+    d = 99
+    for i in (-2, -1, 0, 1, 2):
+        for j in (-2, -1, 0, 1, 2):
+            for p_ in _sh.get((k[0] + i, k[1] + j), ()):
+                d = min(d, hypot(p_[0] - x, p_[1] - z))
+    return d
+
+
+_E = D['ent']
+_c, _s = cos(_E['rot']), sin(_E['rot'])
+T = 3.0
+for i in range(-70, 71):
+    for j in range(-70, 71):
+        lx, lz = i * T, j * T
+        x, z = _E['x'] + lx * _c + lz * _s, _E['z'] - lx * _s + lz * _c
+        sd = shore_d(x, z)
+        if not (hypot(x - D['sp'][0], z - D['sp'][1]) < 120 or sd < 16) or sd < 5.4:
+            continue
+        band = j % 4 == 0
+        if not band and (i + j) % 2:
+            continue
+        cs = [(lx - T / 2 + .1, lz - T / 2 + .1), (lx + T / 2 - .1, lz - T / 2 + .1), (lx + T / 2 - .1, lz + T / 2 - .1), (lx - T / 2 + .1, lz + T / 2 - .1)]
+        W_ = [(_E['x'] + a * _c + b * _s, _E['z'] - a * _s + b * _c) for a, b in cs]
+        if not all(LAND.has(a, b) and not ROADS.has(a, b) and not BLDS.has(a, b) for a, b in W_):
+            continue
+        V = [(a, .008, b) for a, b in W_]
+        ax, az = V[1][0] - V[0][0], V[1][2] - V[0][2]
+        bx, bz = V[2][0] - V[0][0], V[2][2] - V[0][2]
+        add(P['paveB'] if band else P['paveC'], V, [(0, 1, 2, 3) if (az * bx - ax * bz) > 0 else (3, 2, 1, 0)])
+
 # kerbs: a white rounded strip along the road edges (where roads meet paving)
 for p in D['roads']:
     for ri, ring in enumerate(p):
@@ -896,7 +935,7 @@ for k in range(NT):
             for sv in (-1, 1):
                 x = BX + u * cos(a) - sv * (W / 2 + .2) * sin(a)
                 z = BZ + u * sin(a) + sv * (W / 2 + .2) * cos(a)
-                rbox(P['burjS'], x, y0, z, 1.3, TH - 1.2, .8, -a, 0, base=True, drop=('-y', '+y'))
+                rbox(P['burjS'], x, y0, z, 1.6, TH - 1.2, 1.5, -a, 0, base=True, drop=('-y', '+y'))
     ledge(core, y0 + TH - 1.2, 1.2, .9, P['burjS'])
 top = NT * TH
 cap(hexring(18 - 8 * (top / 600), pi / 6), top, P['burjS'])

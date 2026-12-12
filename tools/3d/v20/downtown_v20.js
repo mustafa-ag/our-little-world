@@ -37,17 +37,13 @@ function dtfnPut(m){DTFN.root=m;DTFN.mats=[];const protos={},seen=new Set();
  for(const k in protos)for(const o of protos[k]){o.parent.remove(o);o.updateMatrix();o.geometry=dtfnFloat(o.geometry);o.geometry.applyMatrix4(o.matrix);const mt=o.material;if(!seen.has(mt)){seen.add(mt);DTFN.mats.push(mt)}}
  for(const mt of DTFN.mats){const n=mt.name.replace(/^dtfn_/,'');mt.userData.fnName=n;
   if(n==='railGlass'){mt.transparent=true;mt.opacity=.35;mt.depthWrite=false}
-  if(/^glass|^win|^shop|^burj$|^burjLit|^pool/.test(n)){mt.envMapIntensity=1.25}
+  if(/^glass|^win|^shop|^pool/.test(n))mt.envMapIntensity=.8;if(/^burj$|^burjLit/.test(n))mt.envMapIntensity=.6;
   if(DTFN_GLOW[n]){const g=DTFN_GLOW[n];mt.emissive=new THREE.Color(g[0]);mt.emissiveIntensity=g[1]}}
  // lamps and bushes at the spots stored in the GLB
  let ins={};m.traverse(o=>{if(o.userData&&o.userData.inst)try{ins=JSON.parse(o.userData.inst)}catch(e){}});
  const q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0);
  for(const k of['lamp','bush','bushf'])if(protos[k]&&ins[k])dtfnInst(protos[k],ins[k].map(([x,z,a,s])=>new THREE.Matrix4().compose(new THREE.Vector3(x,0,z),q.setFromAxisAngle(Y,a),new THREE.Vector3(s,s,s))),m);
- // rails and benches: the same spots as the dt set's (their InstancedMeshes, hidden now)
- const from=nm=>{let best=null;for(const c of cityGroup.children)if(c.isInstancedMesh&&c.material&&c.material.name===nm&&(!best||c.count>best.count))best=c;
-  if(!best)return[];const out=[];for(let i=0;i<best.count;i++){const M=new THREE.Matrix4();best.getMatrixAt(i,M);out.push(M)}return out};
- if(protos.rail)dtfnInst(protos.rail,from('DT_Steel'),m);
- if(protos.bench)dtfnInst(protos.bench,from('DT_Stone'),m);
+ DTFN.protos=protos;DTFN.railsDone=false;dtfnRails();
  // the lake: brighter, glossier water while the cartoon town is in
  try{if(water&&water.material){const wm=water.material;DTFN.water={c:wm.color.getHex(),e:wm.envMapIntensity,n:wm.normalScale?wm.normalScale.clone():null}}}catch(e){}
  // soft underwater lights round the fountain jets (night only)
@@ -59,7 +55,14 @@ function dtfnPut(m){DTFN.root=m;DTFN.mats=[];const protos={},seen=new Set();
    J.forEach((j,i)=>{const s=j.big?16:10;M.makeScale(s,1,s);M.setPosition(j.x,-.66,j.z);im.setMatrixAt(i,M)});im.frustumCulled=false;im.renderOrder=2;im.userData.keepGeo=true;
    m.add(im);DTFN.glow=im}}catch(e){dbgNote('cartoon lake',e)}
  DTFN.night=-1;dtfnTick()}
-function dtfnTick(){if(!DTFN.root||FNP.root!==DTFN.root)return;const n=night?1:0;
+// the dt set's rails and benches can arrive after the city is built: copy their spots once they are there
+function dtfnRails(){if(DTFN.railsDone||!DTFN.root)return;const P=DTFN.protos,m=DTFN.root;
+ const from=(...nms)=>{let best=null;for(const c of cityGroup.children)if(c.isInstancedMesh&&c.material&&nms.includes(c.material.name)&&(!best||c.count>best.count))best=c;
+  if(!best)return[];const out=[];for(let i=0;i<best.count;i++){const M=new THREE.Matrix4();best.getMatrixAt(i,M);out.push(M)}return out};
+ const r=from('DT_Glass','DT_Steel');if(!r.length)return;DTFN.railsDone=true;
+ for(const c of cityGroup.children)if(c.visible&&c.isInstancedMesh&&c.material&&/^DT_/.test(c.material.name)){c.visible=false;FNP.hidden.push(c)}
+ if(P.rail)dtfnInst(P.rail,r,m);if(P.bench)dtfnInst(P.bench,from('DT_Stone','DT_Wood'),m)}
+function dtfnTick(){if(!DTFN.root||FNP.root!==DTFN.root)return;const n=night?1:0;if(!DTFN.railsDone)dtfnRails();
  try{if(water&&water.material&&DTFN.water){const wm=water.material;wm.color.setHex(n?0x10405a:0x1d8fb0);wm.envMapIntensity=n?.9:1.15}}catch(e){}
  if(DTFN.glow){const sh=typeof DTF!=='undefined'&&DTF&&DTF.act||0;DTFN.glow.material.uniforms.uA.value=n?.55+Math.min(.45,sh/30):0;DTFN.glow.visible=!!n}
  if(n===DTFN.night)return;DTFN.night=n;
