@@ -157,7 +157,17 @@ def frankfurt(city):
     return out
 
 
-PLACES = {'germany': ('city_frankfurt.json', frankfurt), 'amman': ('city_amman.json', amman), 'westminster': ('city_westminster.json', westminster), 'westend': ('city_westend.json', westend)}
+def oadby(city):
+    # prepareOadby: St Peter's is the church (v 13, h 11); low buildings are all 7.4 m
+    for b in city['buildings']:
+        if re.search(r'^st peter$', b.get('n', ''), re.I):
+            b['v'], b['h'] = 13, 11
+        elif b['h'] <= 8:
+            b['h'] = 7.4
+    return {}
+
+
+PLACES = {'leicester': ('city_oadby.json', oadby), 'germany': ('city_frankfurt.json', frankfurt), 'amman': ('city_amman.json', amman), 'westminster': ('city_westminster.json', westminster), 'westend': ('city_westend.json', westend)}
 
 if __name__ == '__main__':
     place, dst = sys.argv[1], sys.argv[2]

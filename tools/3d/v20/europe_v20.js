@@ -104,3 +104,23 @@ function euFraKits(m){const kits={fw:'fachwerk',sg:'stepgable',stall:'stall'},pa
 fnPlace('germany',{url:'models/germany_fn.glb',
  hide(c){return euShell(c)||['oldPost','roofDetail','ukRoofs'].includes(c.userData.euTag)||['fachwerk','stepgable','stall','dom','justitia','xtree'].includes(c.userData.euFra)},
  put(m){euPut(m);try{euFraKits(m)}catch(e){dbgNote('cartoon market',e)}euWater(true,'#2f9bbf','#7fd3e3');euTufts(true)},undo(){euUndo()}});
+
+// ---- Oadby: the street houses (semis, detached, terraces), Chloe's house and St Peter's spire become the cartoon kits ----
+EU.oad={};
+{const _oi=oadInst;oadInst=function(name,list,tints){const n0=cityGroup.children.length;const r=_oi.apply(this,arguments);EU.oad[name]=list;
+  for(let i=n0;i<cityGroup.children.length;i++)cityGroup.children[i].userData.euOad=name;return r}}
+const EU_OADK=n=>/^semi/.test(n)?'semi':n==='det'||n==='terr'?n:null;
+function euOadKits(m){const parts={};m.traverse(o=>{const k=/^K_(semi|det|terr|spire)_/.exec(o.name||'');if(k&&o.isMesh){(parts[k[1]]=parts[k[1]]||[]).push(o);o.visible=false}});
+ m.updateMatrixWorld(true);const inv=m.matrixWorld.clone().invert();
+ const tintOf=(p,t)=>{const n=p.material.name;return!t?null:/_brickT$/.test(n)?t.OD_Brick:/_renderT$/.test(n)?t.OD_Render:/_doorT$/.test(n)?t.OD_Door:null};
+ const copy=(kit,items)=>{if(!parts[kit]||!items.length)return;for(const p of parts[kit]){const rel=inv.clone().multiply(p.matrixWorld);const im=new THREE.InstancedMesh(p.geometry,p.material,items.length);
+   items.forEach((it,i)=>{im.setMatrixAt(i,it.m.clone().multiply(rel));const c=tintOf(p,it.t);if(c)im.setColorAt(i,c);else if(/_(brickT|renderT|doorT)$/.test(p.material.name))im.setColorAt(i,new THREE.Color(1,1,1))});
+   im.castShadow=im.receiveShadow=true;im.userData.keepGeo=true;im.computeBoundingSphere();m.add(im)}};
+ const by={};for(const n in EU.oad){const k=EU_OADK(n);if(k)(by[k]=by[k]||[]).push(...EU.oad[n])}
+ // Chloe's house (a semi with her own colours) and the spire: from the hidden crafted clones' own matrices
+ for(const c of FNP.hidden){if(c.name==='chloe_house'){c.updateMatrix();(by.semi=by.semi||[]).push({m:c.matrix.clone(),t:{OD_Brick:new THREE.Color('#a85a40'),OD_Render:new THREE.Color('#f3e6c8'),OD_Door:new THREE.Color(0x7a1f24)}})}
+  if(c.name==='spire'){c.updateMatrix();by.spire=[{m:c.matrix.clone()}]}}
+ for(const k in by)copy(k,by[k])}
+fnPlace('leicester',{url:'models/leicester_fn.glb',
+ hide(c){return euShell(c)||['oldPost','roofDetail','ukRoofs'].includes(c.userData.euTag)||!!EU_OADK(c.userData.euOad||'')||c.name==='chloe_house'||c.name==='spire'},
+ put(m){euPut(m);try{euOadKits(m)}catch(e){dbgNote('cartoon houses',e)}euTufts(true)},undo(){euUndo()}});
