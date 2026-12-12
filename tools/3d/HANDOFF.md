@@ -173,7 +173,10 @@ After many tries (hand-sculpted, then MakeHuman/MPFB, then a CellCog image-to-3D
   done too, hooked in downtown_v20.js; both tested in-game (load, Look switching, Marina at night).
 - ground_v20.js also tones every cartoon model's own road material (/asphalt|road/ in the material name) to a neutral
   slate grey (the places' own models had strong navy roads).
-- Not done yet: edinburgh_dean (Dean Village), edinburgh_uni (Heriot-Watt).
+- Dean Village (edidean_fn.glb) and Heriot-Watt (ediuni_fn.glb) are done too (edinburgh agent, same builder as Old Town,
+  PLACE switch). Every place in PLACES now has a Cartoon version.
+- Next candidates: Dean's river water still the game's own grey (make it glossy in Cartoon); phone performance check;
+  cartoon Juju and Moomoo (needs his OK and photos); real A2_TXT memories; mall mission props and Mr Whiskers/Abu Shawk.
 - Re-compressing a finished GLB: import it into a temp scene in Blender, export with Draco, then
   `python3 tools/3d/kit/glb_fixnames.py <original.glb> <draco.glb> <out.glb>` (Blender adds .001 to names; the game looks
   some up by name).
