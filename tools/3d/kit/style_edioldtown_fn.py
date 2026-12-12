@@ -789,10 +789,14 @@ def window(lv, a, U, N, u, y, w, h, gm, box=False):
     STATS['w%d' % lv] = STATS.get('w%d' % lv, 0) + 1
     p = Vector(a) + U * u + UP * y
     if lv == 0:
+        if box:   # (on far street fronts 'box' asks for the painted surround)
+            quad('trim', p - U * (w / 2 + .18) + UP * -.2 + N * .03, p + U * (w / 2 + .18) + UP * -.2 + N * .03,
+                 p + U * (w / 2 + .18) + UP * (h + .18) + N * .03, p - U * (w / 2 + .18) + UP * (h + .18) + N * .03, N)
         quad(gm, p - U * w / 2 + N * .06, p + U * w / 2 + N * .06, p + U * w / 2 + UP * h + N * .06, p - U * w / 2 + UP * h + N * .06, N)
         return
     if lv == 1:
-        frame_ring('frame', p, U, N, w, h, .11, 0, .05)
+        quad('frame', p - U * (w / 2 + .14) + UP * -.12 + N * .03, p + U * (w / 2 + .14) + UP * -.12 + N * .03,
+             p + U * (w / 2 + .14) + UP * (h + .14) + N * .03, p - U * (w / 2 + .14) + UP * (h + .14) + N * .03, N)
         quad(gm, p - U * w / 2 + N * .03, p + U * w / 2 + N * .03, p + U * w / 2 + UP * h + N * .03, p - U * w / 2 + UP * h + N * .03, N)
         s0 = p + UP * -.18 + N * .12
         quad('trim', s0 - U * (w / 2 + .2) - UP * .07, s0 + U * (w / 2 + .2) - UP * .07, s0 + U * (w / 2 + .2) + UP * .07,
@@ -848,7 +852,7 @@ def lantern(a, U, N, u):
     """a black iron wall lantern on a curly bracket, glowing at night"""
     STATS['lantern'] = STATS.get('lantern', 0) + 1
     p = Vector(a) + U * u + UP * 3.7
-    put_tube('iron', [tuple(p + N * .02), tuple(p + N * .35 + UP * .12), tuple(p + N * .55 + UP * .05)], .03, 5, True)
+    put_tube('iron', [tuple(p + N * .02), tuple(p + N * .3 + UP * .12), tuple(p + N * .55 + UP * .05)], .03, 4, False)
     q = p + N * .55
     EXTRA['lanterns'].append([round(q.x, 2), round(q.y - .16, 2), round(q.z, 2)])
     put_lathe('iron', [(0, 0), (.13, 0), (.2, .05), (0, .12)], tuple(q + UP * .02), 4, False)
@@ -893,10 +897,10 @@ def shopfront(lv, a, U, N, L, sm):
 def pots(lv, c, U, N, n, top):
     if lv < 2:
         return
-    seg = 8 if lv >= 2 else 6
+    seg = 6
     for k in range(n):
         q = Vector(c) + U * ((k - (n - 1) / 2) * .42)
-        put_lathe('pot', [(.15, 0), (.12, .42), (.16, .5), (.15, .62), (.1, .62)] if lv >= 2 else
+        put_lathe('pot', [(.15, 0), (.12, .44), (.16, .54), (.1, .6)] if lv >= 2 else
                   [(.15, 0), (.12, .45), (.1, .55)], (q.x, top, q.z), seg)
 
 
@@ -1096,7 +1100,7 @@ def building(k):
             pl = y0 + (.85 if not shopz else .0)
             quad('plinth', (a[0], yb, a[1]), (c[0], yb, c[1]), (c[0], pl, c[1]), (a[0], pl, a[1]), N)
             quad(fac, (a[0], pl, a[1]), (c[0], pl, c[1]), (c[0], wall_top, c[1]), (a[0], wall_top, a[1]), N)
-            if party or L < 2.2 or (lv == 0 and not street and L < 9):
+            if party or L < 2.2 or (lv == 0 and not street and z != 'castle'):
                 edges.append((a, c, L, U, N, party, street))
                 continue
             A3 = Vector((a[0], y0, a[1]))
@@ -1124,7 +1128,12 @@ def building(k):
                         continue
                     gm = 'glassL' if rnd.random() < .42 else 'glass'
                     wbox = lv >= 2 and z == 'OT' and row == (1 if not shop else 0) and rnd.random() < .45
-                    window(lv if street else max(0, lv - 1), A3, U, N, uu, ys, ww, wh * (1.12 if (z == 'NT' and row == 0) else 1), gm, wbox)
+                    wl = lv if street else max(0, lv - 1)
+                    if wl == 0 and street:
+                        wbox = True
+                    if wl == 0 and street and z == 'NT' and hypot(cx - SPAWN[0], cz - SPAWN[1]) < 260:
+                        wl, wbox = 1, False   # Princes Street, facing the gardens
+                    window(wl, A3, U, N, uu, ys, ww, wh * (1.12 if (z == 'NT' and row == 0) else 1), gm, wbox)
             edges.append((a, c, L, U, N, party, street))
     # string course and cornice
     if lv >= 1 and not gable:
@@ -1665,10 +1674,18 @@ def write_glb(path):
     def pack(pos, nrm, idx, mk, col=None):
         if not idx:
             return None
-        pb = struct.pack('<%df' % (len(pos) * 3), *[c for p in pos for c in p])
-        mn = [min(p[k] for p in pos) for k in range(3)]
-        mx = [max(p[k] for p in pos) for k in range(3)]
-        accs.append({'bufferView': add_view(pb, 34962), 'componentType': 5126, 'count': len(pos), 'type': 'VEC3', 'min': mn, 'max': mx})
+        if QZ[0]:  # positions as 16-bit integers on a 1.3 cm grid (the node scales them back: KHR_mesh_quantization)
+            qp = [tuple(int(round(c / QS)) for c in p) for p in pos]
+            pb = b''.join(struct.pack('<hhhxx', *q) for q in qp)
+            mn = [min(q[k] for q in qp) for k in range(3)]
+            mx = [max(q[k] for q in qp) for k in range(3)]
+            accs.append({'bufferView': add_view(pb, 34962), 'componentType': 5122, 'count': len(pos), 'type': 'VEC3', 'min': mn, 'max': mx})
+            views[-1]['byteStride'] = 8
+        else:
+            pb = struct.pack('<%df' % (len(pos) * 3), *[c for p in pos for c in p])
+            mn = [min(p[k] for p in pos) for k in range(3)]
+            mx = [max(p[k] for p in pos) for k in range(3)]
+            accs.append({'bufferView': add_view(pb, 34962), 'componentType': 5126, 'count': len(pos), 'type': 'VEC3', 'min': mn, 'max': mx})
         at = {'POSITION': len(accs) - 1}
         if nrm is not None:  # normals as normalized bytes (KHR_mesh_quantization)
             nb = b''.join(struct.pack('<bbbx', *[max(-127, min(127, int(round(c * 127)))) for c in n]) for n in nrm)
@@ -1774,12 +1791,15 @@ def write_glb(path):
         return [o for o in out if o]
 
     tris = 0
+    QS = max(abs(c) for g in GEO.values() for v in g.V for c in v) * 1.001 / 32767
+    QZ = [True]
     for mk in sorted(GEO):
         prs = prim(GEO[mk], mk)
         if prs:
             tris += sum(accs[pr['indices']]['count'] // 3 for pr in prs)
             meshes.append({'name': 'eo_' + mk, 'primitives': prs})
-            nodes.append({'name': 'eo_' + mk, 'mesh': len(meshes) - 1})
+            nodes.append({'name': 'eo_' + mk, 'mesh': len(meshes) - 1, 'scale': [QS, QS, QS]})
+    QZ[0] = False
     for pn in sorted(PROTO):
         prs = [pr for mk, g in sorted(PROTO[pn].items()) for pr in prim(g, mk)]
         meshes.append({'name': pn, 'primitives': prs})
