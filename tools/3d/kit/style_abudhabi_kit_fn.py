@@ -932,7 +932,7 @@ def build_coast(city, P, rocks=True, seed=4):
                             t = s / L
                             r = rr.uniform(.45, .8)
                             x, z = a[0] + dx * s + nx * (r * .6 + rr.uniform(0, .4)), a[1] + dz * s + nz * (r * .6 + rr.uniform(0, .4))
-                            o = lumpy('c_rock', P['rock'] if rr.random() < .6 else P['rockD'], (x, -.7 + r * .3, z), r, (1.2, .75, 1), seed=rr.randint(0, 999), amp=.15, sub=2)
+                            o = lumpy('c_rock', P['rock'] if rr.random() < .6 else P['rockD'], (x, -.7 + r * .3, z), r, (1.2, .75, 1), seed=rr.randint(0, 999), amp=.15, sub=1)
                             objs.append(o)
                             s += r * 1.7 + rr.uniform(.2, 1.0)
     return objs
@@ -1002,7 +1002,7 @@ def build_buildings(city, P, seed=1, skip=None):
                 continue
             nx, nz = dz * sg, -dx * sg
             yaw = math.atan2(nx, nz)
-            nwin = max(1, int((L - .8) / 2.9))
+            nwin = max(1, int((L - .8) / 3.4))
             step = L / nwin
             for f in range(nf):
                 y0 = f * fh
@@ -1036,9 +1036,9 @@ def build_buildings(city, P, seed=1, skip=None):
                     if f == 0 and (a, bpt) == (longest[0], longest[1]) and w == nwin // 2:
                         # the door, with a little canopy
                         cx, cz = a[0] + dx * s, a[1] + dz * s
-                        objs.append(rbox('b_doorf', P['frame'], (cx + nx * .05, 1.2, cz + nz * .05), (1.6, 2.5, .14), yaw, bev=.04))
-                        objs.append(rbox('b_door', P['door'], (cx + nx * .1, 1.12, cz + nz * .1), (1.3, 2.25, .1), yaw, bev=.03))
-                        objs.append(rbox('b_canopy', T, (cx + nx * .55, 2.7, cz + nz * .55), (2.1, .14, 1.1), yaw, bev=.05))
+                        objs.append(rbox('b_doorf', P['frame'], (cx + nx * .05, 1.2, cz + nz * .05), (1.6, 2.5, .14), yaw, bev=0))
+                        objs.append(rbox('b_door', P['door'], (cx + nx * .1, 1.12, cz + nz * .1), (1.3, 2.25, .1), yaw, bev=.03, seg=1))
+                        objs.append(rbox('b_canopy', T, (cx + nx * .55, 2.7, cz + nz * .55), (2.1, .14, 1.1), yaw, bev=.05, seg=1))
                         objs.append(ball('b_knob', cx + nx * .17 + dx * .4, 1.1, cz + nz * .17 + dz * .4, .05, P['frame'], seg=6))
                         continue
                     cx, cz = a[0] + dx * s, a[1] + dz * s
@@ -1060,7 +1060,7 @@ def build_buildings(city, P, seed=1, skip=None):
             if not in_poly(x, z, rings) or not all(in_poly(x + ox, z + oz, rings) for ox, oz in ((1.2, 1.2), (-1.2, 1.2), (1.2, -1.2), (-1.2, -1.2))):
                 continue
             if placed == 2 and area > 300:
-                V, F = lathe([(0, 0), (.75, 0), (.8, .1), (.8, 1.3), (.7, 1.45), (.2, 1.6), (0, 1.62)], 16)
+                V, F = lathe([(.8, 0), (.8, 1.3), (.6, 1.5), (0, 1.62)], 10)
                 objs.append(mk('b_tank', xf(V, (x, h, z)), F, P['frame']))
             else:
                 yaw = rr.uniform(0, 3.14)
@@ -1115,7 +1115,7 @@ def umbrella(x, z, c1, c2, tilt=0.0, yaw=0.0):
     for k in range(seg):  # canopy panels, alternating colours, each a curved wedge with a scalloped hem
         a0, a1 = k / seg * 2 * pi, (k + 1) / seg * 2 * pi
         V, F = [], []
-        rows = 5
+        rows = 3
         for i in range(rows + 1):
             t = i / rows
             r = 1.45 * t
@@ -1129,18 +1129,18 @@ def umbrella(x, z, c1, c2, tilt=0.0, yaw=0.0):
                 q = i * 4 + j
                 F.append((q, q + 4, q + 5, q + 1))
         out.append(mk('um_panel', xf(V, top, pitch=tilt, yaw=yaw), F, c1 if k % 2 else c2, fix=False))
-    out.append(ball('um_tip', top[0], top[1] + .48, top[2], .07, K['white'], seg=8))
+    out.append(ball('um_tip', top[0], top[1] + .48, top[2], .07, K['white'], seg=5))
     return out
 
 
 def lounger(x, z, yaw, c):
     out = [rbox('lo_frame', K['white'], (x, .28, z), (.62, .08, 1.9), yaw, bev=.03, seg=1)]
-    for dx, dz in ((-.26, -.8), (.26, -.8), (-.26, .8), (.26, .8)):
-        px, pz = x + cos(yaw) * dx + sin(yaw) * dz, z - sin(yaw) * dx + cos(yaw) * dz
-        out.append(put_tube('lo_leg', [(px, 0, pz), (px, .28, pz)], .03, K['white'], 6))
-    V, F = cushion(.56, .1, 1.25, pinch=.35, round_=.5, n=4)
+    for dz in (-.8, .8):
+        px, pz = x + sin(yaw) * dz, z + cos(yaw) * dz
+        out.append(rbox('lo_leg', K['white'], (px, .14, pz), (.56, .28, .06), yaw, bev=0))
+    V, F = cushion(.56, .1, 1.25, pinch=.35, round_=.5, n=3)
     out.append(mk('lo_pad', xf(V, (x + sin(yaw) * .25, .37, z + cos(yaw) * .25), yaw), F, c))
-    V, F = cushion(.56, .1, .62, pinch=.35, round_=.5, n=3)
+    V, F = cushion(.56, .1, .62, pinch=.35, round_=.5, n=2)
     bx, bz = x - sin(yaw) * .62, z - cos(yaw) * .62
     out.append(mk('lo_back', xf(V, (bx, .55, bz), yaw, pitch=.95), F, c))
     return out
