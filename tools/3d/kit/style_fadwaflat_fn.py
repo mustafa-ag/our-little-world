@@ -379,7 +379,7 @@ wall(-RW, RL, RW, RL, (0, -1), M['roomW'], M['roomD'])
 # the doorway from the hall into her room: a painted architrave
 for s in (-1, 1):
     box('arch', s * CW - .12, CL - .1, s * CW + .12, CL + .12, 0, 3.0, M['white'], .03, 2)
-box('arch', -CW - .12, CL - .1, CW + .12, CL + .12, 2.9, 3.15, M['white'], .03, 2)
+# (no lintel across the top: the game camera looks through this doorway from the hall)
 
 # ---------------- the hall ----------------
 # the green front door (z = 0) with panels, brass knob, letterbox and a fanlight

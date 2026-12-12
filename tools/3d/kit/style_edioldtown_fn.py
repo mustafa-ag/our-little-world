@@ -1220,7 +1220,16 @@ def ground():
             if L < .2:
                 continue
             mx, mz = (a[0] + c[0]) / 2, (a[1] + c[1]) / 2
-            if not on_grass(mx, mz) or edi_ground(mx, mz) > .05:
+            if edi_ground(mx, mz) > .05:
+                continue
+            if not on_grass(mx, mz):
+                # cobbled setts down the Old Town's paved streets (the Royal Mile, the Grassmarket)
+                if zone({'c': (mx, mz), 'inC': 0}) == 'OT' and not in_road(mx, mz) and bld_at(mx, mz) < 0:
+                    U = Vector((c[0] - a[0], 0, c[1] - a[1])) / L
+                    N = Vector((U.z, 0, -U.x))
+                    A = Vector((a[0], .03, a[1]))
+                    C = Vector((c[0], .03, c[1]))
+                    quad('setts', A - N * 2.4 - U * .8, C - N * 2.4 + U * .8, C + N * 2.4 + U * .8, A + N * 2.4 - U * .8, UP)
                 continue
             U = Vector((c[0] - a[0], 0, c[1] - a[1])) / L
             N = Vector((U.z, 0, -U.x))
