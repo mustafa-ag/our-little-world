@@ -7049,7 +7049,7 @@ function fnhInk(){return FNH.ink||(FNH.ink=new THREE.MeshBasicMaterial({color:0x
 function fnhInflate(g,th){const q=g.clone(),p=q.attributes.position,n=q.attributes.normal;for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)+n.getX(i)*th,p.getY(i)+n.getY(i)*th,p.getZ(i)+n.getZ(i)*th);q.deleteAttribute('color');q.userData.keep=1;return q}
 function fnhTigerKit(){const g=FNH.g.t;if(!g)return null;if(FNH.tk)return FNH.tk;const root=g.scene.getObjectByName('tiger')||g.scene;
  FNH.tmat=FNH.tmat||(()=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.78,metalness:0,envMapIntensity:.7});m.name='TigerFur';return m})();
- root.traverse(o=>{if(!o.isMesh)return;const gg=o.geometry,s=gg.attributes.color;if(s&&(s.itemSize===4||s.normalized)){const n=s.count,c=new Float32Array(n*3);for(let i=0;i<n;i++){c[i*3]=s.getX(i);c[i*3+1]=s.getY(i);c[i*3+2]=s.getZ(i)}gg.setAttribute('color',new THREE.BufferAttribute(c,3))}
+ const ms=[];root.traverse(o=>{if(o.isMesh&&!o.userData.ink)ms.push(o)});ms.forEach(o=>{const gg=o.geometry,s=gg.attributes.color;if(s&&(s.itemSize===4||s.normalized)){const n=s.count,c=new Float32Array(n*3);for(let i=0;i<n;i++){c[i*3]=s.getX(i);c[i*3+1]=s.getY(i);c[i*3+2]=s.getZ(i)}gg.setAttribute('color',new THREE.BufferAttribute(c,3))}
   o.material=FNH.tmat;o.castShadow=true;o.receiveShadow=true;const ink=new THREE.Mesh(fnhInflate(gg,.0048),fnhInk());ink.userData.outline=1;ink.userData.ink=1;ink.castShadow=false;o.add(ink)});
  return FNH.tk=root}
 {const _c=a2Clone;a2Clone=function(name){if(name==='tiger'&&FN.on){const k=fnhTigerKit();if(k){const o=k.clone(true);o.position.set(0,0,0);o.traverse(c=>{c.userData.keepGeo=true});

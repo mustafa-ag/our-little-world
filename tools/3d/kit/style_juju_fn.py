@@ -84,7 +84,7 @@ if 'b' in PHASE:
             if fn == 'Thumb': pts[0] = h.lerp(pts[0], .55)
             r = .0105 if fn != 'Pinky' else .009
             v, f = chain(pts, r, r * .9, 8); B.add(v, f, SKIN, FIX, .55)
-    mkb('jj_hands', B)
+    mkb('jj_hands', B, 'hands')
 
 # ---------------- face (rides on the head) and hair ----------------
 def onhead(bvh, x, y, push=0.):
@@ -161,6 +161,11 @@ if 'h' in PHASE:
 WF = {'head': lambda g: [('Head', 1.)],
       'headneck': lambda g: [('Head', 1.)] if g[1] > 1.44 else [('Head', sstep(1.38, 1.44, g[1])), ('Neck', 1 - sstep(1.38, 1.44, g[1]))],
       'drape': lambda g: (lambda t, t2: [('Head', 1 - t), ('Neck', t * (1 - t2) * .6), ('Spine2', t * (1 - t2) * .4 + t * t2 * .6), ('Spine1', t * t2 * .4)])(sstep(1.47, 1.34, g[1]), sstep(1.3, 1.1, g[1]))}
+def w_hands(g):
+    """hands ride on the hand bone; the wrist blends into the forearm"""
+    S = 'Left' if g[0] > 0 else 'Right'; e, h = P(S + 'ForeArm'), P(S + 'Hand'); ax = h - e; t = (Vector(g) - e).dot(ax) / ax.length_squared
+    k = sstep(.72, .98, t); return [(S + 'Hand', k), (S + 'ForeArm', 1 - k)]
+WF['hands'] = w_hands
 result = {'phase': PHASE, 'parts': sorted(o.name for o in sc.objects if o.name.startswith('jj_'))}
 if 'w' in PHASE:
     objs = [o for o in sc.objects if o.type == 'MESH' and o.name.startswith('jj_') and not o.get('fig')]

@@ -60,7 +60,7 @@ if 'b' in PHASE:
             v, f = chain(pts, r, r * .92, 8); B.add(v, f, SKIN, FIX, .55)
             if S == 'Left' and fn == 'Ring':
                 a_, b_ = pts[0], pts[1]; c = a_.lerp(b_, .55); v, f = torus(c, r + .004, .0035, 16, 6, tuple(b_ - a_)); B.add(v, f, '#e8ecf2', FIX, .15)
-    mkb('mm_hands', B)
+    mkb('mm_hands', B, 'hands')
     # belt with a silver buckle
     B = Buf(); v, f = torus((0, .93, .012), .17, .016, 32, 6, sx=1., sz=.72); B.add(v, f, '#141414', FIX, .45)
     v, f = H.kitlib.box(0, .93, .135, .06, .045, .014); B.add(v, f, '#c9ced6', FIX, .2)
@@ -108,11 +108,11 @@ if 'b' in PHASE:
         v, f = chain(pts, .012, .012, 6, side=(1, 0, 0), wide=1.4, thin=.35); B.add(v, f, '#b6dff4', FIX, .6)
     c, n = onshirt(.085, 1.38)
     if c is not None: chip(c + n * .002, n, .045, .05, '#9fcfe8', .6, .006, 16, 0.)
-    for k in range(200):
+    for k in range(170):
         x = random.uniform(-.2, .2); y = random.uniform(.92, 1.5); side = random.random()
         for z0, d in ((.4, (0, 0, -1)), (-.4, (0, 0, 1))):
             c, n = onshirt(x, y, z0, d)
-            if c is None or (abs(x) < .02 and z0 > 0): continue
+            if c is None or (abs(x) < .02 and z0 > 0) or (z0 < 0 and k % 3 == 0): continue
             if k % 3 == 0: chip(c + n * .0015, n, .0045, .0045, '#7a2e35', .5, .0015, 5)
             else: chip(c + n * .0015, n, .008, .005, WHITE, .5, .0012, 4, math.pi / 4)
     mkb('mm_shirtdetail', B)
@@ -194,6 +194,11 @@ if 'h' in PHASE:
     mk('mm_hair', solid(pr, .0045, 1, cut=cut, floor=False), 3200, HAIR, .55, 'head', job='h', dy=DY)
 
 WF = {'head': lambda g: [('Head', 1.)] if g[1] > 1.62 else [('Head', sstep(1.55, 1.62, g[1])), ('Neck', 1 - sstep(1.55, 1.62, g[1]))]}
+def w_hands(g):
+    """hands ride on the hand bone; the wrist blends into the forearm"""
+    S = 'Left' if g[0] > 0 else 'Right'; e, h = P(S + 'ForeArm'), P(S + 'Hand'); ax = h - e; t = (Vector(g) - e).dot(ax) / ax.length_squared
+    k = sstep(.72, .98, t); return [(S + 'Hand', k), (S + 'ForeArm', 1 - k)]
+WF['hands'] = w_hands
 result = {'phase': PHASE, 'parts': sorted(o.name for o in sc.objects if o.name.startswith('mm_'))}
 if 'w' in PHASE:
     objs = [o for o in sc.objects if o.type == 'MESH' and o.name.startswith('mm_') and not o.get('fig')]
