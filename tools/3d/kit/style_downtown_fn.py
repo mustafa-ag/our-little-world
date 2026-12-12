@@ -1222,22 +1222,24 @@ for q in range(10):
     add(m, xf([(vx, vy + 3.05 + .35 - 9 * .04 - .0, vz + 3.0) for vx, vy, vz in Vv], (x, 0, z), ky), Fv)
 # the giant cup on top
 x, z = kw(0, -.6)
-put_lathe(P['white'], [(0, 0), (.55, 0), (.7, .25), (.9, 1.3), (.95, 1.35), (0, 1.35)], (x, 3.45, z), 18)
-put_lathe(P['awnR'], [(.8, .55), (.86, .95), (.0, .95)], (x, 3.45, z), 18)
-put_lathe(P['woodD'], [(0, 1.3), (.85, 1.3), (.6, 1.45), (0, 1.5)], (x, 3.45, z), 18)
+put_lathe(P['white'], [(0, 0), (.55, 0), (.7, .25), (.9, 1.3), (.95, 1.35), (0, 1.35)], (x, 3.55, z), 18)
+put_lathe(P['awnR'], [(.8, .55), (.86, .95)], (x, 3.55, z), 18)
+put_lathe(P['woodD'], [(0, 1.3), (.85, 1.3), (.6, 1.45), (0, 1.5)], (x, 3.55, z), 18)
 hx, hz = kw(.95, -.6)
-put_tube(P['white'], [(hx, 3.85, hz), (hx + cos(ky) * .35, 4.05, hz - sin(ky) * .35), (hx + cos(ky) * .32, 4.4, hz - sin(ky) * .32), (hx, 4.55, hz)], .08, 6, False)
+put_tube(P['white'], [(hx, 3.95, hz), (hx + cos(ky) * .35, 4.15, hz - sin(ky) * .35), (hx + cos(ky) * .32, 4.5, hz - sin(ky) * .32), (hx, 4.65, hz)], .08, 6, False)
 for q in range(3):
     s0 = kw(-.25 + q * .25, -.6)
-    put_tube(P['white'], [(s0[0], 5.05 + .0, s0[1]), (s0[0] + .12, 5.4, s0[1]), (s0[0] - .06, 5.75, s0[1]), (s0[0] + .05, 6.05, s0[1])], [.06, .07, .05, .02], 5, False)
+    put_tube(P['white'], [(s0[0], 5.15, s0[1]), (s0[0] + .12, 5.5, s0[1]), (s0[0] - .06, 5.85, s0[1]), (s0[0] + .05, 6.15, s0[1])], [.06, .07, .05, .02], 5, False)
 # menu board and the name sign
 x, z = kw(-.9, -1.05)
-rbox(P['dark'], x, 1.9, z, 2.0, .9, .08, ky, .03, 1, base=True)
+rbox(P['dark'], x, 1.55, z, 2.0, .85, .08, ky, .03, 1, base=True)
 sx_, sz_ = kw(-.9, -1.0)
-text_mesh(P['flowerW'], 'COFFEE', .32, (sx_, 2.45, sz_), ky, .02)
-text_mesh(P['flowerY'], 'karak  latte  flat white', .14, (sx_, 2.15, sz_), ky, .01)
-sx_, sz_ = kw(0, 3.25)
-text_mesh(P['sign'], 'Lakeside Coffee', .34, (sx_, 3.62, sz_), ky, .06)
+text_mesh(P['flowerW'], 'COFFEE', .3, (sx_, 2.12, sz_), ky, .02)
+text_mesh(P['flowerY'], 'karak  latte  flat white', .13, (sx_, 1.8, sz_), ky, .01)
+x, z = kw(0, 2.9)
+rbox(P['awnG'], x, 3.42, z, 3.6, .55, .14, ky, .05, 1, base=True)
+sx_, sz_ = kw(0, 2.98)
+text_mesh(P['sign'], 'Lakeside Coffee', .32, (sx_, 3.69, sz_), ky, .05)
 # string of bulbs along the awning
 for q in range(9):
     x, z = kw(-3.0 + q * .75, 3.0)
@@ -1366,6 +1368,44 @@ for p in D['grass']:
             fm = grnd.choice([P['flowerP'], P['flowerY'], P['flowerW'], P['flowerR']])
             for k in range(4):
                 flower(ix + grnd.uniform(-1, 1), iz + grnd.uniform(-1, 1), fm, grnd)
+
+# round flower beds on the arrival plaza (low, so they never get in her way) and two abra boats on the lake's west arm
+brnd2 = random.Random(9)
+for lx, lz in ((-22, 22), (22, 22), (-40, 30), (40, 30), (0, 44), (-58, 40), (58, 40)):
+    x, z = tw(E, lx, lz)
+    if not ok_spot(x, z, 3) or shore_d(x, z) < 8:
+        continue
+    put_lathe(P['white'], [(2.4, 0), (2.5, .2), (2.35, .28), (2.1, .28), (2.1, .2)], (x, 0, z), 24)
+    put_lathe(P['soil'], [(2.12, .2), (0, .22)], (x, 0, z), 24)
+    for k in range(7):
+        a_ = k / 7 * 2 * pi
+        blob(P['leaf'] if k % 2 else P['leafD'], x + cos(a_) * 1.3, .3, z + sin(a_) * 1.3, .38, (1, .7, 1), 2)
+    for k in range(16):
+        a_ = brnd2.random() * 2 * pi
+        r_ = brnd2.uniform(0, 1.8)
+        flower(x + cos(a_) * r_, z + sin(a_) * r_, [P['flowerP'], P['flowerY'], P['flowerW'], P['flowerR']][k % 4], brnd2)
+
+
+def abra(x, z, yaw):
+    """an abra: a wooden water taxi with a flat canopy roof on posts"""
+    Y0 = -.45
+    prof = [(0, -.55), (.5, -.5), (.85, -.3), (1.0, 0), (1.05, .25)]
+    put_lathe(P['wood'], prof, (x, Y0, z), 16, yaw=yaw, s=(1, 1, 3.4))
+    put_lathe(P['woodD'], [(1.07, .2), (1.1, .32), (.98, .32)], (x, Y0, z), 16, yaw=yaw, s=(1, 1, 3.4))
+    rbox(P['canvas'], x, Y0 + .05, z, 1.7, .12, 5.6, yaw, .05, 1, base=True)
+    for u in (-2.2, 0, 2.2):
+        for v in (-.75, .75):
+            px, pz = x + v * cos(yaw) + u * sin(yaw), z - v * sin(yaw) + u * cos(yaw)
+            put_tube(P['woodD'], [(px, Y0 + .1, pz), (px, Y0 + 2.0, pz)], .05, 5)
+    rbox(P['awnR'], x, Y0 + 2.0, z, 2.0, .14, 6.0, yaw, .06, 1, base=True)
+    rbox(P['awnY'], x, Y0 + 2.14, z, 1.6, .1, 5.6, yaw, .05, 1, base=True)
+    hx, hz = x + 2.6 * sin(yaw), z + 2.6 * cos(yaw)
+    put_lathe(P['lantern'], [(0, 0), (.12, .05), (.15, .22), (.1, .38), (0, .45)], (hx, Y0 + 1.5, hz), 6)
+
+
+for (x, z, yw) in ((-170, 62, .4), (-182, 48, 2.0)):
+    if not LAND.has(x, z):
+        abra(x, z, yw)
 
 stage('green')
 

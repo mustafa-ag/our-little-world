@@ -54,6 +54,16 @@ function dtfnPut(m){DTFN.root=m;DTFN.mats=[];const protos={},seen=new Set();
    const im=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),gm,J.length);const M=new THREE.Matrix4();
    J.forEach((j,i)=>{const s=j.big?16:10;M.makeScale(s,1,s);M.setPosition(j.x,-.66,j.z);im.setMatrixAt(i,M)});im.frustumCulled=false;im.renderOrder=2;im.userData.keepGeo=true;
    m.add(im);DTFN.glow=im}}catch(e){dbgNote('cartoon lake',e)}
+ // night reflections: warm shimmering streaks on the water off the lit promenade (lamps, the souk's arcade, the mall)
+ try{const sh=(DTC&&DTC.shore)||[];const pts=sh.filter((p,i)=>i%3===0);if(pts.length){
+   const U={uA:{value:0},uT:{value:0}};
+   const rm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:U,
+    vertexShader:'varying vec2 vUv;varying float vS;void main(){vUv=uv;vS=instanceMatrix[3][0]*.37+instanceMatrix[3][2]*.71;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
+    fragmentShader:'uniform float uA;uniform float uT;varying vec2 vUv;varying float vS;void main(){float along=1.-vUv.y;float across=abs(vUv.x-.5)*2.;'+
+     'float w=.5+.5*sin(along*38.+uT*3.+vS)*sin(along*13.-uT*2.1+vS*1.7);float a=uA*(1.-along)*(1.-along)*(1.-across*across)*(.35+.65*w);gl_FragColor=vec4(vec3(1.,.78,.45)*a,a);}'});
+   const g=new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2).translate(0,0,.5);const im=new THREE.InstancedMesh(g,rm,pts.length),M=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0);
+   pts.forEach((p,i)=>{q.setFromAxisAngle(Y,Math.atan2(p.nx,p.nz));M.compose(new THREE.Vector3(p.x+p.nx*.6,-.64,p.z+p.nz*.6),q,new THREE.Vector3(3.2,1,11));im.setMatrixAt(i,M)});
+   im.frustumCulled=false;im.renderOrder=2;im.userData.keepGeo=true;m.add(im);DTFN.refl=im}}catch(e){dbgNote('cartoon lake',e)}
  DTFN.night=-1;dtfnTick()}
 // the dt set's rails and benches can arrive after the city is built: copy their spots once they are there
 function dtfnRails(){if(DTFN.railsDone||!DTFN.root)return;const P=DTFN.protos,m=DTFN.root;
@@ -64,10 +74,11 @@ function dtfnRails(){if(DTFN.railsDone||!DTFN.root)return;const P=DTFN.protos,m=
  if(P.rail)dtfnInst(P.rail,r,m);if(P.bench)dtfnInst(P.bench,from('DT_Stone','DT_Wood'),m)}
 function dtfnTick(){if(!DTFN.root||FNP.root!==DTFN.root)return;const n=night?1:0;if(!DTFN.railsDone)dtfnRails();
  try{if(water&&water.material&&DTFN.water){const wm=water.material;wm.color.setHex(n?0x10405a:0x1d8fb0);wm.envMapIntensity=n?.9:1.15}}catch(e){}
+ if(DTFN.refl){DTFN.refl.visible=!!n;const u=DTFN.refl.material.uniforms;u.uA.value=n?.32:0;u.uT.value=performance.now()/1000}
  if(DTFN.glow){const sh=typeof DTF!=='undefined'&&DTF&&DTF.act||0;DTFN.glow.material.uniforms.uA.value=n?.55+Math.min(.45,sh/30):0;DTFN.glow.visible=!!n}
  if(n===DTFN.night)return;DTFN.night=n;
  for(const mt of DTFN.mats){const g=DTFN_GLOW[mt.userData.fnName];if(g)mt.emissiveIntensity=g[1+n]}}
 function dtfnUndo(){try{if(water&&water.material&&DTFN.water){const wm=water.material;wm.color.setHex(DTFN.water.c);wm.envMapIntensity=DTFN.water.e}}catch(e){}
- DTFN.root=null;DTFN.glow=null;DTFN.water=null;DTFN.mats=[]}
+ DTFN.root=null;DTFN.glow=null;DTFN.refl=null;DTFN.water=null;DTFN.mats=[]}
 fnPlace('dubai_downtown',{url:'models/downtown_fn.glb',hide:dtfnHide,put:dtfnPut,undo:dtfnUndo});
 {const _lt=lookTick;lookTick=function(){_lt();if(LOC==='dubai_downtown'&&DTFN.root)try{dtfnTick()}catch(e){dbgNote('cartoon downtown',e)}}}
