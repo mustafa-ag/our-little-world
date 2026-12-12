@@ -124,7 +124,40 @@ def amman(city):
     return out
 
 
-PLACES = {'amman': ('city_amman.json', amman), 'westminster': ('city_westminster.json', westminster), 'westend': ('city_westend.json', westend)}
+def frankfurt(city):
+    # prepareFra: the Römerberg's stepped-gable and half-timbered houses leave the building list (the game draws them as
+    # crafted houses; the cartoon ones are copied onto those at runtime), the Dom tower is crafted, churches get v=15
+    sq = [38, 0]
+    step = re.compile(r'^(haus zum römer|alt-limpurg|haus löwenstein|haus frauenstein|haus silberberg|haus zum goldenen schwan|klein-limburg)', re.I)
+    poi_names = set(p['n'] for p in city.get('pois', []) if -40 < p['c'][0] < 210 and -110 < p['c'][1] < 135 and p['h'] <= 21.5)
+    keep, out = [], {'sq': sq, 'houses': []}
+    for b in city['buildings']:
+        n = b.get('n', '')
+        c = centroid(b['p'][0])
+        a = abs(sum(p[0] * q[1] - q[0] * p[1] for p, q in zip(b['p'][0], b['p'][0][1:] + b['p'][0][:1])) / 2)
+        is_step = bool(step.search(n))
+        is_fw = not is_step and n in poi_names and a < 320 and not re.search(r'kirche|church|chapel|kunsthalle|museum|markthalle|u-bahn|akademie|rathaus|parkhaus|dom|turm', n, re.I)
+        if re.search(r'^dom tower$', n, re.I):
+            out['dom'] = {'c': c, 'ang': foot_ang(b['p'][0])}
+            continue
+        if re.search(r'cathedral|nikolai|st\. paul|leonhard|liebfrauen|katharinen|catherine', n, re.I):
+            b['v'] = 15
+            if re.search('cathedral', n, re.I):
+                b['h'] = max(b['h'], 26)
+        if not is_step and not is_fw:
+            keep.append(b)
+            continue
+        out['houses'].append({'c': c, 'type': 'stepgable' if is_step else 'fachwerk', 'name': n})
+    # placesPreV16 (pvFraPre): the cathedral's nave is crafted too
+    for i, b in enumerate(keep):
+        if re.search(r'imperial cathedral|kaiserdom|st\.? bartholom', b.get('n', ''), re.I):
+            out['nave'] = centroid(keep.pop(i)['p'][0])
+            break
+    city['buildings'] = keep
+    return out
+
+
+PLACES = {'germany': ('city_frankfurt.json', frankfurt), 'amman': ('city_amman.json', amman), 'westminster': ('city_westminster.json', westminster), 'westend': ('city_westend.json', westend)}
 
 if __name__ == '__main__':
     place, dst = sys.argv[1], sys.argv[2]

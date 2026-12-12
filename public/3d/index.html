@@ -6645,6 +6645,24 @@ fnPlace('amman',{url:'models/amman_fn.glb',
  hide(c){return euShell(c)||['oldPost','roofDetail'].includes(c.userData.euTag)||/^am_(temple|umayyad|church|flagpole)$/.test(c.userData.euAm||'')||c.userData.euAm==='theatre'||euAmFlag(c)},
  put(m){euPut(m);euAmHouses(true)},undo(){euUndo();euAmHouses(false)}});
 
+// ---- Frankfurt · Römerberg: the market's houses, stalls, fountain, tree and the Dom tower ----
+// placeFra works out the houses and stalls at runtime; remember its lists (house matrix + colour) and tag what it makes
+EU.fra={};
+{const _fi=fraInst;fraInst=function(name,list){const n0=cityGroup.children.length;const r=_fi.apply(this,arguments);EU.fra[name]=list;
+  for(let i=n0;i<cityGroup.children.length;i++)cityGroup.children[i].userData.euFra=name;return r}}
+{const _fc=fraClone;fraClone=function(name){const m=_fc.apply(this,arguments);if(m)m.userData.euFra=name;return m}}
+// the cartoon house kits (K_fw_*, K_sg_*, K_stall_*) go onto the same matrices; the plaster takes each house's own colour
+function euFraKits(m){const kits={fw:'fachwerk',sg:'stepgable',stall:'stall'},parts={};
+ m.traverse(o=>{const k=/^K_(fw|sg|stall)_/.exec(o.name||'');if(k&&o.isMesh){(parts[k[1]]=parts[k[1]]||[]).push(o);o.visible=false}});
+ m.updateMatrixWorld(true);const inv=m.matrixWorld.clone().invert();
+ for(const k in kits){const list=EU.fra[kits[k]];if(!list||!list.length||!parts[k])continue;
+  for(const p of parts[k]){const rel=inv.clone().multiply(p.matrixWorld);const im=new THREE.InstancedMesh(p.geometry,p.material,list.length);
+   const tint=/_plasterT$/.test(p.material.name);list.forEach((it,i)=>{im.setMatrixAt(i,it.m.clone().multiply(rel));if(tint&&it.c)im.setColorAt(i,it.c)});
+   im.castShadow=im.receiveShadow=true;im.userData.keepGeo=true;im.computeBoundingSphere();m.add(im)}}}
+fnPlace('germany',{url:'models/germany_fn.glb',
+ hide(c){return euShell(c)||['oldPost','roofDetail','ukRoofs'].includes(c.userData.euTag)||['fachwerk','stepgable','stall','dom','justitia','xtree'].includes(c.userData.euFra)},
+ put(m){euPut(m);try{euFraKits(m)}catch(e){dbgNote('cartoon market',e)}euWater(true,'#2f9bbf','#7fd3e3');euTufts(true)},undo(){euUndo()}});
+
 // ---------- v20 people: the things that appear in every place, in the Cartoon look (Menu → Look = Cartoon) ----------
 // Swapped in globally while FN.on, restored by fnSet(false); Bright and Realistic are untouched.
 //  - NPCs: models/kit_people_fn.glb (tools/3d/kit/style_people_fn.py): chunky toy bodies with big heads and glossy eyes,
