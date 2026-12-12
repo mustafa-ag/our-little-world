@@ -76,7 +76,7 @@ def semi_half(A, s, hw, hd, ox=0.0):
     bx(A, M['brickT'], bxc, -.2, hd + .45, bxw, 3.1, .9)
     bx(A, M['renderT'], bxc, 2.9, hd + .45, bxw, 2.5, .9)
     for yy in (.8, 3.4):
-        sash(A, bxc, yy, hd + .9, bxw - .5, 1.6)
+        sash(A, bxc, yy, hd + .9, bxw - .5, 1.6, 'glassLit' if (yy < 2) == (s < 0) else 'glass')
         for sx in (-1, 1):
             V, F = rbox(.1, 1.6, .6, 0, 1)
             A.add(M['trim'], xf(V, (bxc + sx * (bxw / 2 - .05), yy, hd + .55)), F)

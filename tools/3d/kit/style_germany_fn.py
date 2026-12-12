@@ -74,7 +74,7 @@ def timber_face(A, x0, x1, y0, y1, z, out=1, wins=(), brace=True):
     for w in wins:     # small-paned windows with a flower box
         yb = y0 + .85
         bx(A, M['trim'], w, yb, z + d * 1.2, 1.15, 1.45, .1)
-        bx(A, M['glass'], w, yb + .1, z + d * 1.7, .95, 1.25, .04)
+        bx(A, M['glassLit' if int(w * 10 + y0) % 2 else 'glass'], w, yb + .1, z + d * 1.7, .95, 1.25, .04)
         bx(A, M['trim'], w, yb + .1, z + d * 2.0, .06, 1.25, .05)
         bx(A, M['trim'], w, yb + .7, z + d * 2.0, .95, .06, .05)
         bx(A, M['boxW'], w, yb - .25, z + d * 3, 1.25, .25, .32)
