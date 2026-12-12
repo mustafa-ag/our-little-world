@@ -7023,8 +7023,7 @@ function fnhLoad(k,cb){if(FNH.g[k]){cb&&cb(FNH.g[k]);return}(FNH.wait[k]=FNH.wai
 function fnhBind(root,gltf){let host=null;root.traverse(o=>{if(o.isSkinnedMesh&&!o.userData.fnHero&&!host)host=o});if(!host)return null;
  let src=null;gltf.scene.updateMatrixWorld(true);gltf.scene.traverse(o=>{if(o.isSkinnedMesh&&!src)src=o});if(!src)return null;
  const geo=fnhPrep(src.geometry.clone());
- // from the kit's bind space into the host's: both were authored in the same bind pose
- geo.applyMatrix4(new THREE.Matrix4().copy(host.bindMatrixInverse).multiply(src.bindMatrix));
+ // the kit's mesh space is the host's (both exported from the same rig in its bind pose): no transform
  const names=host.skeleton.bones.map(b=>b.name),map=src.skeleton.bones.map(b=>names.indexOf(b.name)),si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight;
  const hips=Math.max(0,names.findIndex(n=>/Hips$/.test(n)));
  for(let i=0;i<si.count;i++){let t=0;const w=[0,0,0,0],j=[0,0,0,0];for(let k=0;k<4;k++){const m=map[si.getComponent(i,k)],x=sw.getComponent(i,k);if(m>=0&&x>0){j[k]=m;w[k]=x;t+=x}}
@@ -7032,7 +7031,7 @@ function fnhBind(root,gltf){let host=null;root.traverse(o=>{if(o.isSkinnedMesh&&
  si.needsUpdate=sw.needsUpdate=true;geo.computeBoundingSphere();
  const m=new THREE.SkinnedMesh(geo,fnhMat());m.name='cartoon_hero';m.userData.fnHero=true;m.userData.keepGeo=true;m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;
  host.parent.add(m);m.position.copy(host.position);m.quaternion.copy(host.quaternion);m.scale.copy(host.scale);m.updateMatrixWorld(true);
- m.bind(host.skeleton,host.bindMatrix);m.visible=false;
+ m.skeleton=host.skeleton;m.bindMode=host.bindMode;m.bindMatrix.copy(host.bindMatrix);m.bindMatrixInverse.copy(host.bindMatrixInverse);m.visible=false;
  const orig=[];root.traverse(o=>{if(o.isMesh&&!o.userData.fnHero&&o!==m&&!o.userData.outline&&!o.userData.ink)orig.push(o)});
  return {m,orig,root}}
 function fnhShow(H,on){if(!H)return;H.m.visible=on;for(const o of H.orig){if(on){if(o.userData.fnVis==null)o.userData.fnVis=o.visible;o.visible=false}else if(o.userData.fnVis!=null){o.visible=o.userData.fnVis;delete o.userData.fnVis}}}
