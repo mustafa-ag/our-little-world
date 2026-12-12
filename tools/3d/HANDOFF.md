@@ -113,8 +113,40 @@ After many tries (hand-sculpted, then MakeHuman/MPFB, then a CellCog image-to-3D
 - Tested end to end in the browser pane with ?dbg on branch claude/anniv-v19, then moved onto claude/3d-world.
 - Menu → Look now cycles Bright (the older outlined cel look) → Cartoon (the new soft look, beta) → Realistic; he asked for those names and not to call it Fortnite anywhere in the game (`tools/3d/v19/lookfn_v19.js`, `FN`, `fnSet`). He chose
   "style B" (soft 3D shading, no ink, glossy sea, warm sun, punchy colour) from two Blender test renders of Kite Beach and
-  wants it as an option, not a replacement. With Look = Bright, Kite Beach swaps in `models/kitebeach_fn.glb`, built by
+  wants it as an option, not a replacement. With Look = Cartoon (it was called Bright when first built), Kite Beach swaps in `models/kitebeach_fn.glb`, built by
   `tools/3d/kit/style_kitebeach.py` + `style_kitebeach_fn.py` (run the latter with PASS={'DUNE':.12,'NO_KITES':1,'NO_TIGER':1}
   and EXPORT=<path>; without EXPORT it renders previews). Next: the same treatment, place by place, ideally with free
   stylized asset packs (kenney.nl / quaternius.com are blocked from the cloud workspace; ask him to allow them or download
   through the browser on his Mac), then cartoon versions of Juju and Moomoo.
+
+## Update, 12 Dec 2026: v20, the Cartoon look place by place (Mama's house done)
+- Goal: every place gets its own Blender-built style-B version, swapped in only when Menu → Look = Cartoon (`FN.on`).
+  Bright and Realistic keep the old version. Order he gave: Mama's house → Downtown Dubai (day and night) → Edinburgh Old
+  Town → the apartment → every other place in gamedata.json → cartoon Juju and Moomoo, NPCs and cars. Show him a Blender
+  render of each place and wait for his OK before building it fully. He wants proper shapes for every detail: no plain
+  spheres or boxes standing in for things (a cushion is a puffy pinched cushion, a pot is turned, a leaf has a leaf shape).
+- Build: `python3 tools/3d/v20/v20_patch.py <v19 index.html> <out> [mama house glb url]` (adds `AS.amh` and
+  `tools/3d/v20/house_v20.js`). Full chain: `git show f6f42954…:public/3d/index.html > /tmp/v18.html`, then v19_patch.py,
+  then v20_patch.py. (A shallow clone needs `git fetch --depth=1 origin f6f429542a4273ac9f185c0098d2387be82246bd` first.)
+  Add the next places to the v20 folder as their own `<place>_v20.js` files, loaded by v20_patch.py.
+- Mama's house: `tools/3d/kit/style_mamahouse_fn.py` builds scene `style_mamahouse` (renders to kit/preview/ with
+  SHOTS='abcdefgh'; with EXPORT=<path> it applies bevels, joins meshes by material and exports) ->
+  `public/3d/models/mamahouse_fn.glb` (1.4 MB, 72k tris, 58 meshes). The script works in GAME coordinates
+  (G(x,y,z) = Blender (x,-z,y)), so the GLB goes in at the origin, unrotated. Shape helpers in it worth reusing for
+  other places: `lathe` (turned pots, vases, kettles, legs), `tube` (stalks, handles, spouts), `cushion` (puffy pinched
+  cushions), `leaf`, `extrude2d` (hearts, ears, clock hands), `curtain`.
+- The front wall (with the door) is its own mesh `mh_front`; `lookTick` hides it while the camera is behind it (z > 5.7).
+- A2_PLATS now matches the furniture: the deep wall shelf is a corner cabinet [-7.4,-4.6,-6.4,-2.7] plus a dresser
+  [-6.4,-4.6,-4.6,-3.6] (top 2.75 for both, same jump gaps), and the sofa arms (.75) and four chairs (.5) are platforms.
+  Cup 2 moved to z -4.05 and fish 3 to x -6.9 (in an `a2HouseThings` wrapper).
+- Lights in the Cartoon house: a cool daylight point light at the big window, and warm ones by the sofa and the kitchen.
+  The old orange point light and the orange window texture are gone in this look.
+- Switching the look while inside swaps the room and leaves mission things in place (`fnSet` wrapper).
+- Tested on claude/v20-mamahouse in the browser pane (githack ?dbg): the room loads, groundAt matches every platform,
+  the fish, the cup, picking up the present, the un-Tiger scene and stage 2 → 3 all work, Look switching works both ways.
+  Note: githack now shows an "External Content Notice" page first; click "Open the page". The pane was hidden, so frames were
+  stepped by hand (see the v18 notes).
+- Rough edges: the floor in-game is still quite warm under the Cartoon grade; the sun hardly makes a patch inside; the
+  framed pictures are simple shapes, not real photos of them.
+- Still open: the A2_TXT memory lines (ask him), where Juju plays (ask him), and asking him to allow kenney.nl and
+  quaternius.com (or download through his Mac's browser) for NPCs, cars and the later places.
