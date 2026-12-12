@@ -266,6 +266,7 @@ mat('path', (226, 206, 160), .9)
 mat('basalt', (110, 100, 96), .8)
 mat('basaltL', (146, 134, 122), .8)
 mat('court', (190, 182, 166), .85)
+mat('rockV', (255, 255, 255), .85)   # the castle rock: white, coloured per vertex (grass melting into stone)
 mat('water', (110, 190, 240), .04, coat=1.0, spec=.8)
 mat('teal', (40, 140, 128), .35, coat=.4, metal=.3)
 mat('flagB', (20, 90, 200), .6, sheen=.3)
@@ -292,6 +293,7 @@ def G(x, y, z):
 class Geo:
     def __init__(s):
         s.V, s.F, s.S = [], [], []
+        s.C = None   # optional vertex colours (linear rgb), the castle rock only
 
 
 GEO = {}
@@ -1240,15 +1242,36 @@ def rock():
             if 0 < h < H - .3 and not on_ramp(x, z):
                 h += hs(x, z) * min(1.4, h * .08)
             Hh[i, j] = (h, ins)
+    # one smooth surface coloured per vertex: lawn at the foot, mossy ledges, grey-brown crags, paler patches
+    g = CUR[0].setdefault('rockV', Geo())
+    g.C = []
     VID = {}
+    cg, cg2, cb, cb2 = [Vector(lin(c)[:3]) for c in ((92, 190, 80), (70, 160, 66), (110, 100, 96), (150, 138, 124))]
 
-    def vid(mk, i, j):
-        key = (mk, i, j)
-        if key not in VID:
-            g = CUR[0].setdefault(mk, Geo())
-            VID[key] = len(g.V)
-            g.V.append((x0 + i * st, Hh[i, j][0] - .06, z0 + j * st))
-        return VID[key]
+    def hgt(i, j):
+        i = max(0, min(nx - 1, i))
+        j = max(0, min(nz - 1, j))
+        return Hh[i, j][0]
+
+    def vid(i, j):
+        if (i, j) not in VID:
+            VID[i, j] = len(g.V)
+            x, z, h = x0 + i * st, z0 + j * st, Hh[i, j][0]
+            g.V.append((x, h - .06, z))
+            dx = (hgt(i + 1, j) - hgt(i - 1, j)) / (2 * st)
+            dz = (hgt(i, j + 1) - hgt(i, j - 1)) / (2 * st)
+            ny = 1 / sqrt(1 + dx * dx + dz * dz)
+            wob = hs(x * .9, z * .9)
+            grass = max(0.0, min(1.0, (4.5 + wob * 1.5 - h) / 2.5))           # the lawn climbs the foot of the rock
+            grass = max(grass, max(0.0, min(1.0, (ny - .8) / .1)))             # and sits on the flatter ledges
+            stone = cb.__mul__(1) + (cb2 - cb) * max(0.0, min(1.0, hs(x * .35, z * .35) * 1.5 + .4))
+            green = cg + (cg2 - cg) * max(0.0, min(1.0, .5 + hs(x * .5, z * .5)))
+            if on_ramp(x, z):
+                c = Vector(lin((190, 182, 166))[:3])
+            else:
+                c = stone + (green - stone) * grass
+            g.C.append(tuple(c))
+        return VID[i, j]
     for j in range(nz - 1):
         for i in range(nx - 1):
             c4 = [Hh[i, j], Hh[i + 1, j], Hh[i + 1, j + 1], Hh[i, j + 1]]
@@ -1256,26 +1279,7 @@ def rock():
                 continue
             if all(ins for _, ins in c4):
                 continue
-            P = [Vector((x0 + (i + di) * st, c4[q][0], z0 + (j + dj) * st)) for q, (di, dj) in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)))]
-            n = (P[2] - P[0]).cross(P[1] - P[3])
-            n = n.normalized() if n.length else UP
-            if n.y < 0:
-                n = -n
-            cx, cz = x0 + (i + .5) * st, z0 + (j + .5) * st
-            hm = sum(h for h, _ in c4) / 4
-            wob = hs(cx * .9, cz * .9) * .12
-            if on_ramp(cx, cz):
-                mk = 'court'
-            elif hm < 3.0 + wob * 10 or n.y > .9:
-                mk = 'grass'      # grassy slopes at the foot of the rock and on the ledges
-            elif hm < 6.0 + wob * 12 and n.y > .55:
-                mk = 'grassD'
-            elif hs(cx * .35, cz * .35) > .25:
-                mk = 'basaltL'    # big patches of paler stone, not speckles
-            else:
-                mk = 'basalt'
-            f = (vid(mk, i, j), vid(mk, i + 1, j), vid(mk, i + 1, j + 1), vid(mk, i, j + 1))
-            g = CUR[0][mk]
+            f = (vid(i, j), vid(i + 1, j), vid(i + 1, j + 1), vid(i, j + 1))
             a, b, c = Vector(g.V[f[0]]), Vector(g.V[f[1]]), Vector(g.V[f[2]])
             if (b - a).cross(c - a).y < 0:
                 f = f[::-1]
@@ -1658,7 +1662,7 @@ def write_glb(path):
         views.append({'buffer': 0, 'byteOffset': off, 'byteLength': len(data), 'target': target})
         return len(views) - 1
 
-    def pack(pos, nrm, idx, mk):
+    def pack(pos, nrm, idx, mk, col=None):
         if not idx:
             return None
         pb = struct.pack('<%df' % (len(pos) * 3), *[c for p in pos for c in p])
@@ -1671,6 +1675,11 @@ def write_glb(path):
             accs.append({'bufferView': add_view(nb, 34962), 'componentType': 5120, 'normalized': True, 'count': len(nrm), 'type': 'VEC3'})
             views[-1]['byteStride'] = 4
             at['NORMAL'] = len(accs) - 1
+        if col is not None:
+            cb_ = b''.join(struct.pack('<BBBB', *[max(0, min(255, int(round(v * 255)))) for v in c], 255) for c in col)
+            accs.append({'bufferView': add_view(cb_, 34962), 'componentType': 5121, 'normalized': True, 'count': len(col), 'type': 'VEC4'})
+            views[-1]['byteStride'] = 4
+            at['COLOR_0'] = len(accs) - 1
         if len(pos) < 65536:
             ib = struct.pack('<%dH' % len(idx), *idx)
             ct = 5123
@@ -1728,6 +1737,7 @@ def write_glb(path):
             for i in f:
                 acc_n[i] = acc_n.get(i, Vector((0, 0, 0))) + n
         pos, nrm, idx, vmap = [], [], [], {}
+        col = [] if g.C else None
         for f, sm in zip(g.F, g.S):
             if not sm:
                 continue
@@ -1735,12 +1745,15 @@ def write_glb(path):
             for i in f:
                 if i not in vmap:
                     if len(pos) >= 65530:
-                        out.append(pack(pos, nrm, idx, mk))
+                        out.append(pack(pos, nrm, idx, mk, col))
                         pos, nrm, idx, vmap = [], [], [], {}
+                        col = [] if g.C else None
                         ids = []
                         break
                     vmap[i] = len(pos)
                     pos.append(g.V[i])
+                    if col is not None:
+                        col.append(g.C[i])
                     q = acc_n[i]
                     nrm.append(tuple(q.normalized()) if q.length > 1e-12 else (0, 1, 0))
                 ids.append(vmap[i])
@@ -1749,13 +1762,15 @@ def write_glb(path):
                 for i in f:
                     vmap[i] = len(pos)
                     pos.append(g.V[i])
+                    if col is not None:
+                        col.append(g.C[i])
                     q = acc_n[i]
                     nrm.append(tuple(q.normalized()) if q.length > 1e-12 else (0, 1, 0))
                     ids.append(vmap[i])
             for k in range(1, len(ids) - 1):
                 idx += [ids[0], ids[k], ids[k + 1]]
         if pos:
-            out.append(pack(pos, nrm, idx, mk))
+            out.append(pack(pos, nrm, idx, mk, col))
         return [o for o in out if o]
 
     tris = 0
