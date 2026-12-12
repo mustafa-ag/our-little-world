@@ -197,5 +197,6 @@ After many tries (hand-sculpted, then MakeHuman/MPFB, then a CellCog image-to-3D
   his 52-joint Avaturn rig; Tiger keeps the old part names/pivots), so every clip, pose and cutscene drives them.
   Notes and tests in tools/3d/v20/NOTES_heroes.md (walk/run/jump, driving, anniversary stages 1 and 2, latte + bench + charades,
   Look switching mid-scene, day and night all played through).
-- Known: finger bones don't bend the cartoon hands; Moomoo's goatee/mouth and Tiger's under-eye glints get a third pass.
+- v3 (13 Dec): Moomoo has a closed smile, neat moustache and short trimmed chin beard; Tiger has green iris rings and
+  two highlights per eye. Known: finger bones don't bend the cartoon hands.
 - He was asked for photos of their faces and hair to sharpen the likeness.
