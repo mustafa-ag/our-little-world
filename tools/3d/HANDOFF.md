@@ -169,7 +169,11 @@ After many tries (hand-sculpted, then MakeHuman/MPFB, then a CellCog image-to-3D
   Lagoons, Yas Acres, Noya, Hudayriyat (+ cartoon food trucks), Abu Dhabi Corniche, The Corniche, Saadiyat, Yas Mall outside,
   Downtown (day/night, rocket ride and fireworks checked), Sheikh Zayed Road, Old Town (pass 2), Fadwa's flat, Westminster,
   West End, Amman, Frankfurt, Oadby.
-- Not done yet: dubai_marina and dubai_hills (downtown agent working on them), edinburgh_dean, edinburgh_uni (Heriot-Watt).
+- Marina (marina_fn.glb) and Dubai Hills (hills_fn.glb, built by the lead from the downtown agent's style_hills_fn.py) are
+  done too, hooked in downtown_v20.js; both tested in-game (load, Look switching, Marina at night).
+- ground_v20.js also tones every cartoon model's own road material (/asphalt|road/ in the material name) to a neutral
+  slate grey (the places' own models had strong navy roads).
+- Not done yet: edinburgh_dean (Dean Village), edinburgh_uni (Heriot-Watt).
 - Re-compressing a finished GLB: import it into a temp scene in Blender, export with Draco, then
   `python3 tools/3d/kit/glb_fixnames.py <original.glb> <draco.glb> <out.glb>` (Blender adds .001 to names; the game looks
   some up by name).
