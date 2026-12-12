@@ -257,15 +257,15 @@ mat('shopT', (30, 130, 130), .35, coat=.5)
 mat('shopK', (40, 42, 50), .35, coat=.5)
 mat('gold', (240, 190, 70), .25, spec=.9, metal=.6)
 mat('iron', (40, 44, 52), .4, coat=.3)
-mat('pave', (228, 214, 190), .85)
-mat('setts', (150, 148, 156), .7)
-mat('kerb', (214, 208, 196), .7)
+mat('pave', (240, 226, 200), 1.0)
+mat('setts', (196, 186, 176), 1.0)
+mat('kerb', (226, 220, 206), .9)
 mat('grass', (92, 190, 80), .8, sheen=.3)
 mat('grassD', (70, 160, 66), .8, sheen=.3)
-mat('path', (226, 206, 160), .9)
+mat('path', (236, 214, 166), 1.0)
 mat('basalt', (110, 100, 96), .8)
 mat('basaltL', (146, 134, 122), .8)
-mat('court', (190, 182, 166), .85)
+mat('court', (214, 204, 184), 1.0)
 mat('rockV', (255, 255, 255), .85)   # the castle rock: white, coloured per vertex (grass melting into stone)
 mat('water', (110, 190, 240), .04, coat=1.0, spec=.8)
 mat('teal', (40, 140, 128), .35, coat=.4, metal=.3)
@@ -1333,20 +1333,13 @@ def rock():
 
 
 def esplanade():
-    """the castle esplanade: bands of darker setts across the ramp, low parapets along its edges, lamps"""
+    """the castle esplanade: low parapets along its edges, lamps"""
     g, m = GATE, MILE
     dx, dz = m[0] - g[0], m[1] - g[1]
     L = hypot(dx, dz)
     U = Vector((dx / L, 0, dz / L))
     N = Vector((U.z, 0, -U.x))
     G0 = Vector((g[0], 0, g[1]))
-    t = 6.0
-    while t < L * .92:
-        y = edi_ground(g[0] + U.x * t, g[1] + U.z * t)
-        y2 = edi_ground(g[0] + U.x * (t + .7), g[1] + U.z * (t + .7))
-        c = G0 + U * t
-        quad('setts', c - N * 13.4 + UP * (y + .03), c + N * 13.4 + UP * (y + .03), c + N * 13.4 + U * .7 + UP * (y2 + .03), c - N * 13.4 + U * .7 + UP * (y2 + .03), UP)
-        t += 4.0
     for sd in (-1, 1):
         t = 8.0
         while t < L * .78:
