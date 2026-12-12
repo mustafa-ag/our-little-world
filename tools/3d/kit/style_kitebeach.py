@@ -1,4 +1,4 @@
-# Style test: Kite Beach in a bright, chunky, Fortnite-like cartoon style (Blender 5.x, EEVEE).
+# Style test: Kite Beach in a bright, chunky cartoon style (Blender 5.x, EEVEE).
 # Builds its own scene "style_kitebeach" (nothing else in the file is touched) and renders previews to kit/preview/.
 # Look: soft two-tone cel shading with a rim light, ink outlines (inverted hull), chunky rounded shapes, a sunset gradient sky.
 import bpy, bmesh, math, os, random
@@ -162,93 +162,294 @@ for i in range(3):
         bm.faces.new((v1, v2, v3, v4))
     bm_obj('foam%d' % i, bm, FOAM)
 
-# ---------------- chunky palms ----------------
+# ---------------- shape helpers (Blender coordinates, z up) ----------------
+def lathe_n(name, prof, pos, mat, seg=24, rot=(0, 0, 0), scale=(1, 1, 1)):
+    """a turned shape: profile [(radius, height)...] spun round the local z axis"""
+    bm = bmesh.new()
+    rings = []
+    for r, h in prof:
+        rings.append([bm.verts.new((r * math.cos(k / seg * 2 * math.pi), r * math.sin(k / seg * 2 * math.pi), h)) for k in range(seg)])
+    for a, b in zip(rings, rings[1:]):
+        for k in range(seg):
+            try:
+                bm.faces.new((a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]))
+            except ValueError:
+                pass
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    o = bm_obj(name, bm, mat)
+    o.location = pos; o.rotation_euler = rot; o.scale = scale
+    return o
+
+
+def tube_n(name, path, radii, mat, seg=8):
+    bm = bmesh.new()
+    P = [Vector(p) for p in path]
+    n = len(P)
+    rings = []
+    for i in range(n):
+        t = (P[min(n - 1, i + 1)] - P[max(0, i - 1)]).normalized()
+        ref = Vector((0, 0, 1)) if abs(t.z) < .9 else Vector((1, 0, 0))
+        nx = t.cross(ref).normalized(); ny = t.cross(nx).normalized()
+        r = radii[i] if isinstance(radii, (list, tuple)) else radii
+        rings.append([bm.verts.new(P[i] + (nx * math.cos(k / seg * 2 * math.pi) + ny * math.sin(k / seg * 2 * math.pi)) * r) for k in range(seg)])
+    for a, b in zip(rings, rings[1:]):
+        for k in range(seg):
+            bm.faces.new((a[k], a[(k + 1) % seg], b[(k + 1) % seg], b[k]))
+    bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
+    return bm_obj(name, bm, mat)
+
+
+def leaf_into(bm, p, d, side, ln, lw, fold=.35):
+    """a slim leaflet from p along d (unit), widest in the middle, folded along its midrib"""
+    d = Vector(d).normalized()
+    up = Vector((0, 0, 1))
+    s = d.cross(up)
+    if s.length < 1e-4:
+        s = Vector((1, 0, 0))
+    s.normalize()
+    rows = []
+    for j in range(4):
+        u = j / 3
+        w = lw * math.sin(math.pi * min(1, u * 1.05)) * .5 + .002
+        c = p + d * ln * u
+        lift = up * w * fold
+        rows.append((bm.verts.new(c - s * w + lift), bm.verts.new(c), bm.verts.new(c + s * w + lift)))
+    for r0, r1 in zip(rows, rows[1:]):
+        bm.faces.new((r0[0], r1[0], r1[1], r0[1])); bm.faces.new((r0[1], r1[1], r1[2], r0[2]))
+
+
+# ---------------- palms: ringed trunks and real drooping fronds with leaflets ----------------
 def palm(x, y, s=1.0, lean=.25, turn=0.0):
     g = bpy.data.objects.new('palm', None); col.objects.link(g); g.location = (x, y, 0); g.rotation_euler = (0, 0, turn); g.scale = (s, s, s)
-    p, n = Vector((0, 0, 0)), 7
-    for i in range(n):
-        t = i / n
-        q = Vector((math.sin(t * 1.6) * lean * 3.2, 0, t * 6.4))
-        seg = cyl('trunk', (0, 0, 0), .42 - t * .14, 1.0, C['trunk' if i % 2 else 'trunkD'], r2=.36 - t * .14, seg=10, bevel=.06)
-        d = (q - p)
-        seg.location = p + d * .5 + Vector((0, 0, .45))
-        seg.rotation_euler = (0, math.atan2(d.x, d.z), 0)
-        seg.parent = g; ink(seg, .03); p = q
-    top = p + Vector((0, 0, .9))
-    co = sphere('coco', top + Vector((.2, .25, -.35)), .3, C['trunkD']); co.parent = g
-    for k in range(13):
-        a = k / 13 * 2 * math.pi + random.uniform(-.12, .12)
-        bm = bmesh.new()
-        L, W = 3.0 + random.uniform(-.3, .5), .42
-        prev = None
-        rows = []
-        for j in range(9):
-            u = j / 8
-            dist = u * L
-            drop = (u ** 1.6) * 2.4 - u * .7
-            c = top + Vector((math.cos(a) * dist, math.sin(a) * dist, -drop))
-            w = W * math.sin(min(1, u * 1.1) * math.pi) * (1.25 if j % 2 else .8) + .03
-            side = Vector((-math.sin(a), math.cos(a), 0)) * w
-            fold = Vector((0, 0, w * .35))
-            rows.append((bm.verts.new(c - side + fold), bm.verts.new(c), bm.verts.new(c + side + fold)))
-        for r0, r1 in zip(rows, rows[1:]):
-            bm.faces.new((r0[0], r1[0], r1[1], r0[1])); bm.faces.new((r0[1], r1[1], r1[2], r0[2]))
-        lf = bm_obj('leaf', bm, C['leaf' if k % 2 else 'leafD'])
-        lf.modifiers.new('sol', 'SOLIDIFY').thickness = .08
-        lf.parent = g; ink(lf, .03)
+    path = [Vector((math.sin(t * 1.6) * lean * 3.2, 0, t * 6.4)) for t in [i / 12 for i in range(13)]]
+    rad = [(.36 - .12 * i / 12) * (1.08 if i % 2 else 1.0) for i in range(13)]
+    tr = tube_n('trunk', path, rad, C['trunk'], 12); tr.parent = g
+    for i in range(1, 12):  # bark collars
+        ring = lathe_n('trunkring', [(rad[i] * .98, -.05), (rad[i] * 1.12, 0), (rad[i] * 1.06, .1), (rad[i] * .9, .12)], path[i], C['trunkD'], 12)
+        ring.parent = g
+    top = path[-1] + Vector((0, 0, .25))
+    lathe_n('crown', [(0, -.2), (.34, -.2), (.4, 0), (.3, .25), (0, .32)], top - Vector((0, 0, .1)), C['trunkD'], 12).parent = g
+    for k in range(4):
+        a = k / 4 * 2 * math.pi + .4
+        lathe_n('coco', [(.2 * math.sin(t), -.22 * math.cos(t)) for t in [j / 8 * math.pi for j in range(9)]], top + Vector((math.cos(a) * .3, math.sin(a) * .3, -.3)), C['trunkD'], 10).parent = g
+    bl, br = bmesh.new(), bmesh.new()
+    rach = []
+    for k in range(12):
+        a = k / 12 * 2 * math.pi + random.uniform(-.12, .12)
+        L = 3.1 + random.uniform(-.3, .5)
+        lift = .8 if k % 3 == 0 else .45  # some fronds stand up, most arch over and droop
+        droop = .19 + random.uniform(0, .06)
+        dirv = Vector((math.cos(a), math.sin(a), 0))
+        pts = []
+        n = 18
+        for i in range(n + 1):
+            u = i / n
+            pts.append(top + dirv * u * L + Vector((0, 0, lift * u * L - droop * (u * L) ** 2)))
+        rach.append(pts)
+        for i in range(1, n):
+            u = i / n
+            tang = (pts[i + 1] - pts[i - 1]).normalized()
+            side = tang.cross(Vector((0, 0, 1))).normalized()
+            ln = (1.05 - .7 * u) * (.7 + .3 * math.sin(math.pi * min(1, u * 1.6)))
+            for sd in (-1, 1):
+                d = (side * sd * .85 + tang * .5 + Vector((0, 0, -.32))).normalized()  # leaflets angle down in a V
+                leaf_into(bl if (i + sd) % 3 else br, pts[i], d, sd, ln, .2)
+    for pts in rach:
+        o = tube_n('rachis', pts, [.05 * (1 - .8 * i / 18) + .008 for i in range(19)], C['leafD'], 5); o.parent = g
+    for bm_, m in ((bl, C['leaf']), (br, C['leafD'])):
+        o = bm_obj('leaf', bm_, m)
+        o.parent = g
     return g
+
 
 for (x, y, s, l, t) in [(-15, -6, 1.15, .3, .3), (-9, -9, .95, -.25, 1.2), (12, -7, 1.2, .35, 2.4), (18, -10, .9, -.3, -.4), (-24, -3, 1.0, .25, .9), (26, -4, 1.1, .3, 2.0), (4, -13, .85, -.2, .2)]:
     palm(x, y, s, l, t)
 
-# ---------------- lifeguard tower, umbrellas, towels, ball, surfboard, sandcastle ----------------
+# ---------------- lifeguard tower: braced legs, a cabin with windows, a pitched roof, a ramp, a flag and a life ring ----------------
+TX, TY = -6, 3
 tw = []
 for sx in (-1, 1):
     for sy in (-1, 1):
-        tw.append(cyl('leg', (-6 + sx * .8, 3 + sy * .8, 1.3), .12, 2.6, C['white'], seg=10, rot=(sy * .1, -sx * .1, 0)))
-tw.append(box('deck', (-6, 3, 2.7), (2.2, 2.2, .3), C['yellow'], .1))
-tw.append(box('hut', (-6, 3, 3.6), (1.8, 1.8, 1.5), C['red'], .14))
-tw.append(box('win', (-6, 2.08, 3.7), (1.3, .05, .7), C['glass'], .05))
-tw.append(box('roof', (-6, 3, 4.55), (2.4, 2.4, .35), C['white'], .12))
-tw.append(box('stripe', (-6, 2.1, 3.15), (1.82, .06, .3), C['white'], .04))
-tw.append(box('ramp', (-6, 5.1, 1.35), (.9, 2.8, .12), C['wood'], .04, rot=(math.radians(-42), 0, 0)))
-for o in tw:
-    ink(o)
+        tw.append(tube_n('leg', [(TX + sx * 1.0, TY + sy * 1.0, 0), (TX + sx * .8, TY + sy * .8, 2.6)], .1, C['white'], 10))
+    tw.append(tube_n('brace', [(TX + sx * .97, TY - .97, .3), (TX + sx * .83, TY + .83, 2.3)], .05, C['white'], 6))
+    tw.append(tube_n('brace', [(TX - .97, TY + sx * .97, .3), (TX + .83, TY + sx * .83, 2.3)], .05, C['white'], 6))
+tw.append(box('deck', (TX, TY, 2.7), (2.3, 2.3, .22), C['wood'], .06))
+for sx in (-1, 1):
+    tw.append(tube_n('railing', [(TX + sx * 1.1, TY - 1.1, 2.8), (TX + sx * 1.1, TY - 1.1, 3.4)], .04, C['white'], 6))
+tw.append(tube_n('railing', [(TX - 1.1, TY - 1.1, 3.4), (TX + 1.1, TY - 1.1, 3.4)], .04, C['white'], 6))
+tw.append(box('hut', (TX, TY + .25, 3.55), (1.8, 1.4, 1.5), C['red'], .1))
+for wx in (-.45, .45):
+    tw.append(box('win', (TX + wx, TY - .47, 3.75), (.6, .04, .55), C['glass'], .03))
+    tw.append(box('winframe', (TX + wx, TY - .46, 3.75), (.7, .03, .65), C['white'], .03))
+tw.append(box('stripe', (TX, TY - .46, 3.08), (1.82, .04, .22), C['white'], .03))
+# a pitched roof with eaves
+bm = bmesh.new()
+pts = [(-1.25, -1.05, 0), (1.25, -1.05, 0), (1.25, 1.35, 0), (-1.25, 1.35, 0), (0, -1.05, .7), (0, 1.35, .7)]
+vs = [bm.verts.new(p) for p in pts]
+for f in ((0, 1, 4), (3, 5, 2), (0, 4, 5, 3), (1, 2, 5, 4), (0, 3, 2, 1)):
+    bm.faces.new([vs[i] for i in f])
+rf = bm_obj('roof', bm, C['yellow'], smooth=False); rf.location = (TX, TY, 4.3)
+b_ = rf.modifiers.new('bev', 'BEVEL'); b_.width = .05; b_.segments = 2
+tw.append(rf)
+tw.append(box('ramp', (TX, TY + 2.4, 1.35), (.9, 3.0, .1), C['wood'], .03, rot=(math.radians(-42), 0, 0)))
+for k in range(8):
+    tw.append(box('rung', (TX, TY + 1.4 + k * .27, .35 + k * .3 + .05), (.9, .08, .05), C['trunkD'], .02))
+tw.append(tube_n('flagpole', [(TX + .9, TY + .9, 4.2), (TX + .9, TY + .9, 6.0)], .03, C['white'], 6))
+bm = bmesh.new(); vs = [bm.verts.new(p) for p in ((0, 0, 0), (.8, .05, -.15), (0, 0, -.5))]; bm.faces.new(vs)
+fl = bm_obj('flag', bm, C['red']); fl.location = (TX + .92, TY + .9, 5.95); fl.modifiers.new('sol', 'SOLIDIFY').thickness = .02
+lathe_n('lifering', [(.22 + .07 * math.cos(t), .07 * math.sin(t)) for t in [j / 10 * 2 * math.pi for j in range(11)]], (TX + .6, TY - .5, 3.5), C['orange'], 20, rot=(math.pi / 2, 0, 0))
+for k in range(4):
+    a = k / 4 * 2 * math.pi + math.pi / 4
+    box('ringband', (TX + .6 + math.cos(a) * .22, TY - .52, 3.5 + math.sin(a) * .22), (.08, .12, .16), C['white'], .02, rot=(0, -a, 0))
 
+
+# ---------------- umbrellas: scalloped canopies with ribs and a finial ----------------
 def umbrella(x, y, cols, tilt=.15):
-    pole = cyl('pole', (x, y, 1.35), .06, 2.7, C['white'], seg=8, rot=(tilt, 0, 0)); ink(pole, .02)
+    pole = tube_n('pole', [(x, y - math.sin(tilt) * .1, 0), (x, y + math.sin(tilt) * 2.6, 2.6)], .05, C['white'], 8)
+    cy = y + math.sin(tilt) * 2.6
     for i in range(8):
         a0, a1 = i / 8 * 2 * math.pi, (i + 1) / 8 * 2 * math.pi
         bm = bmesh.new()
-        tip = bm.verts.new((0, 0, .75))
-        rim = [bm.verts.new((math.cos(a0 + (a1 - a0) * k / 4) * 2.1, math.sin(a0 + (a1 - a0) * k / 4) * 2.1, -.05 + .12 * math.sin(k / 4 * math.pi))) for k in range(5)]
-        for a, b in zip(rim, rim[1:]):
+        tip = bm.verts.new((0, 0, .8))
+        rows = []
+        for ring, (rr, zz) in enumerate(((.8, .55), (1.5, .25), (2.1, -.05))):
+            rows.append([bm.verts.new((math.cos(a0 + (a1 - a0) * k / 4) * rr, math.sin(a0 + (a1 - a0) * k / 4) * rr, zz + (.1 * math.sin(k / 4 * math.pi) if ring == 2 else 0))) for k in range(5)])
+        for a, b in zip(rows[0], rows[0][1:]):
             bm.faces.new((tip, a, b))
+        for r0, r1 in zip(rows, rows[1:]):
+            for k in range(4):
+                bm.faces.new((r0[k], r1[k], r1[k + 1], r0[k + 1]))
         o = bm_obj('canopy', bm, C[cols[i % 2]])
-        o.location = (x, y + math.sin(tilt) * 2.6, 2.55); o.rotation_euler = (tilt, 0, 0)
-        o.modifiers.new('sol', 'SOLIDIFY').thickness = .06; ink(o, .025)
+        o.location = (x, cy, 2.55); o.rotation_euler = (tilt, 0, 0)
+        o.modifiers.new('sol', 'SOLIDIFY').thickness = .04
+    lathe_n('finial', [(0, 0), (.08, 0), (.1, .08), (0, .2)], (x, cy + math.sin(tilt) * .8, 3.3), C['white'], 10, rot=(tilt, 0, 0))
+
 
 umbrella(3, 1, ('red', 'white')); umbrella(9, -1.5, ('blue', 'yellow'), -.1); umbrella(-13, 1.5, ('pink', 'white'), .1); umbrella(20, 0, ('teal', 'white'))
-for (x, y, c, r) in [(3.8, 2.6, 'yellow', .3), (9.5, .2, 'pink', -.2), (-12, 3, 'teal', .15), (20.5, 1.8, 'purple', 0)]:
-    t = box('towel', (x, y, .32), (1.3, 2.4, .06), C[c], .03, rot=(0, 0, r)); ink(t, .02)
-    s2 = box('towelS', (x, y, .36), (1.32, .35, .02), C['white'], .01, rot=(0, 0, r))
-bb = [sphere('ball', (6, 4, .75), .55, C['white'])]
-for i, c in enumerate(('red', 'blue', 'yellow')):
-    seg_ = sphere('ballS', (6, 4, .75), .56, C[c], sc=(.35, 1, 1)); seg_.rotation_euler = (0, 0, i * math.pi / 3); bb.append(seg_)
-for o in bb:
-    ink(o, .03)
-sb = sphere('surf', (-2.5, 5.5, .55), 1, C['orange'], sc=(.42, 1.35, .07)); sb.rotation_euler = (math.radians(70), 0, math.radians(-20)); ink(sb, .025)
-sbs = sphere('surfS', (-2.5, 5.5, .55), 1.01, C['white'], sc=(.1, 1.36, .072)); sbs.rotation_euler = sb.rotation_euler
-castle = [cyl('ct', (12.5, 4.5, .55), .6, 1.0, C['sandD'], r2=.5, seg=16)]
+
+
+# ---------------- towels: soft, a little rumpled, with stripes and a fringe ----------------
+def towel(x, y, cols, r):
+    nx, ny = 6, 12
+    W_, L_ = 1.2, 2.3
+    for band in range(ny):
+        bm = bmesh.new()
+        rows = []
+        for j in (band, band + 1):
+            v = j / ny
+            rows.append([bm.verts.new(((i / nx - .5) * W_, (v - .5) * L_, .34 + .025 * math.sin(i * 1.7 + j * 1.1) * math.sin(v * math.pi))) for i in range(nx + 1)])
+        for i in range(nx):
+            bm.faces.new((rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i]))
+        c = cols[0] if band in (1, 2, 9, 10) else cols[1] if band in (0, 11) else cols[2]
+        o = bm_obj('towel', bm, C[c]); o.location = (x, y, 0); o.rotation_euler = (0, 0, r)
+        o.modifiers.new('sol', 'SOLIDIFY').thickness = .03
+    for e in (-1, 1):
+        for i in range(9):
+            px = (i / 8 - .5) * W_ * .95
+            p0 = Vector((px, e * L_ / 2, .345)); p1 = Vector((px + .02, e * (L_ / 2 + .12), .33))
+            R_ = Matrix.Rotation(r, 3, 'Z')
+            tube_n('fringe', [Vector((x, y, 0)) + R_ @ p0, Vector((x, y, 0)) + R_ @ p1], .012, C[cols[1]], 4)
+
+
+towel(3.8, 2.6, ('white', 'yellow', 'yellow'), .3); towel(9.5, .2, ('white', 'pink', 'pink'), -.2)
+towel(-12, 3, ('yellow', 'teal', 'teal'), .15); towel(20.5, 1.8, ('white', 'purple', 'purple'), 0)
+# flip-flops on two of the towels
+for (x, y, r, c) in ((3.6, 3.5, .5, 'pink'), (9.3, 1.1, -.4, 'blue')):
+    for side in (-1, 1):
+        bm = bmesh.new()
+        ring = [bm.verts.new((.065 * math.sin(t) * (1 + .25 * math.cos(t)), .14 * math.cos(t), 0)) for t in [j / 16 * 2 * math.pi for j in range(16)]]
+        bm.faces.new(ring)
+        o = bm_obj('flipflop', bm, C[c]); o.location = (x + side * .12, y, .37); o.rotation_euler = (0, 0, r)
+        o.modifiers.new('sol', 'SOLIDIFY').thickness = .025
+
+
+# ---------------- beach balls (coloured gores), a surfboard with a fin, a cooler ----------------
+def beach_ball(x, y, r=.42):
+    cols = ('red', 'white', 'blue', 'yellow', 'white', 'teal')
+    for g_ in range(6):
+        bm = bmesh.new()
+        rows = []
+        for i in range(9):
+            t = i / 8 * math.pi
+            rows.append([bm.verts.new((r * math.sin(t) * math.cos(g_ / 6 * 2 * math.pi + k / 4 * 2 * math.pi / 6), r * math.sin(t) * math.sin(g_ / 6 * 2 * math.pi + k / 4 * 2 * math.pi / 6), -r * math.cos(t))) for k in range(5)])
+        for a, b in zip(rows, rows[1:]):
+            for k in range(4):
+                try:
+                    bm.faces.new((a[k], a[k + 1], b[k + 1], b[k]))
+                except ValueError:
+                    pass
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+        o = bm_obj('ball', bm, C[cols[g_]]); o.location = (x, y, .3 + r); o.rotation_euler = (.4, .3, 0)
+    lathe_n('ballcap', [(0, 0), (.09, 0), (.09, .02), (0, .03)], (x, y, .3 + r), C['white'], 12, rot=(.4, .3, 0), scale=(1, 1, 1))
+
+
+beach_ball(6, 4); beach_ball(-3.2, 2.2, .34); beach_ball(16.5, -3, .38)
+bm = bmesh.new()
+outline = [(.42 * math.copysign(abs(math.sin(t)) ** .7, math.sin(t)), 1.35 * math.cos(t)) for t in [j / 32 * 2 * math.pi for j in range(32)]]
+top_ = [bm.verts.new((px, py, .04)) for px, py in outline]; bot = [bm.verts.new((px * .95, py * .97, -.04)) for px, py in outline]
+bm.faces.new(top_); bm.faces.new(bot[::-1])
+for k in range(32):
+    bm.faces.new((top_[k], bot[k], bot[(k + 1) % 32], top_[(k + 1) % 32]))
+sb = bm_obj('surf', bm, C['orange']); sb.location = (-2.5, 5.5, .62); sb.rotation_euler = (math.radians(70), 0, math.radians(-20))
+b_ = sb.modifiers.new('bev', 'BEVEL'); b_.width = .03; b_.segments = 2
+bm = bmesh.new(); ring = [bm.verts.new((0, py, px)) for px, py in ((0, -1.05), (.22, -1.15), (0, -.8))]; bm.faces.new(ring)
+fin = bm_obj('surfS', bm, C['white']); fin.parent = sb; fin.modifiers.new('sol', 'SOLIDIFY').thickness = .03
+st = box('surfS', (0, 0, .045), (.06, 2.4, .01), C['white'], 0); st.parent = sb
+box('cooler', (5.2, 3.3, .55), (.75, .5, .5), C['blue'], .08); box('coolerlid', (5.2, 3.3, .83), (.8, .55, .1), C['white'], .05)
+tube_n('coolerh', [(4.95, 3.3, .88), (4.95, 3.3, .98), (5.45, 3.3, .98), (5.45, 3.3, .88)], .025, C['white'], 6)
+
+# ---------------- a proper sandcastle: a keep, four crenellated towers, walls, a gate, a moat, flags, a bucket and spade ----------------
+CX, CY = 12.5, 4.5
+
+
+def crenel(cx, cy, z, r, n, mat):
+    for k in range(n):
+        a = k / n * 2 * math.pi
+        box('merlon', (cx + math.cos(a) * r, cy + math.sin(a) * r, z), (.13, .13, .14), mat, .025, rot=(0, 0, a))
+
+
+lathe_n('keep', [(0, 0), (.62, 0), (.58, .8), (.52, 1.05), (0, 1.05)], (CX, CY, .25), C['sandD'], 20)
+crenel(CX, CY, 1.36, .48, 10, C['sandD'])
+lathe_n('keep_top', [(0, 0), (.32, 0), (.28, .45), (0, .5)], (CX, CY, 1.3), C['sandD'], 16)
+lathe_n('keep_cone', [(0, 0), (.3, 0), (0, .45)], (CX, CY, 1.8), C['sand'], 16)
 for k in range(4):
     a = k / 4 * 2 * math.pi + .4
-    castle.append(cyl('ctt', (12.5 + math.cos(a) * 1.1, 4.5 + math.sin(a) * 1.1, .45), .3, .8, C['sandD'], r2=.26, seg=12))
-castle.append(cyl('flagp', (12.5, 4.5, 1.4), .02, .8, C['white'], seg=6))
-castle.append(box('flag', (12.7, 4.5, 1.65), (.35, .02, .22), C['red'], .02))
-for o in castle:
-    ink(o, .025)
-for (x, y, s) in [(-20, 6, 1.2), (24, 5, .9), (-30, 9, 1.6)]:
-    r = blob('rock', [(0, 0, 0, s), (s * .6, .3, -.1, s * .7), (-s * .5, -.2, -.1, s * .6)], C['rock'], .15); r.location = (x, y, -.2); ink(r, .04)
+    tx, ty = CX + math.cos(a) * 1.15, CY + math.sin(a) * 1.15
+    lathe_n('tower', [(0, 0), (.34, 0), (.3, .65), (.33, .7), (0, .7)], (tx, ty, .25), C['sandD'], 14)
+    crenel(tx, ty, 1.0, .27, 6, C['sandD'])
+    b2 = (k + 1) % 4
+    a2 = b2 / 4 * 2 * math.pi + .4
+    mx, my = (tx + CX + math.cos(a2) * 1.15) / 2, (ty + CY + math.sin(a2) * 1.15) / 2
+    ang = math.atan2(CY + math.sin(a2) * 1.15 - ty, CX + math.cos(a2) * 1.15 - tx)
+    box('cwall', (mx, my, .5), (1.4, .2, .45), C['sandD'], .04, rot=(0, 0, ang))
+lathe_n('gate', [(.22 * math.cos(t), .3 + .2 * math.sin(t)) for t in [j / 8 * math.pi for j in range(9)]], (CX - .02, CY - .95, .25), C['trunkD'], 6, rot=(math.pi / 2, 0, 0), scale=(1, .4, 1))
+lathe_n('moat', [(1.6, 0), (1.95, 0), (1.95, .02), (1.6, .02)], (CX, CY, .27), SEA, 40)
+tube_n('flagp', [(CX, CY, 2.2), (CX, CY, 2.9)], .015, C['white'], 6)
+bm = bmesh.new(); vs = [bm.verts.new(p) for p in ((0, 0, 0), (.35, 0, -.1), (0, 0, -.22))]; bm.faces.new(vs)
+o = bm_obj('flag', bm, C['red']); o.location = (CX, CY, 2.88); o.modifiers.new('sol', 'SOLIDIFY').thickness = .02
+lathe_n('bucket', [(0, 0), (.16, 0), (.2, .32), (.21, .34), (.19, .34), (.18, .05), (0, .05)], (CX + 2.3, CY - .6, .28), C['yellow'], 18)
+tube_n('bucket_h', [(CX + 2.3 + .2 * math.cos(t), CY - .6, .62 + .12 * math.sin(t)) for t in [j / 8 * math.pi for j in range(9)]], .012, C['blue'], 5)
+tube_n('spade', [(CX + 2.0, CY + .2, .3), (CX + 1.6, CY + .5, .75)], .025, C['blue'], 6)
+box('spade_b', (CX + 2.1, CY + .12, .32), (.22, .05, .28), C['blue'], .03, rot=(0, .9, .6))
+# shells and starfish scattered on the sand
+for (x, y, r) in ((1.5, 4.8, 0), (-7.5, 6.5, 1), (10.5, 7.5, 2), (-16, 7, .5), (18, 6.5, 1.4), (4, 8.5, .8)):
+    bm = bmesh.new()
+    ring = [bm.verts.new(((.16 if k % 2 == 0 else .07) * math.cos(k / 10 * 2 * math.pi), (.16 if k % 2 == 0 else .07) * math.sin(k / 10 * 2 * math.pi), 0)) for k in range(10)]
+    bm.faces.new(ring)
+    o = bm_obj('starfish', bm, C['orange']); o.location = (x, y, .33); o.rotation_euler = (0, 0, r)
+    b_ = o.modifiers.new('sol', 'SOLIDIFY'); b_.thickness = .04
+    lathe_n('shell', [(0, 0), (.08, 0), (.06, .04), (0, .06)], (x + .5, y - .3, .31), C['pink'], 8, scale=(1, .8, 1))
+# two sun loungers under the umbrellas
+for (x, y, r) in ((1.5, -.6, .2), (10.8, -3.0, -.3)):
+    R_ = Matrix.Rotation(r, 3, 'Z')
+    for (lx, ly) in ((-.3, -.9), (.3, -.9), (-.3, .8), (.3, .8)):
+        p = Vector((x, y, 0)) + R_ @ Vector((lx, ly, 0))
+        tube_n('lounger_leg', [p, p + Vector((0, 0, .32))], .025, C['white'], 6)
+    box('lounger', (x, y, .38), (.75, 1.9, .08), C['white'], .04, rot=(0, 0, r))
+    bk = box('lounger_back', (x, y, .5), (.75, .7, .08), C['white'], .04, rot=(math.radians(50), 0, r))
+    bk.location = Vector((x, y, .62)) + R_ @ Vector((0, 1.05, 0))
+    pad = box('lounger_pad', (x, y, .44), (.66, 1.8, .06), C['teal'], .03, rot=(0, 0, r))
 
 # ---------------- the skyline across the water: the sail hotel and a few chunky towers ----------------
 def sail_hotel(x, y, s):
