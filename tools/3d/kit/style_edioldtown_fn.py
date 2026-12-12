@@ -168,7 +168,11 @@ KIT = os.path.expanduser('~/Pictures/InkDefenders3D/our-little-world-3d/kit') if
 OUT = os.path.join(KIT, 'preview')
 if HAVE_BPY:
     os.makedirs(OUT, exist_ok=True)
-D = json.load(open(os.path.join(KIT, 'style_edioldtown_data.json')))
+# which place: oldtown (default), dean (Dean Village) or uni (Heriot-Watt); the thin wrappers style_edidean_fn.py and
+# style_ediuni_fn.py set it (EO_PLACE in the environment, or PLACE in the globals when run inside Blender)
+PLACE = globals().get('PLACE') or os.environ.get('EO_PLACE') or 'oldtown'
+OLD = PLACE == 'oldtown'
+D = json.load(open(os.path.join(KIT, 'style_edi%s_data.json' % PLACE)))
 SCN = 'style_edioldtown'
 if HAVE_BPY:
     sc = bpy.data.scenes.get(SCN)
@@ -230,7 +234,8 @@ FAC = dict(  # facade stones and harls
     sandA=(242, 206, 148), sandB=(234, 190, 128), sandC=(248, 222, 170), sandR=(222, 150, 112),
     greyA=(214, 204, 186), greyB=(196, 184, 168), ochre=(252, 206, 108), cream=(253, 240, 208),
     pink=(252, 180, 168), sage=(196, 224, 166), blueg=(172, 210, 232), lav=(214, 192, 236), mint=(176, 230, 204),
-    castle=(222, 206, 178), castleB=(204, 188, 162))
+    castle=(222, 206, 178), castleB=(204, 188, 162),
+    white=(246, 244, 238), hwGrey=(214, 218, 222), hwBrick=(204, 110, 84))
 for k, v in FAC.items():
     mat('f_' + k, v, .85)
 mat('plinth', (160, 146, 130), .85)
@@ -259,6 +264,7 @@ mat('shopK', (40, 42, 50), .35, coat=.5)
 mat('gold', (240, 190, 70), .25, spec=.9, metal=.6)
 mat('iron', (40, 44, 52), .4, coat=.3)
 mat('pave', (240, 226, 200), 1.0)
+mat('white', (246, 244, 238), .4, coat=.2)
 mat('setts', (214, 204, 192), 1.0)
 mat('kerb', (226, 220, 206), .9)
 mat('grass', (92, 190, 80), .8, sheen=.3)
@@ -589,12 +595,14 @@ def min_rect(r):
 
 
 # ---------------- the ground height (ediGround, as in the game) ----------------
-PLAT = [tuple(p) for p in D['plateau']]
-H = D['H']
-GATE, MILE = D['gate'], D['mile']
+PLAT = [tuple(p) for p in D['plateau']] if OLD else [(-1e5, -1e5), (-1e5 + 1, -1e5), (-1e5, -1e5 + 1)]
+H = D['H'] if OLD else 0
+GATE, MILE = (D['gate'], D['mile']) if OLD else ((1e5, 1e5), (1e5 + 1, 1e5))
 
 
 def edi_ground(x, z):
+    if not OLD:
+        return 0.0
     P = PLAT
     inside = in_ring(x, z, P)
     d = min(seg_dist(x, z, P[i], P[(i + 1) % len(P)]) for i in range(len(P)))
@@ -635,7 +643,7 @@ for i, b in enumerate(D['buildings']):
             rings[k] = rings[k][::-1]
     xs = [p[0] for p in rings[0]]
     zs = [p[1] for p in rings[0]]
-    BLD.append(dict(i=i, rings=rings, h=b['h'], y0=b['y0'], n=b['n'], inC=b['inC'], bb=(min(xs), min(zs), max(xs), max(zs)),
+    BLD.append(dict(i=i, rings=rings, h=b['h'], y0=b['y0'], n=b['n'], inC=b['inC'], ring=b.get('ring', 0), bb=(min(xs), min(zs), max(xs), max(zs)),
                     c=(sum(xs) / len(xs), sum(zs) / len(zs))))
 CELL = 20.0
 GRID = {}
@@ -704,9 +712,18 @@ def near_street(x, z, extra=6):
 
 
 SPAWN = D['spawn']
-FOC = [SPAWN, GATE, MILE, (290, -30), (100, 200)]
-FOC2 = [SPAWN, MILE, (290, -30), GATE]  # close-up detail (the gardens, the castle gate, the Royal Mile)
-FOC1 = [SPAWN, MILE, (100, 200), (-60, -40)]
+if PLACE == 'dean':   # the spawn by the river, Well Court, the old bridge, Bell's Brae
+    FOC = [SPAWN, D['court'], (65, -30), (45, -9)]
+    FOC2 = [SPAWN, D['court'], (65, -30)]
+    FOC1 = [SPAWN, D['court'], (65, -30), (-60, 20), (150, -60)]
+elif PLACE == 'uni':  # the campus heart and the loch
+    FOC = [SPAWN, (225, -69), (60, -200)]
+    FOC2 = [SPAWN, (225, -69)]
+    FOC1 = [SPAWN, (225, -69), (60, -200), (100, -100)]
+else:
+    FOC = [SPAWN, GATE, MILE, (290, -30), (100, 200)]
+    FOC2 = [SPAWN, MILE, (290, -30), GATE]  # close-up detail (the gardens, the castle gate, the Royal Mile)
+    FOC1 = [SPAWN, MILE, (100, 200), (-60, -40)]
 
 
 def focus_d(x, z):
@@ -714,15 +731,19 @@ def focus_d(x, z):
 
 
 def detail(x, z):
-    if min(hypot(x - p[0], z - p[1]) for p in FOC2) < 70:
+    if min(hypot(x - p[0], z - p[1]) for p in FOC2) < (50 if PLACE == 'dean' else 70):
         return 2
-    if min(hypot(x - p[0], z - p[1]) for p in FOC1) < 105:
+    if min(hypot(x - p[0], z - p[1]) for p in FOC1) < (95 if PLACE == 'dean' else 105):
         return 1
     return 0
 
 
 def zone(b):
     x, z = b['c']
+    if PLACE == 'dean':
+        return 'WELL' if b.get('ring') else 'DEAN'
+    if PLACE == 'uni':
+        return 'HW'
     if b['inC']:
         return 'castle'
     if 140 < x < 400 and -120 < z < 75:
@@ -737,7 +758,10 @@ def zone(b):
 ZFAC = dict(OT=['sandA', 'sandB', 'greyA', 'ochre', 'cream', 'pink', 'sage', 'blueg', 'sandC', 'lav', 'mint', 'ochre', 'pink'],
             NT=['sandA', 'sandB', 'sandC', 'sandA', 'greyA'],
             VIC=['sandA', 'sandB', 'greyA', 'greyB', 'sandR', 'sandC'],
-            castle=['castle', 'castleB'])
+            castle=['castle', 'castleB'],
+            DEAN=['sandA', 'sandC', 'cream', 'ochre', 'greyA', 'sandB', 'pink', 'sage', 'cream'],
+            WELL=['sandR'],
+            HW=['white', 'hwGrey', 'hwBrick', 'sandC', 'white', 'hwGrey'])
 EXTRA = {'lanterns': [], 'slope_trees': [], 'lamps2': []}
 STATS = dict(win=0, shop=0, door=0, gable=0, mansard=0, flat=0, stack=0)
 
@@ -953,7 +977,7 @@ def gable_roof(b, lv, rect, h, crow, roofm='slate'):
         ge = C + U * (s * hu)
         V = [tuple(ge + Vv * -hv), tuple(ge + Vv * hv), tuple(ge + UP * hr)]
         put(fac, V, [face_tri(V, 0, 1, 2, U * s)])
-    put_tube('lead', [tuple(C + UP * (hr + .05) + U * -(hu + ou)), tuple(C + UP * (hr + .05) + U * (hu + ou))], .13, 6, True)
+    put_tube('lead', [tuple(C + UP * (hr + .05) + U * -(hu + ou)), tuple(C + UP * (hr + .05) + U * (hu + ou))], .13, 4, False)
     nst = 4 if hv > 4 else 3
     for s in (-1, 1):
         ge = C + U * (s * (hu - .28))
@@ -1068,7 +1092,64 @@ def merlons(ring, y, mk):
 
 # ---------------- the buildings ----------------
 BCUR = {'fac': 'f_sandA'}
-HUB = D['hub']
+HUB = D.get('hub', (0, 0))
+
+
+def hw_building(k, b, lv, fac, rnd):
+    """Heriot-Watt: a modern campus block: ribbon windows with mullions, coloured accent panels, a glass entrance with a
+    canopy, a flat roof behind a parapet with plant boxes"""
+    h = b['h']
+    rings = b['rings']
+    ring = rings[0]
+    fh = 3.8
+    accent = rnd.choice(['shopT', 'doorY', 'shopB', 'doorR', 'shopG'])
+    entrance = False
+    for ri, r in enumerate(rings):
+        n = len(r)
+        for i in range(n):
+            a, c = r[i], r[(i + 1) % n]
+            L = hypot(c[0] - a[0], c[1] - a[1])
+            if L < .05:
+                continue
+            U = Vector((c[0] - a[0], 0, c[1] - a[1])) / L
+            N = Vector((U.z, 0, -U.x))
+            mx, mz = (a[0] + c[0]) / 2, (a[1] + c[1]) / 2
+            quad('plinth', (a[0], -.6, a[1]), (c[0], -.6, c[1]), (c[0], .5, c[1]), (a[0], .5, a[1]), N)
+            quad(fac, (a[0], .5, a[1]), (c[0], .5, c[1]), (c[0], h + .9, c[1]), (a[0], h + .9, a[1]), N)
+            if bld_at(mx + N.x * .9, mz + N.z * .9, k) >= 0 or L < 3:
+                continue
+            A = Vector((a[0], 0, a[1]))
+            nrow = int((h - 1.0) / fh)
+            for row in range(nrow):
+                ys = 1.0 + row * fh
+                P0 = A + UP * ys + N * .04
+                gm = 'glassL' if (row + k + i) % 3 == 0 else 'glass'
+                quad(gm, P0 + U * .6, P0 + U * (L - .6), P0 + U * (L - .6) + UP * 2.1, P0 + U * .6 + UP * 2.1, N)
+                if lv >= 1:
+                    quad('trim', P0 + U * .45 + UP * -.18 + N * .03, P0 + U * (L - .45) + UP * -.18 + N * .03, P0 + U * (L - .45) + N * .03, P0 + U * .45 + N * .03, N)
+                    nm = int((L - 1.2) / 1.6)
+                    for j in range(1, nm):
+                        uu = .6 + j * (L - 1.2) / nm
+                        quad('iron', P0 + U * (uu - .05) + N * .02, P0 + U * (uu + .05) + N * .02, P0 + U * (uu + .05) + UP * 2.1 + N * .02, P0 + U * (uu - .05) + UP * 2.1 + N * .02, N)
+            if lv >= 1 and L > 8 and nrow:
+                # a coloured accent panel up one end of the facade
+                P0 = A + U * (L - .6) + N * .05
+                quad(accent, P0 - U * 1.1 + UP * 1.0, P0 + UP * 1.0, P0 + UP * min(h, 1.0 + nrow * fh - 1.6), P0 - U * 1.1 + UP * min(h, 1.0 + nrow * fh - 1.6), N)
+            if not entrance and lv >= 1 and L > 10 and near_street(mx + N.x * 3, mz + N.z * 3, 8):
+                entrance = True
+                m = A + U * (L / 2)
+                quad('glassL', m - U * 2.4 + N * .06, m + U * 2.4 + N * .06, m + U * 2.4 + UP * 3.0 + N * .06, m - U * 2.4 + UP * 3.0 + N * .06, N)
+                for sd in (-2.4, -.6, .6, 2.4):
+                    quad('iron', m + U * (sd - .06) + N * .08, m + U * (sd + .06) + N * .08, m + U * (sd + .06) + UP * 3.0 + N * .08, m + U * (sd - .06) + UP * 3.0 + N * .08, N)
+                obox('white', m + UP * 3.25 + N * 1.3, U, UP, N, 3.2, .14, 1.3)
+                for sd in (-1, 1):
+                    put_tube('iron', [tuple(m + U * (sd * 2.9) + N * 2.4), tuple(m + U * (sd * 2.9) + N * 2.4 + UP * 3.15)], .07, 6, True)
+    STATS['hw'] = STATS.get('hw', 0) + 1
+    res = mansard_roof(b, lv, ring, h, [], flatonly=True)
+    if lv >= 1:  # plant boxes on the roof
+        cx, cz = b['c']
+        for j in range(2):
+            ybox('f_hwGrey', cx + (j - .5) * 3.0, h, cz + (j % 2) * 1.5, 1.0, .7, .8, rnd.uniform(0, 3))
 
 
 def building(k):
@@ -1086,9 +1167,13 @@ def building(k):
     named_castle = z == 'castle' and bool(_re.search('gatehouse|portcullis|argyle|david|battery|memorial|guides|audio', b['n'], _re.I))
     great_hall = bool(_re.search('great hall', b['n'], _re.I))
     palace = bool(_re.search('royal palace|queen ann|governor|hospital|war museum|barracks|royal scots', b['n'], _re.I))
-    fh = dict(OT=3.15, NT=3.6, VIC=3.4, castle=3.8)[z]
-    ww, wh = dict(OT=(.95, 1.55), NT=(1.15, 1.95), VIC=(1.05, 1.75), castle=(1.0, 1.7))[z]
-    sp = dict(OT=2.6, NT=3.1, VIC=2.9, castle=3.3)[z]
+    if z == 'HW':
+        return hw_building(k, b, lv, fac, rnd)
+    fh = dict(OT=3.15, NT=3.6, VIC=3.4, castle=3.8, DEAN=3.15, WELL=3.4)[z]
+    ww, wh = dict(OT=(.95, 1.55), NT=(1.15, 1.95), VIC=(1.05, 1.75), castle=(1.0, 1.7), DEAN=(.95, 1.5), WELL=(1.0, 1.6))[z]
+    sp = dict(OT=2.6, NT=3.1, VIC=2.9, castle=3.3, DEAN=2.6, WELL=2.8)[z]
+    if z == 'WELL':
+        palace = True
     if great_hall:
         ww, wh, sp, fh = 1.4, 3.2, 3.6, 6.0
     rings = b['rings']
@@ -1097,7 +1182,7 @@ def building(k):
     A = area2(ring)
     ratio = A / max(1e-6, rect[4])
     gable = (len(rings) == 1 and ratio > (.8 if z == 'castle' else .88) and rect[3] < (14 if z == 'castle' else 10.5) and rect[3] > 2.2
-             and z != 'NT' and not named_castle and h < 30)
+             and z not in ('NT', 'HW') and not named_castle and h < 30)
     yb = y0 - (1.5 if y0 else .6)
     top = h + y0
     shopz = z in ('OT', 'NT') and h > 8 and lv >= 1 and not y0
@@ -1149,8 +1234,9 @@ def building(k):
                 door_done = True
                 door_edge = len(edges)
             if street and lv >= 1 and L > 6 and not y0:
-                for j in range(max(1, int(L / 20))):
-                    lantern(A3, U, N, (j + .5) * L / max(1, int(L / 20)) + (1.3 if door_edge == len(edges) else 0))
+                LS = 34 if PLACE == 'dean' else 20
+                for j in range(max(1, int(L / LS))):
+                    lantern(A3, U, N, (j + .5) * L / max(1, int(L / LS)) + (1.3 if door_edge == len(edges) else 0))
             ncol = max(1, int((L - .8) / (sp * (1.0 if (lv or street) else 1.35))))
             first = 1 if (shop or not street) else 0
             g0 = 4.3 if shop else 1.0
@@ -1164,7 +1250,7 @@ def building(k):
                     if door_edge == len(edges) and row == 0 and abs(uu - L / 2) < 1.3:
                         continue
                     gm = 'glassL' if rnd.random() < .42 else 'glass'
-                    wbox = lv >= 2 and z == 'OT' and row == (1 if not shop else 0) and rnd.random() < .45
+                    wbox = lv >= 2 and z in ('OT', 'DEAN') and row == (1 if not shop else 0) and rnd.random() < .45
                     wl = lv if street else max(1, lv - 1)
                     window(wl, A3, U, N, uu, ys, ww, wh * (1.12 if (z == 'NT' and row == 0) else 1), gm, wbox)
             edges.append((a, c, L, U, N, party, street))
@@ -1195,8 +1281,8 @@ def building(k):
                 put_lathe('slate', [(0, 0), (2.0, 0), (1.0, 1.8), (0, 3.6)], (tx, top + 1.1, tz), 12)
                 blob('gold', (tx, top + 4.85, tz), .16, sub=1, bump=0)
     if gable:
-        gable_roof(b, lv, rect, top, crow=(z == 'OT' or (z == 'castle' and not great_hall)) or rnd.random() < .25,
-                   roofm='roofR' if (z == 'OT' and rnd.random() < .15) else 'slate')
+        gable_roof(b, lv, rect, top, crow=(z in ('OT', 'WELL') or (z == 'castle' and not great_hall) or (z == 'DEAN' and rnd.random() < .55)) or rnd.random() < .25,
+                   roofm='roofR' if (z == 'WELL' or (z == 'OT' and rnd.random() < .15) or (z == 'DEAN' and rnd.random() < .4)) else 'slate')
         return
     if len(rings) > 1:
         flat_poly('lead', rings, top + .02)
@@ -1757,20 +1843,44 @@ def proto_bush():
 
 
 # ---------------- build everything ----------------
-ground()
-rock()
-castle()
+if OLD:
+    ground()
+    rock()
+    castle()
 for k in range(len(BLD)):
     building(k)
-fountain()
-hub()
-bunting()
-proto_tree('proto_tree_b', 23, True)   # the trees on the rock's slopes (the street trees are the game's shared cartoon kit)
-proto_lamp()
-proto_bush()
-TREES = [(t[0], t[2], t[3]) for t in D['tree']]
-LAMPS = [(l[0], l[2]) for l in D['lamp']]
-BUSHES = [(b[0], b[2], b[3]) for b in D['bush']]
+if OLD:
+    fountain()
+    hub()
+    bunting()
+    proto_tree('proto_tree_b', 23, True)   # the trees on the rock's slopes (the street trees are the game's shared cartoon kit)
+    proto_lamp()
+    proto_bush()
+if PLACE == 'dean':
+    # greenery along the Water of Leith: flowering bushes on the banks (instanced by the game, no collision)
+    proto_bush()
+    EXTRA['bushes'] = []
+    for poly in D['water']:
+        r = clean_ring(poly[0])
+        if len(r) < 3:
+            continue
+        sgn = 1 if area2(r) > 0 else -1
+        acc = 0.0
+        for i in range(len(r)):
+            a, c = r[i - 1], r[i]
+            L = hypot(c[0] - a[0], c[1] - a[1])
+            t = (7 - acc) % 7
+            while t < L:
+                x, z = a[0] + (c[0] - a[0]) * t / L, a[1] + (c[1] - a[1]) * t / L
+                nx, nz = (c[1] - a[1]) / L * sgn, -(c[0] - a[0]) / L * sgn
+                bx, bz = x + nx * 2.2, z + nz * 2.2
+                if abs(bx) < 340 and abs(bz) < 340 and bld_at(bx, bz) < 0 and not in_road(bx, bz) and not near_foot(bx, bz, 1.6):
+                    EXTRA['bushes'].append([round(bx, 1), round(bz, 1), round(.7 + ((i * 7 + int(t)) % 5) * .1, 2)])
+                t += 7
+            acc = (acc + L) % 7
+TREES = [(t[0], t[2], t[3]) for t in D.get('tree', [])]
+LAMPS = [(l[0], l[2]) for l in D.get('lamp', [])]
+BUSHES = [(b[0], b[2], b[3]) for b in D.get('bush', [])]
 
 
 def write_glb(path):
@@ -1987,7 +2097,7 @@ if not HAVE_BPY:
         crop(*[float(v) for v in sys.argv[2].split(',')])
     print(write_glb(_out))
     if len(sys.argv) <= 2:
-        json.dump(EXTRA, open(os.path.join(KIT, 'style_edioldtown_extra.json'), 'w'), separators=(',', ':'))
+        json.dump(EXTRA, open(os.path.join(KIT, 'style_edi%s_extra.json' % PLACE), 'w'), separators=(',', ':'))
     raise SystemExit(0)
 
 
