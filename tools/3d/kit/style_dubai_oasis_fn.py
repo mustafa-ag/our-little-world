@@ -147,13 +147,14 @@ for sx in (-1, 1):
     lathe(TRIM, [(0, 0), (.5, 0), (.5, .2), (.32, .35), (.27, .5), (.25, 4.3), (.36, 4.6), (.45, 4.8), (0, 4.8)], (sx * 10.2, .45, D2 + 6.6), 16)
 # the tower: warm sand walls with framed windows (curtains in some), white rounded floor slabs, a balcony along every
 # floor at the front with coral / sunny rails and flower boxes, white pilasters between the bays
+SO2T = mat('so2trim', (240, 228, 212), .5, coat=.25)  # a touch warmer than white: the tower is often backlit (less bloom)
 CURT = [mat('curtP', (255, 150, 170), .8, sheen=.5), mat('curtY', (255, 214, 120), .8, sheen=.5), mat('curtB', (130, 190, 255), .8, sheen=.5)]
 tr = fillet(ccw(rect(-W2 + .8, -D2 + .8, W2 - .8, D2 - .8)), 1.6, 3)
 walls(SO2S, tr, podH, H)
 TE = edges(ccw(rect(-W2 + .8, -D2 + .8, W2 - .8, D2 - .8)))
 for f in range(fl + 1):
     y = podH + f * fh
-    slab(TRIM, fillet(ccw(rect(-W2 - .3, -D2 - .3, W2 + .3, D2 + .3)), 1.8, 3), y - .02, y + .32, .1)
+    slab(SO2T, fillet(ccw(rect(-W2 - .3, -D2 - .3, W2 + .3, D2 + .3)), 1.8, 3), y - .02, y + .32, .1)
     if f == fl:
         break
     for ei, (a, b, L, u, n) in enumerate(TE):
@@ -170,7 +171,7 @@ for f in range(fl + 1):
                 Wl.quad(cm, sc_ - ww / 2, sc_ - ww / 2 + ww * .22, y + .78, y + .75 + (2.0 if front else 1.6) - .05, .055)
                 Wl.quad(cm, sc_ + ww / 2 - ww * .22, sc_ + ww / 2, y + .78, y + .75 + (2.0 if front else 1.6) - .05, .055)
     # front balcony with coloured rail, glass panels and flower boxes
-    rbox(TRIM, 0, y + .45, D2 + .35, SO2W * .9, .22, 1.7, 0, .08, 1)
+    rbox(SO2T, 0, y + .45, D2 + .35, SO2W * .9, .22, 1.7, 0, .08, 1)
     rbox(RAIL, 0, y + 1.0, D2 + 1.12, SO2W * .9 - .2, .9, .06, 0, .02, 1)
     rbox(ACCENTS[0] if f % 2 == 0 else ACCENTS[4], 0, y + 1.47, D2 + 1.12, SO2W * .9, .12, .16, 0, .05, 1)
     for k in range(4):
@@ -182,7 +183,7 @@ for f in range(fl + 1):
 nbF = 9
 for k in range(1, nbF):
     x = -W2 + 1.2 + k * (SO2W - 2.4) / nbF
-    rbox(TRIM, x, podH + (H - podH) / 2, D2 - .7, .3, H - podH, .35, 0, .08, 1)
+    rbox(SO2T, x, podH + (H - podH) / 2, D2 - .7, .3, H - podH, .35, 0, .08, 1)
 for sx in (-1, 1):  # teal corner fins: the building's signature
     rbox(SO2F, sx * (W2 - .5), podH + (H - podH) / 2, D2 - .5, 1.0, H - podH + .6, 1.0, 0, .3, 2)
     rbox(SO2F, sx * (W2 - .5), podH + (H - podH) / 2, -D2 + .5, 1.0, H - podH + .6, 1.0, 0, .3, 2)
