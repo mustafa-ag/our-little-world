@@ -283,8 +283,8 @@ def ball(name, x, y, z, r, m, s=(1, 1, 1), seg=16):
 
 # ---------------- palette (bright, saturated, warm) ----------------
 M = dict(
-    plankA=mat('plankA', (206, 132, 70), .5, coat=.3), plankB=mat('plankB', (194, 122, 64), .5, coat=.3),
-    plankC=mat('plankC', (214, 142, 78), .5, coat=.3),
+    plankA=mat('plankA', (198, 140, 94), .5, coat=.3), plankB=mat('plankB', (184, 128, 86), .5, coat=.3),
+    plankC=mat('plankC', (210, 154, 104), .5, coat=.3),  # the game's Cartoon grade adds saturation: keep the wood a little muted
     tileA=mat('tileA', (246, 240, 228), .3, coat=.3), tileB=mat('tileB', (52, 150, 230), .3, coat=.35),
     wall=mat('wall', (255, 226, 190), .8), wain=mat('wain', (70, 196, 200), .45, coat=.2), skirt=mat('skirt', (255, 250, 242), .4),
     white=mat('white', (252, 250, 246), .35, coat=.2),
