@@ -60,6 +60,21 @@ Each script builds only in its own scene (style_juju, style_moomoo, style_tiger)
   - forehead stripes;
   - a thin ink outline.
 
+## v3 (third pass)
+- **Moomoo's lower face:** the solid black block with an open mouth is gone. It is built in layers on the skin:
+  - a faint stubble shade around the jaw;
+  - a short, trimmed, dark brown chin beard that hugs the chin, with a lighter soft edge and a narrow soul patch;
+  - a neat moustache made of two tapered strokes;
+  - a closed, friendly smile: a soft lip line, a hint of upper lip and a fuller lower lip in natural tones.
+  24,788 tris, 130 KB.
+- **Tiger:** the green patches under the eyes are removed. Each eye now has a thin green iris ring and two white
+  highlights. 17,786 tris, 80 KB.
+- **Retest** (commit 3b3de8d, own tab):
+  - an idle close-up of Moomoo in Downtown;
+  - the anniversary stage 2 transform cutscene, with both heroes and the cartoon Tiger;
+  - the Look switched Cartoon → Bright → Cartoon with the Tiger stage running: Tiger and both heroes swapped correctly.
+  `#dbg` stayed empty.
+
 ## v2 (second pass)
 - **Both:** the white forehead blotch was a specular highlight in the Blender preview material. Previews now use
   roughness .68, no coat and specular .35, and skin roughness is .72. Eye highlights sit inside the iris.
