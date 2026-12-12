@@ -296,17 +296,6 @@ stat('cafe')
 # ---------------- 4. palms, lamps, bus shelter as the game placed them ----------------
 for k in D['kids']:
     g = k.get('g') or ''
-    if g == 'palmT':
-        for i, L in enumerate(k.get('L', [])):
-            palm(L[0], L[2], L[4], seed=i * 13 + 5)
-    if g == 'ASSET.lamp' and k['m'] and k['m'][0] == 'KitMat' and k.get('c'):
-        seen = set()
-        for L in k.get('L', []):
-            key = (round(L[0], 1), round(L[2], 1))
-            if key in seen:
-                continue
-            seen.add(key)
-            street_lamp(L[0], L[2], 1.0, L[3])
     if k['n'] == 'shelter':
         x, y, z, ry = k['p']
         set_frame(x, z, ry)
@@ -326,14 +315,16 @@ for k in D['kids']:
 
 stat('props')
 # ---------------- 5. finish: preview ground (not exported), meshes, renders / export ----------------
-place = finish(sc.collection, 'so2fn')
+node('nbbaked', 'so2fn')
+# palms and street lamps come from the shared cartoon kit (people_v20.js)
+place = [o for e, objs in NODES.values() for o in objs]
 if not globals().get('EXPORT'):
     ground(C)
     for o in finish(sc.collection, 'pv'):
         o['preview'] = 1
 tris = tris_of(place)
 if globals().get('EXPORT'):
-    size = nb_export(sc, EXPORT, place)
+    size = export_nodes(EXPORT)
     result = {'export': EXPORT, 'bytes': size, 'tris': tris, 'objects': len(place), 'n': nb}
 else:
     nb_light(sc, (50, 0, 140), night=bool(globals().get('NIGHT')))

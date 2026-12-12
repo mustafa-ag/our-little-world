@@ -51,7 +51,7 @@ for bi, b in enumerate(C['buildings']):
     A = abs(area2(r)) / 2
     c = centroid(r)
     dist = hypot(c[0] - SP[0], c[1] - SP[1])
-    det = 2 if dist < 150 else 1 if dist < 230 else 0
+    det = 1 if dist < 110 else 0
     seed = bi * 7 + 3
     ONLY = globals().get('ONLY')
     isv = b['h'] <= 11 and A < 400
@@ -67,27 +67,16 @@ for bi, b in enumerate(C['buildings']):
               crown=False, podium=4.0, balconies=True)
         nb['block'] += 1
 
-for k in D['kids']:
-    g = k.get('g') or ''
-    if g == 'palmT':
-        for i, L in enumerate(k.get('L', [])):
-            palm(L[0], L[2], L[4], seed=i * 13 + 5)
-    if g == 'ASSET.lamp' and k.get('c'):
-        seen = set()
-        for L in k.get('L', []):
-            key = (round(L[0], 1), round(L[2], 1))
-            if key in seen:
-                continue
-            seen.add(key)
-            street_lamp(L[0], L[2], 1.0, L[3])
-place = finish(sc.collection, 'noyafn')
+node('nbbaked', 'noyafn')
+# palms and street lamps come from the shared cartoon kit (people_v20.js)
+place = [o for e, objs in NODES.values() for o in objs]
 if not globals().get('EXPORT'):
     ground(C)
     for o in finish(sc.collection, 'pv'):
         o['preview'] = 1
 tris = tris_of(place)
 if globals().get('EXPORT'):
-    size = nb_export(sc, EXPORT, place)
+    size = export_nodes(EXPORT)
     result = {'export': EXPORT, 'bytes': size, 'tris': tris, 'objects': len(place), 'n': nb}
 else:
     nb_light(sc, (50, 0, 140), night=bool(globals().get('NIGHT')))

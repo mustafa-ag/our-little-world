@@ -502,6 +502,38 @@ def finish(col, prefix='nb', sharp_deg=50):
     return objs
 
 
+NODES = {}
+
+
+def node(name, prefix):
+    """everything added since the last finish()/node() becomes one named node (an Empty holding a mesh per material)"""
+    sc = bpy.context.window.scene
+    objs = finish(sc.collection, prefix)
+    e = bpy.data.objects.new(name, None)
+    sc.collection.objects.link(e)
+    for o in objs:
+        o.parent = e
+    NODES[name] = (e, objs)
+    return e
+
+
+def export_nodes(path):
+    import logging
+    sc = bpy.context.window.scene
+    for o in sc.collection.all_objects:
+        o.select_set(False)
+    for e, objs in NODES.values():
+        e.select_set(True)
+        for o in objs:
+            o.select_set(True)
+    logging.disable(logging.INFO)
+    try:
+        bpy.ops.export_scene.gltf(filepath=path, **EXPORT_KW)
+    finally:
+        logging.disable(logging.NOTSET)
+    return os.path.getsize(path)
+
+
 def tris_of(objs):
     return sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs if o.type == 'MESH')
 

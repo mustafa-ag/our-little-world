@@ -165,8 +165,7 @@ node('nbbaked', 'yb')
 yvilla(); node('nbyvilla', 'yv')
 yvilla(True); node('nbyvilla_far', 'yvf')
 yvilla(False, True); node('nbbaba', 'ybaba')
-palm(0, 0, 1.0, seed=7); node('nbpalm', 'palm')
-street_lamp(0, 0, 1.0, 0); node('nblamp', 'lamp')
+# palms and street lamps come from the shared cartoon kit (people_v20.js)
 TRIS = {k: tris_of(v[1]) for k, v in NODES.items()}
 
 if globals().get('EXPORT'):

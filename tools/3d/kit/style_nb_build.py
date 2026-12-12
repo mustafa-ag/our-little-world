@@ -274,6 +274,32 @@ def frond(m, base, yaw, lift, L, s=1.0, droop=.5, n=12, seed=0):
     add(m, V, F)
 
 
+def palm_far(s=1.0, seed=0, h=6.8):
+    rr = random.Random(seed)
+    H = h * s
+    tube(TRUNK, [(0, 0, 0), (.15 * s, H * .5, 0), (.4 * s, H, 0)], [.26 * s, .21 * s, .17 * s], 5)
+    for k in range(7):
+        a = k / 7 * 6.28
+        leafm(PALM if k % 2 else PALMD, (.4 * s, H, 0), a, .25, 2.9 * s, .9 * s, curl=.5, fold=.4, n=4, mw=1)
+
+
+def lamp_far(s=1.0):
+    tube(POLE, [(0, 0, 0), (0, 4.4 * s, 0), (.5, 4.85 * s, 0), (.85, 4.85 * s, 0)], [.09, .07, .06, .06], 4, False)
+    box(LAMP, .85, 4.7 * s, 0, .5, .2, .5)
+
+
+def shape_nodes(node):
+    """palm and street-lamp shapes (near and far) for the game hook to instance at the game's own palms and lamps"""
+    palm(0, 0, 1.0, seed=7)
+    node('nbpalm', 'palm')
+    palm_far(1.0, 7)
+    node('nbpalm_far', 'palmf')
+    street_lamp(0, 0, 1.0, 0)
+    node('nblamp', 'lamp')
+    lamp_far()
+    node('nblamp_far', 'lampf')
+
+
 def street_lamp(x, z, s=1.0, yaw=0.0):
     lathe(POLE, [(0, 0), (.2, 0), (.22, .12), (.14, .3), (.11, .5), (0, .5)], (x, 0, z), 10)
     tube(POLE, [(x, .45, z), (x, 2.6 * s, z), (x, 4.4 * s, z)], [.085, .07, .06], 8, False)
@@ -373,8 +399,8 @@ def villa(r, scheme=0, front=0, detail=2, seed=0, roof='hip', storeys=2, plinth=
                 window(Wl, s, y0, w, 1.45, GLASSW if (si + fl + seed) % 3 == 0 else GLASS, cross=True,
                        shutters=shut if (fl == storeys - 1 and detail >= 2) else None, lintel=None, detail=detail)
         if isfront:
-            door(Wl, L / 2, col=acc, canopy=None if storeys > 1 else TRIM)
-            if storeys > 1:
+            door(Wl, L / 2, col=acc, canopy=None if (storeys > 1 and detail >= 1) else TRIM, lamp_=detail >= 1, steps=detail >= 1)
+            if storeys > 1 and detail >= 1:
                 # balcony over the door, on chunky brackets, white balustrade with posts
                 bw = min(4.2, L - 2)
                 yb = plinth + fh
@@ -413,11 +439,17 @@ def villa(r, scheme=0, front=0, detail=2, seed=0, roof='hip', storeys=2, plinth=
         walls(wall, po, H - .3, H + .9)
         walls(wall, pi_, H, H + .9, outward=False)
         cap(TRIM, offset(rf, .2), H + .9, True, holes=[pi_[::-1]])
-        walls(TRIM, offset(rf, .2), H + .78, H + .9)
-        slab(acc, offset(rf, .14), H - .55, H - .3, .04)  # coloured frieze
+        if detail >= 1:
+            walls(TRIM, offset(rf, .2), H + .78, H + .9)
+        if detail >= 1:
+            slab(acc, offset(rf, .14), H - .55, H - .3, .04)  # coloured frieze
+        else:
+            walls(acc, offset(rf, .14), H - .55, H - .3)
         # rooftop: stair bulkhead with a little dome, water tank
         cx, cz, ux, uz, hu, hv = obb(r)
-        rbox(wall, cx + ux * hu * .45, H + 1.3, cz + uz * hu * .45, 2.4, 2.6, 2.4, atan2(ux, uz), .2, 1)
+        rbox(wall, cx + ux * hu * .45, H + 1.3, cz + uz * hu * .45, 2.4, 2.6, 2.4, atan2(ux, uz), .2, 1 if detail >= 1 else 0)
+        if detail < 1:
+            return
         lathe(TRIM, [(0, 0), (1.0, 0), (.95, .35), (.6, .75), (0, .85)], (cx + ux * hu * .45, H + 2.6, cz + uz * hu * .45), 10)
         lathe(POTW, [(0, 0), (.5, 0), (.55, .9), (.45, 1.1), (0, 1.15)], (cx - ux * hu * .4, H + .05, cz - uz * hu * .4), 8)
 
@@ -488,6 +520,8 @@ def block(r, h, scheme=0, front=None, detail=2, seed=0, shops=True, crown=False,
             else:
                 if (k % 2 == 0 and detail >= 1) or detail >= 2:
                     window(Wl, s, 1.1, min(1.6, bay - 1.0), 2.0, GLASS, detail=0, cross=False)
+                elif detail < 1 and k % 2 == 0:
+                    Wl.quad(GLASS, s - .7, s + .7, 1.1, 3.0, .04)
         # upper floors
         if indiv:
             for fl in range(nfl):
@@ -522,7 +556,7 @@ def block(r, h, scheme=0, front=None, detail=2, seed=0, shops=True, crown=False,
     ob = obb(r)
     yaw = atan2(ob[2], ob[3])
     rbox(wall, cx, top + 1.6, cz, min(5, ob[4]), 3.2, min(4, ob[5]), yaw, .25, 1)
-    for k in range(min(6, int(perim / 18))):
+    for k in range(min(6 if detail >= 1 else 2, int(perim / 18))):
         a = rr.random() * 2 - 1
         b = rr.random() * 2 - 1
         x = cx + ob[2] * a * ob[4] * .6 - ob[3] * b * ob[5] * .5

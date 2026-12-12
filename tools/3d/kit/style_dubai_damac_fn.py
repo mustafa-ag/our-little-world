@@ -118,11 +118,11 @@ def climber(Wl, s, ytop, seed=0, far=False):
     path = [Wl.p(s + .2 * sin(k), k * ytop / 5, .15) for k in range(6)]
     tube(WOODD, path, .07, 5)
     for k in range(5):
-        x, y, z = Wl.p(s + rr.uniform(-.6, .6), 1.0 + k * (ytop - 1) / 4.5, .4)
-        blob(LEAF if k % 2 else LEAFD, x, y, z, .55, (1.2, .9, .6), 1, seed + k)
-        for j in range(4):
+        x, y, z = Wl.p(s + rr.uniform(-.6, .6), 1.0 + k * (ytop - 1) / 4.5, .45)
+        blob(LEAF if k % 2 else LEAFD, x, y, z, .7, (1.25, .95, .6), 1, seed + k)
+        for j in range(7):
             a = rr.random() * 6.28
-            flower(BOUG, x + cos(a) * .45 * abs(Wl.u[0]) + Wl.n[0] * .35, y + sin(a) * .4, z + cos(a) * .45 * abs(Wl.u[1]) + Wl.n[1] * .35, .24)
+            flower(BOUG, x + cos(a) * .45 * abs(Wl.u[0]) + Wl.n[0] * .35, y + sin(a) * .4, z + cos(a) * .45 * abs(Wl.u[1]) + Wl.n[1] * .5, .3)
 
 
 def gable_roof(m, edge_m, cx, cz, hu, hv, y, rise, thick=.18, along_z=True):
@@ -439,8 +439,7 @@ th_c(True); node('nbth_c_far', 'thcf')
 mama(); node('nbmama', 'mama')
 bush_node(); node('nbbush', 'bush')
 umbrella_node(); node('nbumb', 'umb')
-palm(0, 0, 1.0, seed=7); node('nbpalm', 'palm')
-street_lamp(0, 0, 1.0, 0); node('nblamp', 'lamp')
+# palms and street lamps come from the shared cartoon kit (people_v20.js)
 TRIS = {k: tris_of(v[1]) for k, v in NODES.items()}
 
 if globals().get('EXPORT'):
