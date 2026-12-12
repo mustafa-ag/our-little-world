@@ -1328,6 +1328,8 @@ def finish(sc, key, PV=(), views=None, sun=(0, 48, 150)):
     meshes = flush()
     if globals().get('EXPORT'):
         return export_place(meshes, EXPORT)
+    if globals().get('FINISH_HOOK'):
+        FINISH_HOOK()
     roots = build_kit(sc)
     for name, (root, os_) in roots.items():
         root.location = G(0, -500, 0)
