@@ -238,11 +238,11 @@ def palm(x, y, s=1.0, lean=.25, turn=0.0):
     for k in range(12):
         a = k / 12 * 2 * math.pi + random.uniform(-.12, .12)
         L = 3.1 + random.uniform(-.3, .5)
-        lift = .75 if k % 3 == 0 else .35  # some fronds stand up, most arch over and droop
-        droop = .32 + random.uniform(0, .1)
+        lift = .8 if k % 3 == 0 else .45  # some fronds stand up, most arch over and droop
+        droop = .19 + random.uniform(0, .06)
         dirv = Vector((math.cos(a), math.sin(a), 0))
         pts = []
-        n = 15
+        n = 18
         for i in range(n + 1):
             u = i / n
             pts.append(top + dirv * u * L + Vector((0, 0, lift * u * L - droop * (u * L) ** 2)))
@@ -251,12 +251,12 @@ def palm(x, y, s=1.0, lean=.25, turn=0.0):
             u = i / n
             tang = (pts[i + 1] - pts[i - 1]).normalized()
             side = tang.cross(Vector((0, 0, 1))).normalized()
-            ln = (1.15 - .75 * u) * (.7 + .3 * math.sin(math.pi * min(1, u * 1.6)))
+            ln = (1.05 - .7 * u) * (.7 + .3 * math.sin(math.pi * min(1, u * 1.6)))
             for sd in (-1, 1):
-                d = (side * sd * .8 + tang * .45 + Vector((0, 0, -.55))).normalized()  # leaflets hang down in a V
-                leaf_into(bl if (i + sd) % 3 else br, pts[i], d, sd, ln, .16)
+                d = (side * sd * .85 + tang * .5 + Vector((0, 0, -.32))).normalized()  # leaflets angle down in a V
+                leaf_into(bl if (i + sd) % 3 else br, pts[i], d, sd, ln, .2)
     for pts in rach:
-        o = tube_n('rachis', pts, [.05 * (1 - .8 * i / 15) + .008 for i in range(16)], C['leafD'], 5); o.parent = g
+        o = tube_n('rachis', pts, [.05 * (1 - .8 * i / 18) + .008 for i in range(19)], C['leafD'], 5); o.parent = g
     for bm_, m in ((bl, C['leaf']), (br, C['leafD'])):
         o = bm_obj('leaf', bm_, m)
         o.parent = g
