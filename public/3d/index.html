@@ -6565,19 +6565,20 @@ function mhPut(old){const put=g=>{if(LOC!==A2.HOUSE)return;for(const o of old)o.
 // prototype each in the GLB and are instanced here at the places the game already puts them (same collision).
 // Collision (blds), groundAt, lands, people, cars, hearts, markers and mission things are untouched.
 // At night the lit windows and the lamps glow and a few warm lights follow her round.
-const EO_TREES=[[185.2,185,1.17],[199.4,177.3,0.92],[213.5,169.7,1.04],[227.6,162.1,1.11],[241.6,154.5,1.04],[256.1,147.2,1.07],[-362.4,-364.3,0.97],[-297.9,362.1,0.93],[-318,366.7,0.9],[-301.3,346.8,1.06],[-272.1,196.1,1.17],[-270.3,69.4,0.95],[-280.9,81.4,0.94],[-291.6,93.3,0.85],[-281.4,102.4,0.93],[-302.2,105.3,1.02],[-304.4,126.4,0.93],[-219.1,205.2,0.93],[-209.8,192.2,1.16],[-200.4,179.2,1.02],[-191,166.3,1.17],[-172.3,140.3,1.17],[-183.4,132.4,1.17],[-185.4,372.6,1.19],[-378.4,108.4,1.09],[178.1,364.2,0.93],[177.6,348.2,1.05],[177.1,332.2,1.12],[189.4,325.7,1.1],[187.6,312.2,0.86],[203.9,310.9,1.17],[220,309.9,1.09],[-324,-378.2,1.15],[-339.3,-373.5,1.18],[-354.6,-368.8,1],[-354.3,-170.6,1.1],[-369.7,-166.1,0.99],[-24.8,268.6,0.92],[-9.7,262,0.9],[5.2,256,1.05],[20.8,250.4,1.18],[120.2,242.8,0.92],[111.9,229.6,0.91],[166.4,196,1.03],[-342.7,-247.4,1.03],[-379.9,-306.1,0.98],[-365,-310.8,0.86],[-345.6,-369.3,1.04],[-219.1,229.2,1.1],[-204.6,236,0.93],[-190.1,242.8,1],[-175.8,249.5,1.12],[-163,257.5,1.17],[-155.4,246.3,1.09],[-36.6,292.3,0.86],[-333.3,167.1,1.06],[-328,183.9,1.16],[-339.8,249.4,0.9],[-319.2,249,0.89],[-344.4,240.2,0.85],[-355.4,192.1,1.18],[-357.8,174.9,0.9],[-338.3,157.6,1.09],[-358.8,158.9,1.01],[-315.6,268.5,1],[-318.7,252.8,1.12],[-341.7,138.2,1],[-361.9,142.2,0.93],[-378.1,-361,1.19],[-348.3,-265.3,1.17],[-368,-259.2,0.89],[-353.1,-280.6,1.06],[-372.7,-274.5,0.88],[-357.7,-295.9,1.08],[-136.9,325.7,1.02],[-176,-161.9,1.19],[-161.1,-169.8,1.16],[-146.3,-139.9,0.93],[-174.3,-139.2,0.97],[-377.2,-45.3,1],[-375.9,206.8,1.16],[-372.1,-278.9,0.92],[-374.4,-281.8,0.99],[-371.3,-343.9,0.99]];
 const EO_LAMPS=[[192,197.2],[185.9,186.4],[234.2,174.5],[228.3,163.5],[256.8,148.6],[-302.9,347.1],[-319.9,350.5],[-276.7,207.2],[-272.7,197.6],[-247.2,219.5],[-243.2,210],[-279.7,82.4],[-272,89.4],[-301,106.4],[-305.3,125.1],[-220.4,204.3],[-228.8,198.2],[-201.7,178.3],[-210.1,172.2],[-183,152.3],[-191.4,146.3],[-158.8,354.9],[-206.3,368.9],[-199.9,379.5],[-369.9,121],[-377.1,107.4],[-274.4,324.3],[-274.6,311.9],[-258.7,311.6],[-226.5,323.7],[-226.5,311.3],[189.6,347.9],[179.2,348.2],[189.2,324.1],[187.8,313.8],[-323.5,-376.6],[-319.9,-364.8],[-354.1,-367.3],[-350.5,-355.5],[-354.8,-172.1],[-18.7,281.2],[-24.1,270],[-9.1,263.5],[5.8,257.4],[21.2,252],[52.1,242.1],[68.2,238.6],[119.3,241.4],[112.7,230.9],[-144,322.4],[-352.2,-208.1],[-344.3,-246.9],[-360.9,-241.8],[-203.9,234.5],[-199.5,225.1],[-175.1,248.1],[-170.4,238.8],[-162.1,256.2],[-156.3,247.6],[-50.7,299.1],[-57.6,288.8],[-37.4,290.9],[-43.6,280.1],[-329.6,184.3],[-321.1,233],[-353.9,191.8],[-356.2,174.8],[-310.9,300.1],[-327.9,303.6],[-317.2,268.8],[-334.2,272.2],[-308.2,322.7],[-299.6,331.6],[-377.3,-359.6],[-371.3,-348.7],[-354.6,-280.1],[-371.2,-275],[-136.1,327.1],[-145.9,-153.9],[-177.8,-139.2],[-374.9,-98.7],[-379.4,206.8],[-375,-359.9],[-374.8,-343.9],[-281.9,-374.4],[261.9,-66.0]];
 const EO_BUSHES=[[-65.9,-126.2,0.93],[-56.3,-123.8,0.99],[-39.5,-121.4,0.76],[-34.7,-116.6,0.94],[-39.5,-114.2,0.94],[-32.3,-114.2,0.72],[-13.1,-109.4,0.72],[-10.7,-107,0.98],[-65.9,-104.6,0.76],[-15.5,-104.6,1.01],[-77.9,-102.2,0.93],[1.3,-95,0.89],[3.7,-85.4,0.93],[18.1,-78.2,0.79],[-94.7,-75.8,0.73],[-97.1,-71,0.81],[63.7,-68.6,0.93],[66.1,-66.2,0.84],[-111.5,-56.6,0.76],[94.9,-51.8,0.97],[78.1,-47,0.76],[82.9,-42.2,0.71],[116.5,-23,0.88],[-118.7,-20.6,0.88],[176.5,-20.6,0.96],[198.1,-20.6,0.77],[-116.3,-18.2,0.74],[157.3,-18.2,0.75],[188.5,-8.6,0.73],[190.9,-6.2,0.91],[164.5,-3.8,0.75],[159.7,-1.4,0.87],[186.1,3.4,0.77],[-121.1,5.8,0.91],[217.3,5.8,0.98],[186.1,17.8,0.75],[202.9,20.2,0.86],[154.9,29.8,0.83],[157.3,32.2,0.72],[-109.1,39.4,0.72],[121.3,68.2,0.89],[111.7,73,0.88],[140.5,73,0.72],[109.3,77.8,0.77],[-61.1,80.2,0.98],[97.3,80.2,1],[-58.7,82.6,0.83],[-39.5,94.6,0.92],[-32.3,94.6,0.88],[20.5,97,0.71],[34.9,97,0.71],[37.3,99.4,0.85],[58.9,99.4,0.93],[73.3,99.4,0.74],[34.9,104.2,1.01]];
 const EO_TREES2=[[56.1,12.96,106.2,1.06],[-107.2,10.45,-77.0,0.92],[-63.6,12.62,95.8,1.16],[-122.6,14.18,-3.9,0.91],[10.1,13.72,-103.1,1.02],[-115.9,14.94,27.8,1.04],[123.2,9.41,-38.0,0.87],[-83.3,13.61,-105.9,0.88],[111.9,3.72,-41.1,1.16],[71.4,13.38,107.6,0.86],[90.5,14.51,102.1,1.17],[-76.0,11.88,-117.3,0.89],[151.0,11.0,62.8,1.01],[142.8,9.58,71.8,0.9],[-34.6,15.16,-125.5,1.01],[128.1,7.08,-28.6,0.86],[-12.9,9.91,-118.4,1.06],[129.9,12.72,74.2,1.06],[8.0,4.44,110.2,1.12],[-48.5,12.24,97.8,1.09],[162.5,4.23,54.8,0.95],[-11.9,5.32,108.9,0.86],[65.5,12.16,-71.4,0.93],[-122.4,10.65,-35.6,1.02],[-92.3,10.23,76.7,1.08],[-119.3,4.83,16.9,1.17],[-6.0,13.61,-110.0,0.89],[26.4,6.74,-92.0,1.07],[1.7,2.61,114.1,1.1],[-112.9,7.35,-64.5,1.19],[89.0,12.85,-53.6,1.15],[99.5,8.98,-47.2,0.99],[-21.7,9.33,107.3,0.96],[-120.6,2.6,-57.3,1.11],[78.8,2.84,-57.8,1.14],[-124.7,7.15,-46.0,1.12],[-122.0,13.88,7.7,1.16],[163.8,4.11,40.0,1.1],[47.8,6.0,-80.6,1.02],[-35.9,8.55,106.4,1.17],[56.0,8.17,-72.5,1.0],[-58.3,9.49,-131.8,0.92],[-98.3,15.03,61.4,0.99],[-98.8,14.46,-86.3,0.9],[63.9,13.26,106.6,0.87]];// [x,y,z,scale] on the rock slopes (no collision: nobody walks up there)
 const EO_LANT=[[139.3,3.54,315.56],[127.36,3.54,317.39],[110.86,3.54,320.89],[92.71,3.54,327.94],[173.44,3.54,321.23],[352.63,3.54,31.82],[330.68,3.54,41.38],[338.97,3.54,86.81],[327.67,3.54,93.19],[300.67,3.54,107.36],[282.9,3.54,112.74],[276.48,3.54,116.47],[267.31,3.54,115.87],[174.81,3.54,137.93],[170.06,3.54,124.43],[170.37,3.54,139.97],[184.93,3.54,153.77],[204.52,3.54,144.75],[216.32,3.54,139.6],[240.01,3.54,129.76],[309.53,3.54,-5.36],[299.86,3.54,-16.5],[262.21,3.54,8.41],[283.0,3.54,22.73],[262.15,3.54,8.04],[227.56,3.54,-39.3],[232.73,3.54,-60.26],[288.63,3.54,-93.33],[360.46,3.54,-74.35],[348.93,3.54,-40.27],[337.69,3.54,-35.18],[-275.09,3.54,-94.69],[-300.84,3.54,-82.84],[183.71,3.54,202.41],[212.24,3.54,240.75],[162.18,3.54,222.14],[167.01,3.54,212.18],[107.5,3.54,169.17],[135.1,3.54,219.06],[127.45,3.54,215.99],[162.37,3.54,194.26],[157.33,3.54,205.12],[35.21,3.54,258.59],[49.26,3.54,254.17],[28.2,3.54,261.24],[67.2,3.54,174.15],[52.2,3.54,174.15],[121.68,3.54,227.85],[113.94,3.54,227.26],[127.77,3.54,219.66],[129.02,3.54,234.93],[105.48,3.54,199.74],[90.62,3.54,194.09],[102.27,3.54,187.16],[117.01,3.54,191.18],[146.14,3.54,240.76],[82.2,3.54,248.3],[-19.33,3.54,283.68],[-5.3,3.54,275.52],[7.75,3.54,269.57],[321.24,3.54,38.25],[306.18,3.54,-1.58],[268.78,3.54,33.42],[255.06,3.54,-3.55],[262.38,3.54,-11.4],[272.03,3.54,-55.49],[282.39,3.54,-48.82],[285.89,3.54,-32.62],[278.06,3.54,-22.83],[259.86,3.54,-20.78],[252.72,3.54,-50.73],[291.63,3.54,110.93],[252.58,3.54,118.31],[248.77,3.54,126.05],[265.98,3.54,62.56],[336.22,3.54,37.32],[323.36,3.54,34.99],[203.46,3.54,192.6],[204.05,3.54,211.24],[211.48,3.54,215.67],[217.2,3.54,216.84],[202.93,3.54,237.87],[309.0,3.54,103.69],[212.43,3.54,210.74],[193.9,3.54,197.31],[353.93,3.54,33.73],[270.07,3.54,-83.82],[263.86,3.54,-75.32],[286.5,3.54,-53.59],[283.82,3.54,-61.01],[305.63,3.54,-25.96],[289.77,3.54,-41.74],[318.37,3.54,-28.68],[326.19,3.54,-31.17],[319.32,3.54,-43.14],[302.93,3.54,-1.31],[219.09,3.54,251.25],[98.41,3.54,247.45],[275.06,3.54,-4.25],[290.84,3.54,18.64],[277.16,3.54,11.55],[274.93,3.54,14.43],[-180.89,3.54,-255.77],[-265.36,3.54,-277.03],[-251.94,3.54,-233.87],[-264.79,3.54,-229.88],[-251.47,3.54,-281.25],[-239.34,3.54,-237.77],[-213.29,3.54,-245.77],[-236.49,3.54,-285.8],[-221.54,3.54,-290.35],[-197.89,3.54,-250.47],[-166.87,3.54,-291.46],[-160.77,3.54,-270.86],[-169.09,3.54,-259.37],[-207.36,3.54,-294.0],[-227.03,3.54,-241.59],[121.45,3.54,197.9],[97.79,3.54,204.98],[112.74,3.54,202.63],[122.88,3.54,209.66],[116.72,3.54,214.65],[105.25,3.54,211.65],[97.85,3.54,221.04],[100.5,3.54,228.85],[104.55,3.54,232.03],[97.92,3.54,236.45],[90.15,3.54,228.76],[89.95,3.54,214.06],[141.85,3.54,214.72],[-284.4,3.54,-158.58],[-292.37,3.54,-155.21],[-291.29,3.54,-161.62],[115.14,3.54,182.05],[109.63,3.54,167.43],[172.28,3.54,145.73],[172.65,3.54,155.59],[-164.72,3.54,-282.86],[-187.03,3.54,-253.88],[47.51,3.54,189.45],[63.14,3.54,189.25],[78.78,3.54,189.05],[87.25,3.54,194.79],[78.99,3.54,200.75],[63.36,3.54,200.95],[47.72,3.54,201.15],[-22.86,3.54,187.55],[-16.2,3.54,183.01],[-22.94,3.54,178.65],[-30.85,3.54,169.56],[-21.88,3.54,160.3],[-4.83,3.54,160.2],[4.32,3.54,170.42],[4.47,3.54,189.87],[32.71,3.54,201.35],[18.31,3.54,201.55],[10.5,3.54,196.61],[14.31,3.54,177.0],[8.55,3.54,170.26],[39.06,3.54,176.61],[36.6,3.54,182.25],[100.73,3.54,180.96],[252.86,3.54,-71.92],[246.96,3.54,-68.12],[238.73,3.54,-78.03],[228.37,3.54,-70.88],[304.54,3.54,-67.53],[322.1,3.54,-124.28],[351.23,3.54,-119.55],[50.12,3.54,242.17],[38.05,3.54,246.23],[37.81,3.54,204.95],[57.93,3.54,203.8],[74.2,3.54,203.3],[86.6,3.54,207.64],[87.15,3.54,231.14],[78.4,3.54,236.9],[66.31,3.54,238.15],[58.34,3.54,238.38]];// the wall lanterns [x,y,z]
+const EO_LAMPS2=[[121.86,38,29.12],[145.29,28.52,23.88],[168.71,21.72,18.64],[192.13,14.93,13.4],[215.55,8.13,8.16],[116.28,38,4.14],[139.7,28.52,-1.1],[163.12,21.72,-6.34],[186.54,14.93,-11.58],[209.96,8.13,-16.82]];// lamps along the esplanade [x,y,z]
 const EO={hid:[],lights:[],mats:{},night:null,root:null};
 function eoKeep(o){if(o.isLight)return true;const u=o.userData||{};if(u.id||u.r||u.ppl||u.npc||u.gem)return true;
  if(typeof markers!=='undefined'&&markers.includes(o))return true;if(typeof pickups!=='undefined'&&pickups.includes(o))return true;
  if(typeof hearts!=='undefined'&&hearts.includes(o))return true;if(typeof traffic!=='undefined'&&traffic.includes(o))return true;
  if(EDC&&o===EDC.fGroup)return true;// the fountain: only its solid parts go (in eoPut), its water veils stay
- // parked cars (kit car meshes) stay; the street lamps (same kit material, but tall) go
- if(o.isMesh&&o.material&&/^(CV_|KitMat)/.test(o.material.name||'')){if(!o.geometry.boundingBox)o.geometry.computeBoundingBox();const b=o.geometry.boundingBox;return b.max.y-b.min.y<2.6}
- let car=false;o.traverse(c=>{if(c.material&&/^CV_/.test(c.material.name||''))car=true});return car}
+ // the shared street kit (trees, lamps, parked cars) stays: people_v20.js swaps it for its cartoon kit everywhere
+ let kit=false;const T=typeof MATS!=='undefined'&&MATS.tree;
+ o.traverse(c=>{if(kit||!c.isMesh)return;if(c.userData&&c.userData.fn0){kit=true;return}const g=typeof fnkOrigGeo==='function'?fnkOrigGeo(c):c.geometry;
+  if(T&&(g===T.trunk||g===T.crown))kit=true;else if(c.material&&/^(CV_|KitMat)/.test(c.material.name||''))kit=true});return kit}
 function eoInst(m,name,list,more){const p=m.getObjectByName(name);if(!p)return;if(!more)p.visible=false;const meshes=[];p.traverse(c=>{if(c.isMesh)meshes.push(c)});
  const M=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3(),v=new THREE.Vector3();
  for(const c of meshes){const im=new THREE.InstancedMesh(c.geometry,c.material,list.length);list.forEach((t,i)=>{q.setFromAxisAngle(UP,t[3]||0);s.setScalar(t[4]||1);v.set(t[0],t[1],t[2]);M.compose(v,q,s);im.setMatrixAt(i,M)});
@@ -6594,10 +6595,9 @@ fnPlace('edinburgh_oldtown',{url:'models/edioldtown_fn.glb',
    if(/^(pave|setts|grass|path|court|soil)$/.test(n)){mt.polygonOffset=true;mt.polygonOffsetFactor=n==='pave'?3:n==='setts'?2:n==='grass'?1:0;mt.polygonOffsetUnits=mt.polygonOffsetFactor*2;o.castShadow=false}
    if(n==='water'){mt.envMapIntensity=1.4;o.castShadow=false}
    if(/^(glass|glassL|lampG|frame|trim|pot|gold|kerb|plinth|leafD|fl[A-Z]|door[A-Z]|shop[A-Z])$/.test(n))o.castShadow=false});
-  eoInst(m,'proto_tree_a',EO_TREES.filter(t=>Math.floor(t[0]*7)%3).map(t=>[t[0],0,t[1],t[0]*1.7,t[2]]));
-  eoInst(m,'proto_tree_b',EO_TREES.filter(t=>!(Math.floor(t[0]*7)%3)).map(t=>[t[0],0,t[1],t[0]*1.7,t[2]]));
-  eoInst(m,'proto_lamp',EO_LAMPS.map(t=>[t[0],0,t[1],0,1]));
-  eoInst(m,'proto_tree_b',EO_TREES2.map(t=>[t[0],t[1],t[2],t[0]*2.3,t[3]]),true);
+  // the street trees and lamps are the shared cartoon kit (people_v20.js); only the place's own ones are instanced here
+  eoInst(m,'proto_lamp',EO_LAMPS2.map(t=>[t[0],t[1],t[2],0,1]));
+  eoInst(m,'proto_tree_b',EO_TREES2.map(t=>[t[0],t[1],t[2],t[0]*2.3,t[3]]));
   eoInst(m,'proto_bush',EO_BUSHES.map(t=>[t[0],(EDC?ediGround(t[0],t[1]):0)-.2,t[1],t[0],t[2]*1.3]));
   // the Ross Fountain: hide the game's solid parts and its dark water, keep the animated veils
   EO.hid=[];if(EDC&&EDC.fGroup)for(const c of EDC.fGroup.children){if(c.visible&&c.material!==EDC.fMat){c.visible=false;EO.hid.push(c)}}
@@ -6609,7 +6609,7 @@ fnPlace('edinburgh_oldtown',{url:'models/edioldtown_fn.glb',
   eoNight();eoLamps(true)},
  undo(m){for(const c of EO.hid)c.visible=true;EO.hid=[];for(const l of EO.lights)l.parent&&l.parent.remove(l);EO.lights=[];EO.root=null;EO.mats={}}});
 // the two following lights sit on the street lamps nearest to her (checked twice a second)
-const EO_SRC=EO_LAMPS.map(l=>[l[0],4.7,l[1]]).concat(EO_LANT);
+const EO_SRC=EO_LAMPS.map(l=>[l[0],4.7,l[1]]).concat(EO_LAMPS2.map(l=>[l[0],l[1]+4.7,l[2]]),EO_LANT);
 function eoLamps(force){if(!EO.lights.length)return;const t=performance.now();if(!force&&t-(EO.lt||0)<500)return;EO.lt=t;const P=her.position;
  const near=EO_SRC.map(l=>[l,Math.hypot(l[0]-P.x,l[2]-P.z)]).sort((a,b)=>a[1]-b[1]);
  for(let i=1;i<4;i++){const l=near[i-1]&&near[i-1][0];if(l)EO.lights[i].position.set(l[0],l[1]+.2,l[2])}}
@@ -6630,6 +6630,164 @@ fnPlace('fadwa_flat_in',{url:'models/fadwaflat_fn.glb',
   EF.lights=[];for(const [c,i,d,x,y,z] of[[0xffd9a8,6,20,0,2.8,12],[0xffd9a8,4,14,0,2.8,3],[0xffd2a0,8,20,0,3.2,31],[0xffb070,3,6,-6.6,1.2,34.9],[0xff9040,3,6,6.4,.6,33.7],[0xa8c0ff,3,9,-1,2.4,36.6]]){
    const l=new THREE.PointLight(c,i,d,1.6);l.position.set(x,y,z);cityGroup.add(l);EF.lights.push(l)}},
  undo(m){for(const l of EF.lights)l.parent&&l.parent.remove(l);EF.lights=[]}});
+
+// ---------- v20 people: the things that appear in every place, in the Cartoon look (Menu → Look = Cartoon) ----------
+// Swapped in globally while FN.on, restored by fnSet(false); Bright and Realistic are untouched.
+//  - NPCs: models/kit_people_fn.glb (tools/3d/kit/style_people_fn.py): chunky toy bodies with big heads and glossy eyes,
+//    proper hands, sneakers with soles, kandura / abaya / hijab / ghutra, coats, scarves, winter hats, glasses, a wrap.
+//    Same skeleton, part names and colour slots as kit_people.glb, so the same bake, animations and 2 LODs apply.
+//    Family looks (FN_FAM): Mama (blonde bun, round glasses, dark blue, blue wrap), Baba (clean-shaven, black hair),
+//    Fadwa (hijab), Shan and Nor (for when they are placed). Juju and Moomoo are not touched.
+//  - Cars: models/kit_cars_fn.glb (style_cars_fn.py): bubbly toy cars with round headlight eyes, same wheel positions.
+//  - Street props: models/kit_props_fn.glb (style_props_fn.py): palms with real fronds, puffy trees, bushes, hedges,
+//    lamps, benches, bins, bollards, potted plants, cafe tables.
+// How: kit sources (KIT.g / KIT.obj, the car type cache KC.T, lamp and swap caches) are switched, then every mesh in
+// the scene whose geometry is one of the originals is pointed at its cartoon twin (and back). Instancing and LOD sets
+// stay exactly as built; only geometry / material references change.
+const FNK={url:{p:'models/kit_people_fn.glb',c:'models/kit_cars_fn.glb',r:'models/kit_props_fn.glb'},ok:false,loading:false,on:false,
+ pk:{},g:{},obj:{},g0:null,obj0:null,geo:{},rules:null,byFrom:new Map(),byTo:new Map(),T0:null,Tf:null,lamp0:null,lampF:null,sw0:null,swF:null,
+ leaf:null,scrub:null,empty:null,uPaint:{value:0}};
+const FN_FAM={
+ mama:{male:0,hair:'bun',hairCol:'#ecd28e',skin:'#f3cfab',top:'#1f2a44',sleeve:'long',bottom:'skirt',skirtLen:.95,bot:'#24365e',shoe:'#2a2a30',glasses:1,wrap:'#3d6fb6',cover:null},
+ baba:{male:1,hair:'short',hairCol:'#1a1612',skin:'#efc59d',top:'#5cb06d',sleeve:'short',bottom:'trousers',bot:'#2f3440',shoe:'#3a2b22',beard:0,grey:0,cover:null},
+ fadwa:{male:0,cover:'#b98aa8',hairCol:'#2a1c14',skin:'#d39d74',top:'#e2637a',sleeve:'long',bottom:'trousers',bot:'#3a2b3a',shoe:'#f4f4f4'},
+ shan:{male:1,hair:'short',hairCol:'#17100b',skin:'#b07a52',top:'#e8a33c',sleeve:'long',bottom:'trousers',bot:'#3b4a66',shoe:'#f4f4f4',cover:null},
+ nor:{male:1,hair:'short',hairCol:'#17100b',skin:'#a87450',top:'#3f8fd8',sleeve:'short',bottom:'trousers',bot:'#c8b89a',shoe:'#2a2a2a',beard:1,cover:null}};
+// the brothers have no NPC entry in gamedata yet: their looks are ready for whoever places them (personV16({id:'shan',name:'Shan'}))
+try{PPL_LOOKS.shan=PPL_LOOKS.shan||{male:1,hair:'short',top:'#e8a33c',sleeve:'long',bottom:'trousers'};PPL_LOOKS.nor=PPL_LOOKS.nor||{male:1,hair:'short',top:'#3f8fd8',sleeve:'short',bottom:'trousers',beard:1}}catch(e){}
+function fnkHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+// clothes colours: a bit brighter and more saturated, like painted toys (near-white and near-black stay)
+function fnkBright(hex,k=1){const c=new THREE.Color(hex),h={};c.getHSL(h);if(h.l>.9||h.l<.09)return hex;
+ h.s=Math.min(1,Math.max(h.s,.42*k)+.12);h.l=Math.min(.7,Math.max(.32,h.l*1.12+.04));return '#'+c.setHSL(h.h,h.s,h.l).getHexString()}
+const FNK_SCARF=['#f2c14e','#e4572e','#3f8a5a','#4a90d9','#c94f7c','#f4f1ea','#7b61ff'];
+function fnkLook(L,key){const o=Object.assign({},L);key=key||'';
+ const id=key.startsWith('npc:')?key.slice(4):null;if(id&&FN_FAM[id])return Object.assign(o,FN_FAM[id]);
+ let s=fnkHash(key+'|'+(L.top||'')+(L.skin||''));const r=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296};
+ if(!o.robe){o.top=fnkBright(o.top||'#8899aa');o.bot=fnkBright(o.bot||'#333a45',.7);if(o.coat)o.coat=fnkBright(o.coat,.9)}
+ if(o.cover&&!o.male&&!o.robe)o.cover=fnkBright(o.cover,.8);
+ if(id)return o;
+ const cold=/:(uk|scot|eu):/.test(key)||/^heist:/.test(key)||(!!o.coat&&!/:gulf:/.test(key));
+ if(cold&&!o.robe&&r()<.55)o.scarf=FNK_SCARF[(r()*FNK_SCARF.length)|0];
+ if(cold&&!o.cover&&r()<.3)o.hat=1;
+ if(!o.robe&&r()<.45)o.shoe=['#f4f4f4','#ff6f61','#3ec1d3','#2a2a2a'][(r()*4)|0];
+ return o}
+// ---------- people kit ----------
+function fnkPkLoad(gltf){gltf.scene.updateMatrixWorld(true);gltf.scene.traverse(o=>{if(!o.isMesh||!/^ppl_/.test(o.name))return;const g=o.geometry;
+  if(o.isSkinnedMesh){g.userData.joints=o.skeleton.bones.map(b=>b.name);g.applyMatrix4(o.bindMatrix)}else g.applyMatrix4(o.matrixWorld);g.userData.keep=1;FNK.pk[o.name.slice(4)]=g})}
+function fnkParts(L){const p=pkParts(L),s=L.male?'m':'f';p.push('sole_'+s);
+ if(L.glasses)p.push('glasses');if(L.wrap)p.push('wrap');if(L.scarf)p.push('scarf');if(L.hat&&!L.cover)p.push('hair_cap');return p}
+const FNK_R=[.5,.7,.7,.75,.5,.4,.45,.7,.45,.5,.35,.6,.8,.3,.75,.6];
+function fnkBake(L,lod,bones){const parts=fnkParts(L),gs=[],C=new THREE.Color(),K=c=>new THREE.Color(c);
+ const skin=K(L.skin),hair=K(L.hairCol);if(L.grey&&!L.beard)hair.lerp(K('#c8c8c8'),L.grey);const beard=K(L.hairCol);if(L.grey)beard.lerp(K('#bdbdbd'),L.grey);
+ const lip=skin.clone().lerp(K('#ff6f7d'),.45),top=K(L.robe||L.top),coat=K(L.coat||'#24324f'),bot=K(L.bot),shoe=K(L.shoe),acc=K(L.bag||'#3a2a22'),cover=K(L.cover||'#ffffff');
+ const scarf=K(L.scarf||'#f2c14e'),frame=K('#2a2230'),wrap=K(L.wrap||'#3d6fb6');
+ const bi=bones?new Map(bones.map((b,i)=>[b.name,i])):null;
+ for(const n of parts){const src=FNK.pk[n+'_'+lod]||FNK.pk[n+'_0'];if(!src)continue;const cnt=src.attributes.position.count,uv=src.attributes.uv,sc=src.attributes.color;
+  const P=[skin,top,top,bot,L.tights?K(L.tights):skin,shoe,/shayla|ghutra/.test(n)?cover:/beard/.test(n)?beard:/cap/.test(n)?scarf:hair,coat,null,acc,lip,shoe,scarf,frame,wrap,cover];
+  const g=new THREE.BufferGeometry();g.setIndex(src.index);g.setAttribute('position',src.attributes.position);g.setAttribute('normal',src.attributes.normal);
+  const col=new Float32Array(cnt*3),pbr=new Float32Array(cnt*4);
+  for(let i=0;i<cnt;i++){const s=uv?Math.round(uv.getX(i)*16):8,r=uv?uv.getY(i):0;let c=P[s];if(!c){if(sc)C.setRGB(sc.getX(i),sc.getY(i),sc.getZ(i));else C.setRGB(1,1,1);c=C}
+   col[i*3]=c.r;col[i*3+1]=c.g;col[i*3+2]=c.b;pbr[i*4]=r>.01?r:(FNK_R[s]||.6)}
+  g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('aPbr',new THREE.BufferAttribute(pbr,4));
+  if(bi){const J=src.userData.joints||[],si=src.attributes.skinIndex,sw=src.attributes.skinWeight,a=new Uint16Array(cnt*4),w=new Float32Array(cnt*4);
+   for(let i=0;i<cnt;i++){let t=0;for(let k=0;k<4;k++){const j=bi.get(J[si.getComponent(i,k)]);const x=sw.getComponent(i,k);if(j!=null&&x>0){a[i*4+k]=j;w[i*4+k]=x;t+=x}}
+    if(t<=0){a[i*4]=bi.get('mixamorigHips')||0;w[i*4]=1;t=1}for(let k=0;k<4;k++)w[i*4+k]/=t}
+   g.setAttribute('skinIndex',new THREE.BufferAttribute(a,4));g.setAttribute('skinWeight',new THREE.BufferAttribute(w,4))}
+  gs.push(g)}
+ const m=mergeGeometries(gs,false);m.userData.keep=1;m.computeBoundingSphere();return m}
+function fnkGeo(L,key,lod){const k=key+'|'+lod;return FNK.geo[k]||(FNK.geo[k]=fnkBake(fnkLook(L,key),lod,PPL.ref.bones))}
+const fnkSkipKey=k=>/^npc:moomoo$/.test(k||'');
+{const _pm=pplMake;pplMake=function(L,key){const fn=FN.on&&FNK.ok&&!fnkSkipKey(key)&&pplInit();let s0,s1;
+  if(fn){try{s0=PPL.geo[key];s1=PPL.geo[key+'|1'];PPL.geo[key]=fnkGeo(L,key,0);PPL.geo[key+'|1']=fnkGeo(L,key,1)}catch(e){dbgNote('cartoon people',e);PPL.geo[key]=s0;PPL.geo[key+'|1']=s1}}
+  let g;try{g=_pm(L,key)}finally{if(fn){if(s0)PPL.geo[key]=s0;else delete PPL.geo[key];if(s1)PPL.geo[key+'|1']=s1;else delete PPL.geo[key+'|1']}}
+  if(g&&g.userData.ppl){const u=g.userData.ppl;u.fnL=L;u.fnKey=key;u.fnOn=!!fn}return g}}
+function fnkPeople(on){if(!PPL.ref)return;for(const g of PPL.list){const u=g.userData.ppl;if(!u||!u.fnKey||!!u.fnOn===on||fnkSkipKey(u.fnKey))continue;const L=u.fnL,key=u.fnKey;
+  try{if(on){u.mesh.geometry=fnkGeo(L,key,0);if(u.m1)u.m1.geometry=fnkGeo(L,key,1)}
+   else{u.mesh.geometry=PPL.geo[key]||(PPL.geo[key]=pplBuild(L));if(u.m1)u.m1.geometry=PPL.geo[key+'|1']||(PPL.geo[key+'|1']=pkBake(L,1,PPL.ref.bones))}
+   u.fnOn=on}catch(e){dbgNote('cartoon people',e)}}}
+// ---------- cars and props ----------
+function fnkKitLoad(gltf){gltf.scene.updateMatrixWorld(true);gltf.scene.traverse(o=>{if(!o.isMesh)return;const g=o.geometry;g.applyMatrix4(o.matrixWorld);
+  if(o.material&&o.material.name==='KitPaint'){for(const k of['uv','uv1','color'])if(g.attributes[k])g.deleteAttribute(k);g.userData.keep=1;g.computeBoundingSphere()}else kitPrep(g);
+  FNK.g[o.name]=g;FNK.obj[o.name]=o})}
+function fnkMats(){if(FNK.leaf)return;const K=kcMats();
+ FNK.leaf=kitMat(KIT.U,1.1);FNK.leaf.side=THREE.DoubleSide;FNK.leaf.name='KitLeaf';
+ FNK.scrub=kitMat(KIT.U,1.1);FNK.scrub.side=THREE.DoubleSide;FNK.scrub.color.set(0xd8c48a);FNK.scrub.name='KitScrub';
+ FNK.empty=new THREE.BufferGeometry();FNK.empty.setAttribute('position',new THREE.Float32BufferAttribute([],3));FNK.empty.userData.keep=1;
+ // candy paint: the game's car colours (mostly white, grey, black) become a bright toy palette; taxis keep theirs
+ const pm=K.pm,pc=pm.onBeforeCompile,pk=pm.customProgramCacheKey;
+ pm.onBeforeCompile=(sh,r)=>{pc&&pc.call(pm,sh,r);sh.uniforms.uFnPaint=FNK.uPaint;
+  sh.fragmentShader='uniform float uFnPaint;\n'+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+if(uFnPaint>.5){vec3 c=diffuseColor.rgb;bool taxi=distance(c,vec3(.807,.716,.527))<.03||distance(c,vec3(.578,.604,.63))<.03;
+ if(!taxi){float h=fract(sin(dot(floor(c*61.)+.5,vec3(12.9898,78.233,37.719)))*43758.5453);int i=int(h*10.);
+  vec3 P[10];P[0]=vec3(1.,.1,.12);P[1]=vec3(1.,.45,.0);P[2]=vec3(1.,.8,.05);P[3]=vec3(.12,.62,.22);P[4]=vec3(.05,.55,.68);
+  P[5]=vec3(.06,.28,.85);P[6]=vec3(.42,.2,.95);P[7]=vec3(1.,.36,.55);P[8]=vec3(.92,.92,.9);P[9]=vec3(.85,.62,.42);diffuseColor.rgb=P[i];}}`)};
+ pm.customProgramCacheKey=()=>(pk?pk.call(pm):'')+'fnpaint';pm.needsUpdate=true}
+// rules: original {g, m?} <-> cartoon {g, m?}
+function fnkRules(){if(FNK.rules)return FNK.rules;fnkMats();const R=[],add=(fg,fm,tg,tm)=>{if(fg&&tg)R.push({f:{g:fg,m:fm||null},t:{g:tg,m:tm||null}})},F=FNK.g;
+ for(const n in F){if(FNK.g0[n]&&FNK.g0[n]!==F[n])add(FNK.g0[n],null,F[n],null)}
+ for(const t in FNK.Tf){const a=FNK.T0[t],b=FNK.Tf[t];if(!a||!b)continue;for(let i=0;i<3;i++){add(a.paint[i],null,b.paint[i],null);add(a.full[i],null,b.full[i],null)}add(a.shadow,null,b.shadow,null)}
+ const lods=(g)=>{const r=LODM.reg.get(g);return r?r.geos:[]};
+ for(const [k,nm] of [['palm','palm'],['tree','tree']]){const S=MATS[k];if(!S)continue;
+  for(const part of ['trunk','crown']){const m=S[part+'Mat'];add(S[part],m,F[nm+'_'+part+'_0'],FNK.leaf);lods(S[part]).forEach((g,i)=>add(g,m,F[nm+'_'+part+'_'+Math.min(2,i+1)],FNK.leaf))}}
+ if(STV.shrubGeo){for(const [m,n,mt] of [[MATS.shrubF,'shrubf',FNK.leaf],[GRD.scrubMat,'shrub',FNK.scrub],[MATS.shrubG,'shrub',FNK.leaf],[null,'shrub',FNK.leaf]]){
+   add(STV.shrubGeo,m,F[n+'_0'],mt);lods(STV.shrubGeo).forEach(g=>add(g,m,F[n+'_1'],mt))}}
+ if(STV.hedgeGeo){add(STV.hedgeGeo,null,F.hedge_0,FNK.leaf);lods(STV.hedgeGeo).forEach(g=>add(g,null,F.hedge_1,FNK.leaf))}
+ const sub=(root,pick)=>{if(!root)return;root.traverse(o=>{if(o.isMesh){const n=pick(o.name);if(n)add(o.geometry,null,n==='-'?FNK.empty:F[n],n==='-'?null:FNK.leaf)}})};
+ sub(ASSET.plant,n=>/_pot$/.test(n)?'plant_0':'-');sub(ASSET.table,n=>/_table$/.test(n)?'table_0':'-');
+ for(const r of R){(FNK.byFrom.get(r.f.g)||FNK.byFrom.set(r.f.g,[]).get(r.f.g)).push(r);(FNK.byTo.get(r.t.g)||FNK.byTo.set(r.t.g,[]).get(r.t.g)).push(r)}
+ return FNK.rules=R}
+function fnkPick(list,side,m){let any=null;for(const r of list){const s=r[side];if(s.m===m)return r;if(!s.m&&!any)any=r}return any}
+function fnkSwap(root,on){if(!FNK.rules)return 0;let n=0;
+ root.traverse(o=>{if(!(o.isMesh||o.isInstancedMesh)||o.isSkinnedMesh||!o.geometry)return;const u=o.userData;
+  if(on){if(u.fn0)return;const L=FNK.byFrom.get(o.geometry);if(!L)return;const r=fnkPick(L,'f',o.material);if(!r)return;u.fn0={g:o.geometry,m:o.material};o.geometry=r.t.g;if(r.t.m)o.material=r.t.m;n++}
+  else{if(u.fn0){o.geometry=u.fn0.g;o.material=u.fn0.m;delete u.fn0;n++;return}const L=FNK.byTo.get(o.geometry);if(!L)return;const r=fnkPick(L,'t',o.material);if(!r)return;
+   o.geometry=r.f.g;if(r.f.m)o.material=r.f.m;else if(r.t.m)o.material=r.f.m||o.material;n++}});return n}
+// switch the kit sources the game builds from (new places, new traffic, missions' cars)
+function fnkSources(on){if(FNK.on===on)return;FNK.on=on;
+ if(on){Object.assign(KIT.g,FNK.g);Object.assign(KIT.obj,FNK.obj)}else{for(const n in FNK.g){if(FNK.g0[n])KIT.g[n]=FNK.g0[n];else delete KIT.g[n];if(FNK.obj0[n])KIT.obj[n]=FNK.obj0[n];else delete KIT.obj[n]}}
+ if(on){FNK.T0=KC.T;KC.T=FNK.Tf;FNK.lamp0=KIT.lamp;KIT.lamp=FNK.lampF;FNK.sw0=KIT.sw;KIT.sw=FNK.swF}
+ else{FNK.Tf=KC.T;KC.T=FNK.T0;FNK.lampF=KIT.lamp;KIT.lamp=FNK.lamp0;FNK.swF=KIT.sw;KIT.sw=FNK.sw0}
+ FNK.uPaint.value=on?1:0}
+function fnkPrepare(){if(FNK.rules)return;try{lodInit()}catch(e){}
+ FNK.byFrom.clear();FNK.byTo.clear();
+ FNK.g0=Object.assign({},KIT.g);FNK.obj0=Object.assign({},KIT.obj);
+ const types=['sedan','suv','hatch','coupe'];for(const t of types)try{kcT(t)}catch(e){}
+ FNK.T0=KC.T;FNK.Tf={};KC.T=FNK.Tf;Object.assign(KIT.g,FNK.g);Object.assign(KIT.obj,FNK.obj);
+ for(const t of types)try{kcT(t)}catch(e){dbgNote('cartoon cars',e)}
+ KC.T=FNK.T0;Object.assign(KIT.g,FNK.g0);Object.assign(KIT.obj,FNK.obj0);for(const n in FNK.g)if(!FNK.g0[n]){delete KIT.g[n];delete KIT.obj[n]}
+ FNK.lamp0=KIT.lamp;FNK.lampF={};FNK.sw0=KIT.sw;FNK.swF=null;
+ // LODs for the cartoon props the game instances itself
+ const F=FNK.g,reg=(a,b,d,o)=>{if(F[a])lodReg(F[a],b.map(n=>F[n]).filter(Boolean),d,o)};
+ reg('palm_crown_0',['palm_crown_1','palm_crown_2'],[42,125,1e9],{cast1:1});reg('palm_trunk_0',['palm_trunk_1','palm_trunk_2'],[42,125,1e9],{cast1:1});
+ reg('tree_crown_0',['tree_crown_1','tree_crown_2'],[40,115,1e9],{cast1:1});reg('tree_trunk_0',['tree_trunk_1','tree_trunk_2'],[40,115,1e9],{cast1:1});
+ fnkRules()}
+function fnkTaxiSigns(){try{const P=CARV.pool;if(!P)return;const rf=kcT('sedan').ud.roof;for(const g of P.cars)if(g.__cvSign)g.__cvSign.position.set(0,rf[0]+.055,rf[1]);P.dirty=true}catch(e){}}
+function fnkApply(on){if(!FNK.ok)return;if(!MATS||!PPL||!window.HERG){if(on)setTimeout(()=>{if(FN.on&&!FNK.on)fnkApply(true)},500);return}
+ try{fnkPrepare();fnkSources(on);fnkSwap(scene,on);fnkTaxiSigns();fnkPeople(on)}catch(e){dbgNote('cartoon kit',e)}}
+function fnkLoad(){if(FNK.ok||FNK.loading)return;FNK.loading=true;const U=FNK.url,got={};
+ const done=()=>{if(!(got.p&&got.c&&got.r))return;try{fnkPkLoad(got.p);fnkKitLoad(got.c);fnkKitLoad(got.r);FNK.ok=true;FNK.loading=false;if(FN.on)fnkApply(true)}catch(e){FNK.loading=false;dbgNote('cartoon kit',e)}};
+ for(const k of ['p','c','r'])gl.load(AS['fn'+k]||U[k],g=>{got[k]=g;done()},undefined,e=>{FNK.loading=false;console.warn('cartoon kit',k,e);dbgNote('cartoon kit',e)})}
+{const _fs=fnSet;fnSet=function(on,keep){const was=FN.on;_fs(on,keep);if(FN.on){fnkLoad();if(FNK.ok&&!FNK.on)fnkApply(true)}else if(FNK.on)fnkApply(false)}}
+// a freshly built place: point its palms, trees, bushes, plants and tables (built from the shared originals) at the cartoon ones
+{const _b=buildCity;buildCity=function(){const r=_b.apply(this,arguments);try{if(FN.on&&FNK.rules){fnkSources(true);fnkSwap(cityGroup,true)}}catch(e){dbgNote('cartoon kit',e)}return r}}
+{const _b=buildHome;buildHome=function(){const r=_b.apply(this,arguments);try{if(FN.on&&FNK.rules){fnkSources(true);fnkSwap(cityGroup,true)}}catch(e){dbgNote('cartoon kit',e)}return r}}
+// ---------- mission characters (Bean Gang, Full Fat, Abu Shawk, Sheikh Seagull, Mr Whiskers, gulls, bees...) ----------
+// They are built in code from toon materials with ink shells. In the Cartoon look they get the same soft, slightly glossy
+// shading as everything else and lose the ink (style B has none); their shapes and animation hooks are untouched.
+const FNT={map:new Map(),t:0,list:new Set()};
+function fnkSoft(m){let s=FNT.map.get(m);if(s)return s;
+ s=new THREE.MeshStandardMaterial({color:m.color?m.color.clone():new THREE.Color(0xffffff),map:m.map||null,roughness:.42,metalness:0,envMapIntensity:.9,
+  transparent:m.transparent,opacity:m.opacity,alphaTest:m.alphaTest,side:m.side,depthWrite:m.depthWrite,vertexColors:m.vertexColors,
+  emissive:m.emissive?m.emissive.clone():new THREE.Color(0),emissiveIntensity:m.emissiveIntensity==null?1:m.emissiveIntensity});s.name=(m.name||'')+'_soft';FNT.map.set(m,s);return s}
+function fnkToonRoots(){const r=[];try{if(typeof CB!=='undefined'){if(CB.boss&&CB.boss.g)r.push(CB.boss.g);for(const b of CB.beans||[])if(b&&b.g)r.push(b.g)}}catch(e){}return r}
+function fnkToon(on){const seen=new Set();
+ if(on){for(const root of fnkToonRoots())root.traverse(o=>{if(!o.isMesh||seen.has(o))return;seen.add(o);const u=o.userData;
+   if(u.outline){if(o.visible){o.visible=false;u.fnInk=1;FNT.list.add(o)}return}
+   const m=o.material;if(m&&!Array.isArray(m)&&m.isMeshToonMaterial&&!u.fnT0){u.fnT0=m;o.material=fnkSoft(m);FNT.list.add(o)}})}
+ else{for(const o of FNT.list){const u=o.userData;if(u.fnInk){o.visible=true;delete u.fnInk}if(u.fnT0){o.material=u.fnT0;delete u.fnT0}}FNT.list.clear()}}
+{const _lt=lookTick;lookTick=function(){_lt();try{if(FN.on){const t=performance.now();if(t-FNT.t>400){FNT.t=t;fnkToon(true)}}else if(FNT.list.size)fnkToon(false)}catch(e){}}}
+// for other places' hide(): the geometry an object was built with, even while the cartoon twin is swapped in
+function fnkOrigGeo(o){return o&&o.userData&&o.userData.fn0?o.userData.fn0.g:o&&o.geometry}
 
 // ---------- Story: people, quests, places (from the 2D game's data) ----------
 let GD=null,LOC='dubai_oasis';

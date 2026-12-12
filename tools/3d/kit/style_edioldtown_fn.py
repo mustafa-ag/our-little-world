@@ -730,7 +730,7 @@ ZFAC = dict(OT=['sandA', 'sandB', 'greyA', 'ochre', 'cream', 'pink', 'sage', 'bl
             NT=['sandA', 'sandB', 'sandC', 'sandA', 'greyA'],
             VIC=['sandA', 'sandB', 'greyA', 'greyB', 'sandR', 'sandC'],
             castle=['castle', 'castleB'])
-EXTRA = {'lanterns': [], 'slope_trees': []}
+EXTRA = {'lanterns': [], 'slope_trees': [], 'lamps2': []}
 STATS = dict(win=0, shop=0, door=0, gable=0, mansard=0, flat=0, stack=0)
 
 
@@ -1266,12 +1266,12 @@ def rock():
             wob = hs(cx * .9, cz * .9) * .12
             if on_ramp(cx, cz):
                 mk = 'court'
-            elif n.y > .86 + wob or hm < 1.2:
-                mk = 'grass'
-            elif n.y > .72 + wob:
+            elif hm < 3.0 + wob * 10 or n.y > .9:
+                mk = 'grass'      # grassy slopes at the foot of the rock and on the ledges
+            elif hm < 6.0 + wob * 12 and n.y > .55:
                 mk = 'grassD'
-            elif n.y > .5 + wob:
-                mk = 'basaltL'
+            elif hs(cx * .35, cz * .35) > .25:
+                mk = 'basaltL'    # big patches of paler stone, not speckles
             else:
                 mk = 'basalt'
             f = (vid(mk, i, j), vid(mk, i + 1, j), vid(mk, i + 1, j + 1), vid(mk, i, j + 1))
@@ -1282,6 +1282,7 @@ def rock():
             g.F.append(f)
             g.S.append(True)
     flat_poly('court', [PLAT], H - .04)
+    esplanade()
     # trees on the grassy lower slopes of the rock (out of the way: nobody walks up there)
     rt = random.Random(9)
     tries = 0
@@ -1307,6 +1308,40 @@ def rock():
         r = rnd.uniform(1.2, 3.2)
         blob(rnd.choice(['basalt', 'basaltL']), (x, h - r * .3, z), r, (1, rnd.uniform(.55, .9), rnd.uniform(.8, 1.2)), 1, n, .25)
         n += 1
+
+
+def esplanade():
+    """the castle esplanade: bands of darker setts across the ramp, low parapets along its edges, lamps"""
+    g, m = GATE, MILE
+    dx, dz = m[0] - g[0], m[1] - g[1]
+    L = hypot(dx, dz)
+    U = Vector((dx / L, 0, dz / L))
+    N = Vector((U.z, 0, -U.x))
+    G0 = Vector((g[0], 0, g[1]))
+    t = 6.0
+    while t < L * .92:
+        y = edi_ground(g[0] + U.x * t, g[1] + U.z * t)
+        y2 = edi_ground(g[0] + U.x * (t + .7), g[1] + U.z * (t + .7))
+        c = G0 + U * t
+        quad('setts', c - N * 13.4 + UP * (y + .03), c + N * 13.4 + UP * (y + .03), c + N * 13.4 + U * .7 + UP * (y2 + .03), c - N * 13.4 + U * .7 + UP * (y2 + .03), UP)
+        t += 4.0
+    for sd in (-1, 1):
+        t = 8.0
+        while t < L * .78:
+            a = G0 + U * t + N * (sd * 14.2)
+            b = G0 + U * (t + 3.0) + N * (sd * 14.2)
+            ya = edi_ground(a.x - N.x * sd * 1.5, a.z - N.z * sd * 1.5)
+            yb = edi_ground(b.x - N.x * sd * 1.5, b.z - N.z * sd * 1.5)
+            V = [tuple(a + UP * (ya - .4) + N * .3), tuple(b + UP * (yb - .4) + N * .3), tuple(b + UP * (yb + .9) + N * .3), tuple(a + UP * (ya + .9) + N * .3),
+                 tuple(a + UP * (ya - .4) - N * .3), tuple(b + UP * (yb - .4) - N * .3), tuple(b + UP * (yb + .9) - N * .3), tuple(a + UP * (ya + .9) - N * .3)]
+            put('f_castle', V, [(0, 1, 2, 3), (5, 4, 7, 6), (3, 2, 6, 7), (4, 5, 1, 0)])
+            V2 = [tuple(a + UP * (ya + .9) + N * .38), tuple(b + UP * (yb + .9) + N * .38), tuple(b + UP * (yb + 1.05) + N * .38), tuple(a + UP * (ya + 1.05) + N * .38),
+                  tuple(a + UP * (ya + .9) - N * .38), tuple(b + UP * (yb + .9) - N * .38), tuple(b + UP * (yb + 1.05) - N * .38), tuple(a + UP * (ya + 1.05) - N * .38)]
+            put('trim', V2, [(0, 1, 2, 3), (5, 4, 7, 6), (3, 2, 6, 7), (4, 5, 1, 0)])
+            if int(t) % 24 == 8:
+                q = G0 + U * (t + 1.5) + N * (sd * 12.8)
+                EXTRA['lamps2'].append([round(q.x, 2), round(edi_ground(q.x, q.z), 2), round(q.z, 2)])
+            t += 3.0
 
 
 # ---------------- castle walls, towers, the gate ----------------
@@ -1579,8 +1614,7 @@ for k in range(len(BLD)):
     building(k)
 fountain()
 hub()
-proto_tree('proto_tree_a', 11, False)
-proto_tree('proto_tree_b', 23, True)
+proto_tree('proto_tree_b', 23, True)   # the trees on the rock's slopes (the street trees are the game's shared cartoon kit)
 proto_lamp()
 proto_bush()
 TREES = [(t[0], t[2], t[3]) for t in D['tree']]
@@ -1750,10 +1784,27 @@ def write_glb(path):
     return {'export': path, 'bytes': len(out), 'tris': tris, 'materials': len(mats), 'stats': STATS}
 
 
+def crop(cx, cz, R):
+    """keep only faces within R of (cx, cz) (the ground stays whole): light preview models for Blender renders"""
+    KEEP = [GEO[k] for k in ('pave', 'grass', 'setts', 'path') if k in GEO]
+    for g in list(GEO.values()):
+        F, S = [], []
+        for f, sm in zip(g.F, g.S):
+            x = sum(g.V[i][0] for i in f) / len(f)
+            z = sum(g.V[i][2] for i in f) / len(f)
+            if g in KEEP or hypot(x - cx, z - cz) < R:
+                F.append(f)
+                S.append(sm)
+        g.F, g.S = F, S
+
+
 if not HAVE_BPY:
     _out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(KIT, 'edioldtown_fn.glb')
+    if len(sys.argv) > 2:
+        crop(*[float(v) for v in sys.argv[2].split(',')])
     print(write_glb(_out))
-    json.dump(EXTRA, open(os.path.join(KIT, 'style_edioldtown_extra.json'), 'w'), separators=(',', ':'))
+    if len(sys.argv) <= 2:
+        json.dump(EXTRA, open(os.path.join(KIT, 'style_edioldtown_extra.json'), 'w'), separators=(',', ':'))
     raise SystemExit(0)
 
 
@@ -1833,7 +1884,7 @@ if globals().get('EXPORT'):
 else:
     # preview: linked copies of the prototypes where the game puts them
     for x, z, s in TREES:
-        o = bpy.data.objects.new('t', PROTOS['proto_tree_a' if int(x * 7) % 3 else 'proto_tree_b'].data)
+        o = bpy.data.objects.new('t', PROTOS['proto_tree_b'].data)
         o.location = G(x, 0, z)
         o.scale = (s, s, s)
         o.rotation_euler = (0, 0, x * 1.7)

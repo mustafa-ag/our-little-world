@@ -407,8 +407,14 @@ mk('mat_heart', xf(V, (0, .035, .71), pitch=-pi / 2), F, M['red'])
 box('hookrail', -CW, .9, -CW + .06, 2.6, 1.72, 1.86, M['wood'], .02, 2)
 for k, (z, cm) in enumerate(((1.25, 'coatA'), (1.75, 'coatB'), (2.25, 'coatC'))):
     put_tube('hook', [(-CW + .05, 1.8, z), (-CW + .16, 1.76, z), (-CW + .2, 1.84, z)], .018, M['gold'], 5)
-    put_cushion('coat', M[cm], (-CW + .2, 1.25, z), .26, 1.1, .42, pinch=.2, round_=.5)
-    ball('coat_sh', -CW + .2, 1.74, z, .13, M[cm], (1, .6, 1.4), 10)
+    # a coat on its hook: narrow shoulders, flaring to the hem, flattened against the wall, sleeves hanging down
+    put_lathe('coat', [(0, 1.82), (.06, 1.81), (.17, 1.74), (.21, 1.62), (.19, 1.4), (.21, 1.1), (.25, .82), (.22, .78), (0, .78)],
+              M[cm], (-CW + .2, 0, z), 18, s=(.5, 1, 1))
+    for sd in (-1, 1):
+        put_tube('sleeve', [(-CW + .2, 1.66, z + sd * .19), (-CW + .23, 1.35, z + sd * .23), (-CW + .24, 1.08, z + sd * .2)], [.07, .065, .06], M[cm], 8)
+    put_tube('collar', [(-CW + .2 + .1 * cos(a), 1.8, z + .1 * sin(a)) for a in [k / 10 * 2 * pi for k in range(11)]], .035, M[cm], 6, False)
+    for yb in (1.5, 1.3, 1.1):
+        ball('button', -CW + .31, yb, z, .022, M['gold'], seg=8)
 box('rack', -CW + .02, 1.0, -CW + .34, 2.2, 0, .06, M['woodL'], .015, 1)
 box('rack', -CW + .02, 1.0, -CW + .34, 2.2, .32, .38, M['woodL'], .015, 1)
 for z in (1.02, 2.18):
@@ -675,30 +681,11 @@ FOAMS = [M['foamA'], M['foamB'], M['foamC'], M['foamD']]
 
 
 def jig(x0, z0, s, k):
-    """one interlocking foam tile: a square with round knobs out on its +x and +z sides"""
-    P = []
-    for side in range(4):
-        for i in range(12):
-            t = i / 12
-            if side == 0:
-                P.append((t * s, 0))
-            elif side == 2:
-                P.append((s - t * s, s))
-            elif side == 3:
-                P.append((0, s - t * s))
-            else:
-                P.append((s, t * s))
-            if side in (1, 2) and i == 4:  # a knob in the middle of the side
-                for j in range(1, 10):
-                    a = pi - j / 10 * pi
-                    c = .5 * s
-                    if side == 1:
-                        P.append((s + .11 * s * sin(pi - a), c + .1 * s * cos(pi - a)))
-                    else:
-                        P.append((c - .1 * s * cos(pi - a), s + .11 * s * sin(pi - a)))
-    V, F = extrude2d(P, .02)
-    mk('foam', xf(V, (x0, .012 + (k % 2) * .004, z0), pitch=pi / 2), F, FOAMS[k % 4])
-
+    """one interlocking foam tile: a soft square with round knobs poking out on its +x and +z sides"""
+    y = .012 + (k % 2) * .004
+    box('foam', x0 + .015, z0 + .015, x0 + s - .015, z0 + s - .015, 0, y + .02, FOAMS[k % 4], .02, 2)
+    for dx, dz in ((s, s / 2), (s / 2, s)):
+        put_lathe('foam_k', [(0, 0), (.11 * s, 0), (.11 * s, y + .02), (0, y + .02)], FOAMS[k % 4], (x0 + dx, 0, z0 + dz), 16)
 
 k = 0
 for zz in (27.4, 32.6):
