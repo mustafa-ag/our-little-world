@@ -42,7 +42,7 @@ function dtfnPut(m){DTFN.root=m;DTFN.mats=[];const protos={},seen=new Set();
  // lamps and bushes at the spots stored in the GLB
  let ins={};m.traverse(o=>{if(o.userData&&o.userData.inst)try{ins=JSON.parse(o.userData.inst)}catch(e){}});
  const q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0);
- for(const k of['lamp','bush','bushf'])if(protos[k]&&ins[k]&&!(k==='lamp'&&LOC==='dubai_szr'))// SZR's road lamps are the shared cartoon ones
+ for(const k in ins)if(k!=='refl'&&protos[k]&&!(k==='lamp'&&LOC==='dubai_szr'))// SZR's road lamps are the shared cartoon ones
  dtfnInst(protos[k],ins[k].map(([x,z,a,s])=>new THREE.Matrix4().compose(new THREE.Vector3(x,0,z),q.setFromAxisAngle(Y,a),new THREE.Vector3(s,s,s))),m);
  DTFN.protos=protos;DTFN.railsDone=false;dtfnRails();
  // the lake: brighter, glossier water while the cartoon town is in
@@ -56,7 +56,7 @@ function dtfnPut(m){DTFN.root=m;DTFN.mats=[];const protos={},seen=new Set();
    J.forEach((j,i)=>{const s=j.big?16:10;M.makeScale(s,1,s);M.setPosition(j.x,-.66,j.z);im.setMatrixAt(i,M)});im.frustumCulled=false;im.renderOrder=2;im.userData.keepGeo=true;
    m.add(im);DTFN.glow=im}}catch(e){dbgNote('cartoon lake',e)}
  // night reflections: warm shimmering streaks on the water off the lit promenade (lamps, the souk's arcade, the mall)
- try{const sh=(LOC==='dubai_downtown'&&DTC&&DTC.shore)||[];const pts=sh.filter((p,i)=>i%3===0);if(pts.length){
+ try{const pts=LOC==='dubai_downtown'?((DTC&&DTC.shore)||[]).filter((p,i)=>i%3===0):(ins.refl||[]).map(([x,z,nx,nz])=>({x,z,nx,nz}));if(pts.length){
    const U={uA:{value:0},uT:{value:0}};
    const rm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:U,
     vertexShader:'varying vec2 vUv;varying float vS;void main(){vUv=uv;vS=instanceMatrix[3][0]*.37+instanceMatrix[3][2]*.71;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}',
@@ -85,4 +85,7 @@ fnPlace('dubai_downtown',{url:'models/downtown_fn.glb',hide:dtfnHide,put:dtfnPut
 // Sheikh Zayed Road / Al Barsha: the same hook (style_szr_fn.py -> models/szr_fn.glb): Mall of the Emirates with Ski Dubai,
 // the Metro viaduct and station, the towers; palms, cars and people are the shared cartoon ones
 fnPlace('dubai_szr',{url:'models/szr_fn.glb',hide:dtfnHide,put:dtfnPut,undo:dtfnUndo});
+// Dubai Marina and JBR (style_marina_fn.py -> models/marina_fn.glb): towers, the Marina Walk with rails, lamps and benches,
+// moored yachts and boats, the beach; the marina water is the game's
+fnPlace('dubai_marina',{url:'models/marina_fn.glb',hide:dtfnHide,put:dtfnPut,undo:dtfnUndo});
 {const _lt=lookTick;lookTick=function(){_lt();if(DTFN.root)try{dtfnTick()}catch(e){dbgNote('cartoon place',e)}}}
