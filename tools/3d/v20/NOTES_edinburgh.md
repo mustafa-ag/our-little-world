@@ -59,3 +59,22 @@
 - None required. edinburgh_v20.js keeps the shared street kit (trees, lamps, cars) by testing `userData.fn0`, `fnkOrigGeo`
   and the kit material names, so people_v20.js swaps them as everywhere else.
 - Packs: none used in the GLBs (all geometry is procedural in the scripts).
+
+## Second pass (Old Town)
+- Size: 1.6 MB Draco GLB (~260k tris before compression, from 375k). Far blocks (outside the detail zones round her routes)
+  are plain massing with one painted glass band per floor; full sash windows, flower boxes, shopfronts and lanterns only
+  near the gardens, the castle gate, Castlehill/the Royal Mile and the Grassmarket. Footprints and heights unchanged.
+- Draco route (no encoder in the cloud): `python3 style_edioldtown_fn.py half_W.glb W` and `… half_E.glb E`, each half
+  imported into Blender and exported with Draco (level 7, positions 14 bit), then `glbmerge` (a small Python GLB merger,
+  in the cloud session) joins the two into edioldtown_fn.glb. Blender suffixes material names (eo_court.002): the JS
+  strips them. The uncompressed one-step build still works for testing.
+- Colour: warmer sandstones, brighter harl pastels (ochre, pink, sage, blue, lavender, mint), lighter cobbles and plinths,
+  bunting across the Old Town streets, hanging baskets on the wall lanterns, more window boxes; daytime sky fill 1.05.
+- Rock: the steep parts are faceted crags (flat shaded, warm grey/brown per facet) with rock shelves and moss tops, mossy
+  faceted boulders; the surface is still exactly ediGround everywhere, the shelves only on cliffs steeper than ~50°.
+- Castle: named blocks get slate roofs (crow-stepped gables or mansards) instead of flat tops; the palace and big blocks
+  get round corner turrets with conical caps; the Great Hall a steep roof and tall windows; battlements only on the
+  gatehouse, Portcullis/Argyle, David's Tower and the memorial.
+- Tested: loads (Draco), day/night lights and glow, heist stage 1 (cones, bins), Sir Haar starts. The browser pane was
+  hidden this pass, so the v2 images are Blender renders of cropped areas.
+- Still open: Dean Village and Heriot-Watt (not started); the far-zone window bands look plain up close by design.
