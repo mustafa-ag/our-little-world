@@ -42,7 +42,9 @@ function fnhEnsure(){const on=!!FN.on;
  FNH.on=on;fnhTigerSwap()}
 {const _lt=lookTick;lookTick=function(){_lt();const t=performance.now();if(t-(FNH.t||0)>500||FNH.on!==!!FN.on){FNH.t=t;try{fnhEnsure()}catch(e){if(!FNH.err){FNH.err=1;dbgNote('cartoon heroes',e)}}}}}
 // ---- Tiger ----
-function fnhInk(){return FNH.ink||(FNH.ink=new THREE.MeshBasicMaterial({color:0x3a3440,side:THREE.BackSide}))}
+// a ShaderMaterial (no .color) so a2TigerMake's per-material tint leaves the ink alone
+function fnhInk(){return FNH.ink||(FNH.ink=new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:{uC:{value:new THREE.Color(0x3a3440)}},
+ vertexShader:'void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform vec3 uC;void main(){gl_FragColor=vec4(uC,1.);}'}))}
 function fnhInflate(g,th){const q=g.clone(),p=q.attributes.position,n=q.attributes.normal;for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)+n.getX(i)*th,p.getY(i)+n.getY(i)*th,p.getZ(i)+n.getZ(i)*th);q.deleteAttribute('color');q.userData.keep=1;return q}
 function fnhTigerKit(){const g=FNH.g.t;if(!g)return null;if(FNH.tk)return FNH.tk;const root=g.scene.getObjectByName('tiger')||g.scene;
  FNH.tmat=FNH.tmat||(()=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.78,metalness:0,envMapIntensity:.7});m.name='TigerFur';return m})();
