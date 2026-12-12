@@ -29,7 +29,7 @@ def mk(name, e_or_vf, tris, col, rough=.5, wf='', hem=None, job='b', dy=0.):
 def mkb(name, B, wf='', job='b', sharp=60.):
     o = H.part_buf(name, B, sharp); o['job'] = job; o['wf'] = wf; return o
 SIDES = (('Left', 1), ('Right', -1))
-HC = Vector((0, 1.745, .005)); HR = (.106, .116, .104); DY = -.035  # head and hair sit lower: a short, sturdy neck
+HC = Vector((0, 1.745, .005)); HR = (.106, .116, .104); DY = -.055  # head and hair sit lower: a short, sturdy neck
 SH = [(.9, .172, .118, .122, .01), (1.0, .17, .118, .12, .01), (1.1, .166, .12, .114, .012), (1.2, .174, .126, .114, .012), (1.3, .186, .126, .114, .0),
       (1.4, .196, .12, .11, -.012), (1.47, .192, .104, .1, -.022), (1.52, .13, .075, .078, -.035), (1.56, .08, .065, .065, -.04)]
 if 'b' in PHASE:
@@ -38,12 +38,12 @@ if 'b' in PHASE:
     for S, s in SIDES:
         a, e, h = P(S + 'Arm'), P(S + 'ForeArm'), P(S + 'Hand'); cuff = e.lerp(h, .3)
         pr += [ellipsoid(a + Vector((-s * .01, .0, 0)), (.08, .075, .075)), capsule(a, e, .066, .056), capsule(e, cuff, .056, .054), torus(cuff, .055, .014, 20, 8, tuple(h - e))]
-    pr += [torus((0, 1.545, -.036), .072, .014, 26, 6, (0, 1, .25))]
-    for s in (-1, 1): pr.append(ellipsoid((s * .045, 1.53, .045), (.05, .012, .035), q=Quaternion((0, 0, 1), s * .5) @ Quaternion((1, 0, 0), -.9)))
+    pr += [torus((0, 1.555, -.036), .074, .016, 26, 6, (0, 1, .25)), torus((0, 1.585, -.04), .066, .013, 26, 6, (0, 1, .3))]  # a standing collar band
+    for s in (-1, 1): pr.append(ellipsoid((s * .048, 1.56, .045), (.05, .012, .038), q=Quaternion((0, 0, 1), s * .5) @ Quaternion((1, 0, 0), -.8)))
     shirt = solid(pr, .0055, 2, floor=False)
     mk('mm_shirt', shirt, 3000, SHIRT, .62, hem=(.88,))
     # forearms and hands with five fingers; the promise ring on his left ring finger
-    pr = [capsule((0, 1.46, -.04), (0, 1.64, -.02), .062, .058)]  # neck
+    pr = [capsule((0, 1.46, -.04), (0, 1.62, -.02), .064, .06)]  # neck
     for S, s in SIDES:
         e, h = P(S + 'ForeArm'), P(S + 'Hand'); pr.append(capsule(e.lerp(h, .25), h, .047, .04))
     mk('mm_arms', solid(pr, .006, 2, floor=False), 700, SKIN, .55)
@@ -93,11 +93,11 @@ if 'b' in PHASE:
         return (Vector(loc), Vector(nor)) if loc is not None else (None, None)
     def chip(c, n, w, h, col, rough, depth=.003, seg=8, tilt=0.):
         q = Vector((0, 0, 1)).rotation_difference(n) @ Quaternion((0, 0, 1), tilt); v = []; f = []
-        for j in range(3):
-            r = math.cos(j / 2 * math.pi / 2); z = math.sin(j / 2 * math.pi / 2) * depth
-            for i in range(seg): a = math.tau * i / seg; v.append(tuple(c + q @ Vector((w * max(r, .001) * math.cos(a), h * max(r, .001) * math.sin(a), z))))
         for j in range(2):
-            for i in range(seg): a = j * seg + i; b = j * seg + (i + 1) % seg; f.append((a, b, b + seg, a + seg))
+            r = math.cos(j * math.pi / 2 * .85); z = math.sin(j * math.pi / 2 * .85) * depth
+            for i in range(seg): a = math.tau * i / seg; v.append(tuple(c + q @ Vector((w * max(r, .001) * math.cos(a), h * max(r, .001) * math.sin(a), z))))
+        for i in range(seg): a = i; b = (i + 1) % seg; f.append((a, b, b + seg, a + seg))
+        f.append(tuple(range(seg, 2 * seg)))
         B.add(v, orient(v, f, c - n * .03), col, FIX, rough)
     for y in [1.47 - k * .085 for k in range(6)]:
         c, n = onshirt(0, y)
@@ -108,13 +108,16 @@ if 'b' in PHASE:
         v, f = chain(pts, .012, .012, 6, side=(1, 0, 0), wide=1.4, thin=.35); B.add(v, f, '#b6dff4', FIX, .6)
     c, n = onshirt(.085, 1.38)
     if c is not None: chip(c + n * .002, n, .045, .05, '#9fcfe8', .6, .006, 16, 0.)
-    for k in range(170):
-        x = random.uniform(-.2, .2); y = random.uniform(.92, 1.5); side = random.random()
-        for z0, d in ((.4, (0, 0, -1)), (-.4, (0, 0, 1))):
-            c, n = onshirt(x, y, z0, d)
-            if c is None or (abs(x) < .02 and z0 > 0) or (z0 < 0 and k % 3 == 0): continue
-            if k % 3 == 0: chip(c + n * .0015, n, .0045, .0045, '#7a2e35', .5, .0015, 5)
-            else: chip(c + n * .0015, n, .008, .005, WHITE, .5, .0012, 4, math.pi / 4)
+    # the print: tiny soft-white diamonds on an even staggered grid (a tidy all-over print, no dots)
+    for row in range(18):
+        y = .95 + row * .032
+        for col in range(-7, 8):
+            x = col * .03 + (.015 if row % 2 else 0)
+            for z0, d in ((.4, (0, 0, -1)), (-.4, (0, 0, 1))):
+                if z0 > 0 and abs(x) < .022: continue  # keep the placket clear
+                c, n = onshirt(x, y, z0, d)
+                if c is None or abs(n.y) > .55: continue
+                chip(c + n * .0012, n, .0058, .0058, '#e4f2fb', .55, .001, 4, 0.)
     mkb('mm_shirtdetail', B)
 
 def onhead(bvh, x, y, push=0.):
@@ -139,7 +142,7 @@ if 'h' in PHASE:
     pr = [ellipsoid(HC, HR, 28, 18), ellipsoid((0, 1.69, .03), (.092, .074, .086), 24, 14), ellipsoid((0, 1.645, .05), (.04, .03, .036), 12, 8),
           ellipsoid((0, 1.722, .107), (.018, .019, .017), 12, 8)]
     for s in (-1, 1): pr.append(ellipsoid((s * .104, 1.735, -.005), (.017, .03, .023), 10, 8))
-    mk('mm_head', solid(pr, .0042, 2, floor=False), 2200, SKIN, .55, 'head', job='h', dy=DY)
+    mk('mm_head', solid(pr, .0042, 2, floor=False), 2200, SKIN, .72, 'head', job='h', dy=DY)
     from kitlib import bvh_of
     head = sc.objects['mm_head']; hv = [H.B2G(v.co) for v in head.data.vertices]; hf = [tuple(p.vertices) for p in head.data.polygons]; bvh = bvh_of(hv, hf)
     B = Buf(); ey = 1.745
@@ -148,50 +151,53 @@ if 'h' in PHASE:
         dome(B, bvh, x, ey, .019, .021, .006, '#fbf8f4', .25)
         dome(B, bvh, x + s * .002, ey - .001, .0145, .016, .008, '#2c1a10', .15, .0015)
         dome(B, bvh, x + s * .002, ey - .001, .0085, .0095, .006, '#0f0806', .1, .003)
-        dome(B, bvh, x - s * .004 + .003, ey + .007, .005, .0052, .003, '#ffffff', .05, .007)
-        dome(B, bvh, x + s * .005, ey - .008, .0025, .0025, .002, '#ffffff', .05, .007)
+        dome(B, bvh, x + .0055, ey + .007, .005, .0052, .003, '#ffffff', .05, .007)
+        dome(B, bvh, x - .006, ey - .008, .0025, .0025, .002, '#ffffff', .05, .007)
         arc(B, bvh, x - s * .022, x + s * .022, ey + .006, ey + .02, .0042, '#1a110c', .5, push=.0035)   # upper lid line
         arc(B, bvh, x - s * .024, x + s * .022, ey + .036, ey + .043, .0068, HAIR, .7, push=.002, th1=.0045)  # thick brows
         dome(B, bvh, s * .07, 1.705, .017, .01, .0015, '#d98a7a', .6, .0006)
     # smile, then a neat filled goatee: a soft moustache over the lip, a chin patch under it, joined at the corners
     arc(B, bvh, -.022, .022, 1.682, 1.673, .0045, '#7a3a30', .4, n=10, push=.003)
-    # the beard is the head's own surface, finely cut out along the goatee's outline and lifted off the skin a little
-    import bmesh
-    bm = bmesh.new(); bm.from_mesh(head.data); bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=2, use_grid_fill=True); bmesh.ops.triangulate(bm, faces=bm.faces); bm.verts.index_update(); bm.normal_update()
-    my = 1.677 + DY
-    def beard(x, y, z):
-        if z < .03: return False
-        ax = abs(x)
-        must = ax < .036 - .01 * max(0., (ax - .02) / .016) and my + .011 < y < my + .03 - .006 * (ax / .036) ** 2
-        side = .024 < ax < .037 and my - .03 < y < my + .02
-        chin = ax < .031 - .25 * max(0., my - .05 - y) and my - .068 < y < my - .013
-        return must or side or chin
-    vs = []; fs = []; idx = {}
-    for fa in bm.faces:
-        c = fa.calc_center_median(); g = H.B2G(c)
-        if not beard(*g): continue
-        ids = []
-        for v_ in fa.verts:
-            if v_.index not in idx:
-                gp = Vector(H.B2G(v_.co)); gn = Vector(H.B2G(v_.normal)); idx[v_.index] = len(vs); vs.append(tuple(gp + gn * .0045))
-            ids.append(idx[v_.index])
-        fs.append(tuple(ids))
-    bm.verts.index_update(); bm.free()
+    # a neat goatee with a clean outline: a ring between a smooth outer contour (moustache, cheeks of the beard, chin) and
+    # the mouth opening, laid on the face and given a thin rounded rim
+    my = 1.677
+    O = [(.036, 0.), (.035, .015), (.027, .024), (.012, .027), (0., .0265), (-.012, .027), (-.027, .024), (-.035, .015), (-.036, 0.), (-.034, -.026), (-.026, -.044), (-.012, -.051), (0., -.053),
+         (.012, -.051), (.026, -.044), (.034, -.026)]
+    def cr(P0, P1, P2, P3, t):
+        return tuple(.5 * ((2 * P1[k]) + (-P0[k] + P2[k]) * t + (2 * P0[k] - 5 * P1[k] + 4 * P2[k] - P3[k]) * t * t + (-P0[k] + 3 * P1[k] - 3 * P2[k] + P3[k]) * t ** 3) for k in (0, 1))
+    outer = []
+    for i in range(len(O)):
+        for t in (0, .25, .5, .75): outer.append(cr(O[i - 1], O[i], O[(i + 1) % len(O)], O[(i + 2) % len(O)], t))
+    N = len(outer); ring = []
+    for i, (ox, oy) in enumerate(outer):
+        a = math.atan2(oy + .001, ox); ix, iy = .0255 * math.cos(a), -.001 + .0092 * math.sin(a)
+        ring.append([(lerp(ix, ox, k / 3), lerp(iy, oy, k / 3)) for k in range(4)])
+    vs = []; idx = {}
+    def V(i, k, lift):
+        key = (i, k, lift)
+        if key not in idx:
+            x, y = ring[i % N][k]; c, n = onhead(bvh, x, my + y, 0.); idx[key] = len(vs); vs.append(tuple(c + n * lift))
+        return idx[key]
+    fs = []
+    for i in range(N):
+        for k in range(3): fs.append((V(i, k, .0042), V(i + 1, k, .0042), V(i + 1, k + 1, .0042), V(i, k + 1, .0042)))
+        for k in (0, 3):  # rims down to the skin at the inner and outer edge
+            fs.append((V(i, k, .0042), V(i, k, .0005), V(i + 1, k, .0005), V(i + 1, k, .0042)) if k == 3 else (V(i, k, .0005), V(i, k, .0042), V(i + 1, k, .0042), V(i + 1, k, .0005)))
+    c0 = Vector(onhead(bvh, 0, my, 0.)[0]); fs = orient(vs, fs, c0 - Vector((0, 0, .08)))
     B.add(vs, fs, BEARD, FIX, .85)
     mkb('mm_face', B, 'head', 'h', 70.)
-    # chunky black curls: a cap, a fuller top, then a crown of curl balls (shorter at the sides)
-    random.seed(12); pr = [ellipsoid((0, 1.765, -.012), (HR[0] * 1.07, HR[1] * 1.04, HR[2] * 1.08), 26, 16)]
-    for k in range(70):
-        u = random.random(); v_ = random.random(); th = math.acos(1 - u * .95); ph = math.tau * v_
-        d = Vector((math.sin(th) * math.sin(ph), math.cos(th), math.sin(th) * math.cos(ph)))
-        if d.y < .25 and d.z > -.2: continue          # keep the forehead, temples and ears clear
-        if d.y < .05: continue
-        r = .03 + .012 * random.random() + (.012 if d.z > .3 and d.y > .5 else 0)
-        c = Vector((0, 1.755, -.01)) + Vector((d.x * HR[0] * 1.08, d.y * HR[1] * 1.08, d.z * HR[2] * 1.1)) + d * .012
-        pr.append(ellipsoid(c, (r, r * .85, r), 10, 7))
+    # a rounded hair mass covered in many small, tight curls (shorter at the sides and the nape)
+    random.seed(12); pr = [ellipsoid((0, 1.772, -.012), (HR[0] * 1.07, HR[1] * 1.06, HR[2] * 1.08), 26, 16)]
+    ga = math.pi * (3 - math.sqrt(5))
+    for i in range(260):
+        yv = 1 - (i + .5) / 260 * 2; rr = math.sqrt(max(0, 1 - yv * yv)); th = ga * i
+        d = Vector((math.cos(th) * rr, yv, math.sin(th) * rr))
+        if d.y < .1 or (d.y < .35 and d.z > -.1): continue
+        c = Vector((0, 1.768, -.012)) + Vector((d.x * HR[0] * 1.1, d.y * HR[1] * 1.08, d.z * HR[2] * 1.1))
+        r = .0145 + .004 * random.random(); pr.append(ellipsoid(c, (r, r * .9, r), 8, 6))
     cut = [ellipsoid((0, 1.69, .12), (.09, .1, .1), 24, 16), ellipsoid((0, 1.6, -.02), (.2, .06, .2))]
     for s in (-1, 1): cut.append(ellipsoid((s * .108, 1.725, .0), (.03, .045, .045)))
-    mk('mm_hair', solid(pr, .0045, 1, cut=cut, floor=False), 3200, HAIR, .55, 'head', job='h', dy=DY)
+    mk('mm_hair', solid(pr, .0034, 1, cut=cut, floor=False), 4800, HAIR, .55, 'head', job='h', dy=DY)
 
 WF = {'head': lambda g: [('Head', 1.)] if g[1] > 1.62 else [('Head', sstep(1.55, 1.62, g[1])), ('Neck', 1 - sstep(1.55, 1.62, g[1]))]}
 def w_hands(g):
@@ -212,7 +218,7 @@ if 'w' in PHASE:
         for o in objs:
             c = o.copy(); c.data = o.data.copy(); c.modifiers.clear(); c.parent = None; c.matrix_world = Matrix.Identity(4); sc.collection.objects.link(c); c['fig'] = 1; figs.append(c)
         for o in objs: o.hide_render = True
-        result['shots'] = H.preview(sc, figs, [('moomoo_full.png', (1.2, 1.2, 4.4), (0, .95, 0), 40), ('moomoo_face.png', (.25, 1.75, .8), (0, 1.7, 0), 55),
+        result['shots'] = H.preview(sc, figs, [('moomoo_full.png', (1.2, 1.2, 4.4), (0, .95, 0), 40), ('moomoo_face.png', (0.02, 1.69, .75), (0, 1.66, 0), 60), ('moomoo_34.png', (.5, 1.72, .62), (0, 1.64, 0), 55),
                                                 ('moomoo_back.png', (-1.0, 1.4, -2.8), (0, 1.1, 0), 45)], SHOT)
         H.clear(sc, lambda o: o.get('fig'))
         for o in objs: o.hide_render = False

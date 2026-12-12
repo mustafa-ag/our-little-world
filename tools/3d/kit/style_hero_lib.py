@@ -230,8 +230,8 @@ def preview(sc, objs, shots, out, size=(1200, 1200)):
     """render vertex-coloured copies (the game's colours) from a few cameras"""
     vm = bpy.data.materials.get('hr_vcol') or bpy.data.materials.new('hr_vcol'); vm.use_nodes = True; nt = vm.node_tree; b = nt.nodes.get('Principled BSDF')
     a = nt.nodes.get('hr_attr') or nt.nodes.new('ShaderNodeVertexColor'); a.name = 'hr_attr'; a.layer_name = 'Col'; nt.links.new(a.outputs['Color'], b.inputs['Base Color'])
-    b.inputs['Roughness'].default_value = .5
-    try: b.inputs['Coat Weight'].default_value = .12
+    b.inputs['Roughness'].default_value = .68
+    try: b.inputs['Coat Weight'].default_value = 0.; b.inputs['Specular IOR Level'].default_value = .35
     except Exception: pass
     for o in objs: o.data.materials.clear(); o.data.materials.append(vm)
     def ensure(n, kind):

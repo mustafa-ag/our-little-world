@@ -30,13 +30,13 @@ def mkb(name, B, wf='', job='b', sharp=60.):
     o = H.part_buf(name, B, sharp); o['job'] = job; o['wf'] = wf; return o
 
 # ---------------- body and clothes ----------------
-HC = Vector((CX, 1.56, .012)); HR = (.096, .104, .094); DY = -.025  # the face sits a little lower, on a short neck
+HC = Vector((CX, 1.545, .012)); HR = (.096, .104, .094); DY = -.04  # the face sits a little lower, on a short neck
 if 'b' in PHASE:
     # head: round skull, soft full cheeks, a small chin, a button nose, little ears (mostly under the hair)
-    pr = [ellipsoid(HC, HR, 28, 18), ellipsoid((CX, 1.512, .036), (.08, .066, .074), 24, 14), ellipsoid((CX, 1.472, .05), (.034, .026, .03), 12, 8),
-          ellipsoid((CX, 1.532, .104), (.013, .013, .012), 12, 8), capsule((CX, 1.33, -.022), (CX, 1.47, -.002), .054, .05, 16)]
-    for s in (-1, 1): pr.append(ellipsoid((CX + s * .095, 1.55, .0), (.014, .026, .02), 10, 8))
-    mk('jj_head', solid(pr, .0042, 2, floor=False), 2200, SKIN, .55, 'headneck')
+    pr = [ellipsoid(HC, HR, 28, 18), ellipsoid((CX, 1.497, .036), (.08, .066, .074), 24, 14), ellipsoid((CX, 1.457, .05), (.034, .026, .03), 12, 8),
+          ellipsoid((CX, 1.517, .104), (.013, .013, .012), 12, 8), capsule((CX, 1.33, -.022), (CX, 1.455, -.002), .056, .052, 16)]
+    for s in (-1, 1): pr.append(ellipsoid((CX + s * .095, 1.535, .0), (.014, .026, .02), 10, 8))
+    mk('jj_head', solid(pr, .0042, 2, floor=False), 2200, SKIN, .72, 'headneck')
     # the skin of the neckline and upper chest, under the scoop of the top
     mk('jj_chest', solid([loft([(1.2, .13, .1, .095, -.02), (1.29, .145, .105, .095, -.025), (1.345, .13, .085, .09, -.022), (1.385, .07, .05, .055, -.02)], 24)], .006, 2, floor=False), 500, SKIN, .55)
     # white long-sleeved top: fitted, a soft scoop at the front, cuffs at the wrists
@@ -46,8 +46,8 @@ if 'b' in PHASE:
         a, e, h = P(S + 'Arm'), P(S + 'ForeArm'), P(S + 'Hand')
         pr += [ellipsoid(a + Vector((-s * .006, -.004, 0)), (.064, .06, .062)), capsule(a, e, .052, .044), capsule(e, e.lerp(h, .9), .044, .038),
                torus(e.lerp(h, .88), .041, .01, 18, 6, tuple(h - e))]
-    scoop = lambda p: p.z > .01 and abs(p.x - CX) < .075
-    mk('jj_top', solid(pr, .005, 2, floor=False), 2600, TOP, .62, hem=(1.33, scoop, False))
+    scoop = lambda p: p.z > .01 and abs(p.x - CX) < .066  # a higher, smaller scoop so the neck reads short
+    mk('jj_top', solid(pr, .005, 2, floor=False), 2600, TOP, .62, hem=(1.352, scoop, False))
     # the long A-line skirt: waistband, soft folds that open towards the hem
     rings = [(.1, .33, .27, .29, -.01), (.14, .33, .27, .29, -.01), (.4, .29, .23, .25, -.01), (.7, .232, .18, .19, -.012), (.9, .19, .142, .152, -.014), (.98, .166, .118, .128, -.014), (1.04, .148, .104, .112, -.014)]
     wave = lambda j, a: 1. + (.075 * (1 - j / 5) * math.sin(a * 9)) if j < 5 else 1.
@@ -82,6 +82,10 @@ if 'b' in PHASE:
             if len(ks) < 2: continue
             pts = [P(k) for k in ks]
             if fn == 'Thumb': pts[0] = h.lerp(pts[0], .55)
+            else:  # relaxed: each joint bends a little towards the palm
+                side = (P(S + 'HandIndex1') - P(S + 'HandPinky1')).normalized(); fwd = (m1 - h).normalized(); palm = side.cross(fwd).normalized()
+                if palm.x * (1 if S == 'Left' else -1) > 0: palm = -palm
+                pts = [p + palm * (.0 if i == 0 else .006 * i * i) for i, p in enumerate(pts)]
             r = .0105 if fn != 'Pinky' else .009
             v, f = chain(pts, r, r * .9, 8); B.add(v, f, SKIN, FIX, .55)
     mkb('jj_hands', B, 'hands')
@@ -116,45 +120,52 @@ if 'h' in PHASE:
         dome(B, bvh, x, ey, .021, .024, .006, '#fbf8f4', .25)                          # eye white
         dome(B, bvh, x + s * .002, ey - .001, .0165, .019, .008, '#3b2418', .15, .0015)  # brown iris
         dome(B, bvh, x + s * .002, ey - .001, .0095, .011, .006, '#120a07', .1, .003)    # pupil
-        dome(B, bvh, x - s * .005 + .003, ey + .008, .0055, .006, .003, '#ffffff', .05, .007)
-        dome(B, bvh, x + s * .006, ey - .01, .0028, .0028, .002, '#ffffff', .05, .007)
+        dome(B, bvh, x + .006, ey + .008, .0055, .006, .003, '#ffffff', .05, .007)
+        dome(B, bvh, x - .0065, ey - .009, .0028, .0028, .002, '#ffffff', .05, .007)
         arc(B, bvh, x - s * .024, x + s * .025, ey + .012, ey + .027, .0036, '#1a100c', .5, push=.003)          # upper lash line
         for k in range(3):                                                                                     # lash flicks at the outer corner
             bx = x + s * (.017 + k * .0055); c0, n0 = onhead(bvh, bx, ey + .019 - k * .004, .003)
             v, f = chain([c0, c0 + Vector((s * .008, .006 - k * .002, .004))], .0022, .0012, 5); B.add(v, f, '#1a100c', FIX, .5)
-        arc(B, bvh, x - s * .022, x + s * .02, ey - .02, ey - .026, .0012, '#c99484', .6, push=.0015)            # soft lower lid line
         arc(B, bvh, x - s * .02, x + s * .023, ey + .042, ey + .05, .0042, '#3a261b', .7, push=.002, th1=.0026)    # soft brow
-        dome(B, bvh, CX + s * .066, 1.538, .019, .012, .002, '#f39aa0', .6, .0006)                                 # rosy cheek
+        dome(B, bvh, CX + s * .066, 1.536, .018, .011, .0015, '#f6a8ab', .7, .0005)                                 # rosy cheek
     # lips: a small red smile, fuller lower lip
-    arc(B, bvh, CX - .022, CX + .022, 1.52, 1.512, .0055, LIP, .35, n=10, push=.0035, th1=.0045)
-    dome(B, bvh, CX, 1.509, .016, .007, .004, LIP, .35, .002)
+    # a small, soft smile: one gently curved lip line with tapered ends and a hint of the upper lip above its middle
+    pts = []
+    for i in range(13):
+        t = i / 12; x = CX + lerp(-.019, .019, t); y = 1.517 - .0075 * (1 - (2 * t - 1) ** 2) + .002 * (2 * t - 1) ** 4; pts.append(onhead(bvh, x, y, .0028)[0])
+    v, f = chain(pts, .0016, .0016, 6, rf=lambda t: .55 + .45 * math.sin(math.pi * t)); B.add(v, f, '#b9485a', FIX, .45)
+    pts = [onhead(bvh, CX + lerp(-.007, .007, i / 6), 1.5155 + .0015 * math.sin(math.pi * i / 6), .0024)[0] for i in range(7)]
+    v, f = chain(pts, .0014, .0014, 5, rf=lambda t: .4 + .6 * math.sin(math.pi * t)); B.add(v, f, '#e08a92', FIX, .5)
     o = mkb('jj_face', B, 'head', 'h', 70.)
     # ---- hair: a soft curtain round the head that grows fuller towards her waist, with a middle part, then flat wavy
     # locks layered over it (front ones fall in front of her shoulders), every lock ending in a little curl
     def hy(y): return y + DY
-    cap = ellipsoid((CX, hy(1.598), .0), (HR[0] * 1.1, HR[1] * 1.1, HR[2] * 1.12), 28, 18)
-    curtain = loft([(1.02, .15, .02, .085, -.085), (1.14, .165, .03, .09, -.08), (1.28, .168, .04, .095, -.07), (1.4, .148, .05, .098, -.05), (hy(1.52), .118, .07, .102, -.025), (hy(1.6), .108, .08, .104, -.008)], 30, CX,
-                   wave=lambda j, a: 1. + .07 * math.sin(a * 9 + j * 1.7) * (1 - j / 6))
-    cut = [ellipsoid((CX, hy(1.53), .125), (.08, .108, .1), 24, 16), ellipsoid((CX, hy(1.665), .12), (.0035, .05, .06)),
-           loft([(1.0, .14, .15, .02, .07), (hy(1.47), .14, .15, .02, .07)], 20, CX)]  # face, the parting line, and the front of the body
-    mk('jj_hairmass', solid([cap, curtain], .0055, 6, cut=cut, floor=False), 3400, HAIR, .42, 'drape', job='h')
+    cap = ellipsoid((CX, hy(1.6), -.004), (HR[0] * 1.12, HR[1] * 1.12, HR[2] * 1.14), 28, 18)
+    curtain = loft([(1.0, .16, .03, .09, -.085), (1.12, .178, .04, .1, -.08), (1.26, .182, .05, .104, -.07), (1.38, .165, .06, .108, -.05), (hy(1.52), .128, .075, .11, -.025), (hy(1.6), .112, .085, .108, -.008)], 30, CX,
+                   wave=lambda j, a: 1. + .06 * math.sin(a * 9 + j * 1.7) * (1 - j / 6))
+    cut = [ellipsoid((CX, hy(1.525), .128), (.081, .106, .1), 24, 16), ellipsoid((CX, hy(1.668), .124), (.0035, .045, .06)),
+           loft([(1.0, .14, .15, .02, .07), (hy(1.45), .14, .15, .02, .07)], 20, CX)]
+    mk('jj_hairmass', solid([cap, curtain], .0055, 7, cut=cut, floor=False), 3200, HAIR, .48, 'drape', job='h')
     B = Buf(); random.seed(4)
-    def lock(top, out, L, w0, waves=2.2, amp=.02, col=HAIR, fwd=0.):
-        out = Vector(out).normalized(); pts = []; n = 12
+    def lock(top, out, L, r0, waves=1.6, amp=.02, col=HAIR, fwd=0., curl=1.):
+        out = Vector(out).normalized(); tang = Vector((-out.z, 0, out.x)); pts = []; n = 14
         for i in range(n + 1):
-            t = i / n; wv = math.sin(t * math.pi * 2 * waves) * amp * (.4 + t)
-            tang = Vector((-out.z, 0, out.x))
-            pts.append(Vector(top) + out * (.01 + .045 * t) + tang * wv + Vector((0, -L * t, fwd * t)))
-        e = pts[-1]; pts += [e + out * .012 + Vector((0, .012, 0)), e + Vector((0, .024, 0)) - out * .006]
-        v, f = chain(pts, w0, w0 * .5, 10, rf=lambda t: 1. + .3 * math.sin(t * math.pi), side=Vector((-out.z, 0, out.x)), wide=1.5, thin=.55)
-        B.add(v, f, col, FIX, .42)
-    for s_ in (-1, 1):  # framing the face, over the shoulders onto the chest
-        lock((CX + s_ * .084, hy(1.6), .06), (s_, 0, .6), .5, .028, 2.6, .018, fwd=.02)
-        lock((CX + s_ * .098, hy(1.55), .03), (s_, 0, .3), .44, .03, 2.2, .022, HAIR2, fwd=.05)
-        lock((CX + s_ * .108, hy(1.5), -.01), (s_, 0, .05), .4, .032, 2.0, .022)
-    for k in range(9):  # down her back
-        a = math.pi * (.7 + .6 * k / 8); dx, dz = math.sin(a), math.cos(a)
-        lock((CX + dx * .1, hy(1.5) - .02 * random.random(), dz * .1 - .02), (dx, 0, dz), .5 + .08 * random.random(), .034, 2. + random.random() * .5, .024, HAIR if k % 2 else HAIR2)
+            t = i / n; wv = math.sin(t * math.pi * 2 * waves + random.random() * .3) * amp * (.3 + t)
+            pts.append(Vector(top) + out * (.012 + .05 * t) + tang * wv + Vector((0, -L * t, fwd * t)))
+        e = pts[-1]; pts += [e + out * .006 * curl + Vector((0, .016 * curl, 0)) - Vector((0, 0, fwd * .02)), e + Vector((0, .028 * curl, 0)) - out * .014 * curl]
+        v, f = chain(pts, r0, r0 * .62, 12, rf=lambda t: 1. + .18 * math.sin(t * math.pi)); B.add(v, f, col, FIX, .48)
+    for s_ in (-1, 1):
+        # a soft side-swept fringe from the part down to the temple
+        pts = [Vector((CX + s_ * .006, hy(1.692), .078)), Vector((CX + s_ * .034, hy(1.684), .084)), Vector((CX + s_ * .058, hy(1.664), .08)), Vector((CX + s_ * .079, hy(1.634), .07)),
+               Vector((CX + s_ * .093, hy(1.598), .058)), Vector((CX + s_ * .1, hy(1.56), .045)), Vector((CX + s_ * .102, hy(1.525), .036))]
+        v, f = chain(pts, .013, .009, 14, rf=lambda t: 1. + .3 * math.sin(t * math.pi)); B.add(v, f, HAIR, FIX, .48)
+        # front locks frame the face and fall in front of her shoulders, with a soft wave
+        lock((CX + s_ * .112, hy(1.575), .035), (s_, 0, .45), .5, .032, 1.7, .026, fwd=.03)
+        lock((CX + s_ * .124, hy(1.54), .01), (s_, 0, .25), .46, .034, 1.5, .028, HAIR2, fwd=.05)
+        lock((CX + s_ * .128, hy(1.51), -.02), (s_, 0, .05), .42, .036, 1.6, .026)
+    for k in range(12):  # full and wavy down her back
+        a = math.pi * (.66 + .68 * k / 11); dx, dz = math.sin(a), math.cos(a)
+        lock((CX + dx * .1, hy(1.53) - .03 * random.random(), dz * .1 - .025), (dx, 0, dz), .52 + .08 * random.random(), .04, 1.4 + random.random() * .4, .022, HAIR if k % 2 else HAIR2)
     mkb('jj_locks', B, 'drape', 'h', 70.)
 
 # ---------------- weights and export ----------------
@@ -179,7 +190,7 @@ if 'w' in PHASE:
         for o in objs:
             c = o.copy(); c.data = o.data.copy(); c.modifiers.clear(); c.parent = None; c.matrix_world = Matrix.Identity(4); sc.collection.objects.link(c); c['fig'] = 1; figs.append(c)
         for o in objs: o.hide_render = True
-        result['shots'] = H.preview(sc, figs, [('juju_full.png', (.9, 1.1, 3.6), (0, .85, 0), 40), ('juju_face.png', (.25, 1.6, .75), (0, 1.55, 0), 55),
+        result['shots'] = H.preview(sc, figs, [('juju_full.png', (.9, 1.1, 3.6), (0, .85, 0), 40), ('juju_face.png', (0.02, 1.53, .7), (0, 1.5, 0), 60), ('juju_34.png', (.45, 1.55, .6), (0, 1.48, 0), 55),
                                                 ('juju_back.png', (-.8, 1.3, -2.4), (0, 1.0, 0), 45)], SHOT)
         H.clear(sc, lambda o: o.get('fig'))
         for o in objs: o.hide_render = False

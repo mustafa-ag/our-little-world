@@ -54,8 +54,8 @@ for s in (-1, 1):  # long cheek fluff sweeping out and down
     for k in range(3):
         a = -.25 - k * .25; d = Vector((s * math.cos(a), math.sin(a), .25)).normalized()
         pr.append(ellipsoid(Vector((s * .27, HZ - .08 - k * .02, .02)) + d * .05, (.045, .085 - k * .01, .035), 10, 7, q=Vector((0, 1, 0)).rotation_difference(d)))
-    ear = Vector((s * .19, HZ + .24, -.02)); q = Quaternion((0, 0, 1), -s * .42)
-    pr.append(ellipsoid(ear, (.105, .115, .07), 12, 10, q=q)); pr.append(ellipsoid(ear + q @ Vector((0, .11, 0)), (.028, .04, .022), 8, 6, q=q))
+    ear = Vector((s * .18, HZ + .225, -.02)); q = Quaternion((0, 0, 1), -s * .4)
+    pr.append(ellipsoid(ear, (.082, .09, .058), 12, 10, q=q)); pr.append(ellipsoid(ear + q @ Vector((0, .085, 0)), (.02, .03, .017), 8, 6, q=q))
 v, f = finish(solid(pr, .008, 9, floor=False), 4200)
 def headcol(m):
     if m.z > .12 and m.y < HZ - .02 and abs(m.x) < .17: return LIGHT       # muzzle and chin
@@ -78,12 +78,12 @@ def dome(c, n, rw, rh, depth, col, rough=.3, seg=16):
     ff.append(tuple(reversed(range(seg)))); HB.add(vv, orient(vv, ff, c - n * .05), col, FIX, rough)
 for s in (-1, 1):
     c, n = onface(s * .11, HZ - .02); dome(c, n, .075, .09, .03, EYE, .12, 24)                 # big shiny eyes
-    c2, n2 = onface(s * .11, HZ - .06, .03); dome(c2, n, .032, .014, .004, IRIS, .2, 18)       # green glint at the bottom
-    c3, _ = onface(s * .11 - .025, HZ + .025, .03); dome(c3, n, .025, .028, .006, '#ffffff', .05)
-    c4, _ = onface(s * .11 + .022, HZ - .045, .03); dome(c4, n, .011, .011, .004, '#ffffff', .05)
+    c2, n2 = onface(s * .11, HZ - .058, .03); dome(c2, n, .036, .016, .004, IRIS, .3, 20)       # soft green glint at the bottom
+    c3, _ = onface(s * .11 - .024, HZ + .028, .03); dome(c3, n, .022, .025, .006, '#ffffff', .3, 18)  # one clean highlight
+    c4, _ = onface(s * .11 + .028, HZ + .004, .03); dome(c4, n, .009, .009, .004, '#ffffff', .3, 12)  # small sparkle, clear of the glint
     c5, n5 = onface(s * .19, HZ - .1, .002); dome(c5, n5, .05, .028, .004, PINK, .7)             # blush
-    ear = Vector((s * .19, HZ + .24, -.02)); q = Quaternion((0, 0, 1), -s * .42)
-    vv, ff = ellipsoid(ear + q @ Vector((0, -.01, .045)), (.055, .085, .02), 12, 8, q=q); HB.add(vv, ff, PINK, FIX, .7)
+    ear = Vector((s * .18, HZ + .225, -.02)); q = Quaternion((0, 0, 1), -s * .4)
+    vv, ff = ellipsoid(ear + q @ Vector((0, -.008, .037)), (.042, .065, .016), 12, 8, q=q); HB.add(vv, ff, PINK, FIX, .7)
     for k in range(3):                                                                           # whiskers
         a = Vector((s * .2, HZ - .1 + k * .025, .17)); b = a + Vector((s * .17, (k - 1) * .035, -.02))
         vv, ff = chain([a, a.lerp(b, .5) + Vector((0, .006, 0)), b], .004, .002, 5); HB.add(vv, ff, '#ffffff', FIX, .4)
