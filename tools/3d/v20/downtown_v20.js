@@ -42,7 +42,8 @@ function dtfnPut(m){DTFN.root=m;DTFN.mats=[];const protos={},seen=new Set();
  // lamps and bushes at the spots stored in the GLB
  let ins={};m.traverse(o=>{if(o.userData&&o.userData.inst)try{ins=JSON.parse(o.userData.inst)}catch(e){}});
  const q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0);
- for(const k of['lamp','bush','bushf'])if(protos[k]&&ins[k])dtfnInst(protos[k],ins[k].map(([x,z,a,s])=>new THREE.Matrix4().compose(new THREE.Vector3(x,0,z),q.setFromAxisAngle(Y,a),new THREE.Vector3(s,s,s))),m);
+ for(const k of['lamp','bush','bushf'])if(protos[k]&&ins[k]&&!(k==='lamp'&&LOC==='dubai_szr'))// SZR's road lamps are the shared cartoon ones
+ dtfnInst(protos[k],ins[k].map(([x,z,a,s])=>new THREE.Matrix4().compose(new THREE.Vector3(x,0,z),q.setFromAxisAngle(Y,a),new THREE.Vector3(s,s,s))),m);
  DTFN.protos=protos;DTFN.railsDone=false;dtfnRails();
  // the lake: brighter, glossier water while the cartoon town is in
  try{if(LOC==='dubai_downtown'&&water&&water.material){const wm=water.material;DTFN.water={c:wm.color.getHex(),e:wm.envMapIntensity,n:wm.normalScale?wm.normalScale.clone():null}}}catch(e){}

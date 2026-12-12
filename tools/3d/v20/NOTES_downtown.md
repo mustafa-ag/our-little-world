@@ -69,6 +69,24 @@ kiosk, rails, benches) and the generic ground/lamps for a Blender-built town:
 - The mall roof is mostly flat cream with domes and gardens (seen from the rocket ride).
 - Blender previews' sky is a plain gradient; the in-game sky is the game's own.
 
+## Sheikh Zayed Road (dubai_szr)
+- `tools/3d/kit/style_szr_fn.py` (scene `style_szr`, data `kit/szr_fn_data.json`, same helpers copied from the Downtown
+  script) → `public/3d/models/szr_fn.glb` (~2.2 MB, ~102k tris). Hooked by the same code in `downtown_v20.js`
+  (`fnPlace('dubai_szr', …)`); the shared cartoon road lamps are used there (mine are skipped).
+- Mall of the Emirates on its collision footprint: lit storefronts, cream walls, a glass band, pilasters, a gold LED
+  cornice, the arched glass entrance facing the arrival point with "MALL OF THE EMIRATES" in gold, revolving doors, a glass
+  canopy, skylight domes; **Ski Dubai** as a long white/silver striped half-round tube rising from the roof (28 → 80 m)
+  with its lit top window and name. The Metro Red Line viaduct runs down the median of Sheikh Zayed Road on Y piers
+  (box girder, deck, parapets with a red stripe, rails) with a three-car toy train; the game's station footprint gets a
+  ribbed gold shell roof over lit glass walls. Kempinski and the Al Barsha towers use the tower styles; mid-rises with
+  awnings; roads with dashes (two lanes on the wide ones), kerbs and zebra crossings; lawns with bushes and flowers.
+- Tested: loads with no dbg errors; day and night views (lit windows, mall cornice, station); spawn view by the mall.
+- Rough edges: the viaduct piers have no collision (they stand in the road median, where nobody walks); Ski Dubai's
+  position is found automatically inside the roof (a long run along Sheikh Zayed Road's direction), not surveyed.
+
+## Not done
+- dubai_marina and dubai_hills (I stopped after two places to keep the quality up).
+
 ## Shared-file requests for the lead
 - None required. (Optional: `AS.dtfn` in v20_patch.py if the artifact build needs a blob URL; the hook uses the literal
-  `models/downtown_fn.glb`.)
+  `models/downtown_fn.glb` / `models/szr_fn.glb`.)
