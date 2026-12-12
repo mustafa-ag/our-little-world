@@ -116,7 +116,8 @@ def main(src, ij, dst):
     bl = struct.unpack('<I', d[off:off + 4])[0]
     BIN = bytearray(d[off + 8:off + 8 + bl])
     assert not J.get('images'), 'textures: not handled here'
-    BIN = quantize(J, BIN)
+    if 'KHR_draco_mesh_compression' not in J.get('extensionsUsed', []):
+        BIN = quantize(J, BIN)       # Draco-compressed exports are already small: only add the instancing
     I = json.load(open(ij))
     used = 0
     scene_nodes = J['scenes'][J.get('scene', 0)]['nodes']

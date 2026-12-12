@@ -857,8 +857,12 @@ def export_glb(path):
         if not objs[0].get('pkey'):
             objs[0].name = k
             objs[0].data.name = k
+    kw = {}
+    if globals().get('DRACO', True):   # the game's loader has a Draco decoder since v20 (neighbourhoods_v20.js)
+        kw = dict(export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
+                  export_draco_position_quantization=14, export_draco_normal_quantization=10)
     bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_active_scene=True, export_apply=True, export_yup=True,
-                              export_animations=False, export_lights=False, export_cameras=False, export_extras=False)
+                              export_animations=False, export_lights=False, export_cameras=False, export_extras=False, **kw)
     json.dump(ALL_INST, open(path + '.inst.json', 'w'))
     tris = inst_tris = 0
     for o in col.objects:
