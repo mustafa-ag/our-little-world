@@ -56,7 +56,7 @@ def quantize(J, BIN):
                 q = [[max(-32767, min(32767, int(round((p[i] - c[i]) / h[i] * 32767)))) for i in range(3)] for p in P]
                 raw = b''.join(struct.pack('<3hxx', *v) for v in q)
                 accs.append({'bufferView': add(raw, 8, 34962), 'componentType': 5122, 'normalized': True, 'count': len(P), 'type': 'VEC3',
-                             'min': [min(v[i] for v in q) / 32767 for i in range(3)], 'max': [max(v[i] for v in q) / 32767 for i in range(3)]})
+                             'min': [min(v[i] for v in q) for i in range(3)], 'max': [max(v[i] for v in q) for i in range(3)]})   # raw component values (spec)
                 at['POSITION'] = len(accs) - 1
                 nd = J['nodes'][nodes[0]]
                 nd['translation'] = c

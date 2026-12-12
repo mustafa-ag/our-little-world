@@ -62,4 +62,4 @@ function euUndo(){euWater(false);euTufts(false)}
 // ---- Westminster: Big Ben, the Palace, Victoria Tower, the Eye, the bridge, phone boxes, London buildings ----
 fnPlace('london_westminster',{url:'models/westminster_fn.glb',
  hide(c){return euShell(c)||!!euVegKind(c)||['oldPost','roofDetail','ukRoofs','placeLondon'].includes(c.userData.euTag)},
- put(m){euPut(m);euWater(true,'#2d86c4','#5cc0dc');euTufts(true)},undo(){euUndo()}});
+ put(m){euPut(m);euWater(true,'#2f9bbf','#7fd3e3');euTufts(true)},undo(){euUndo()}});
