@@ -6673,7 +6673,8 @@ function fnkSources(on){if(FNK.on===on)return;FNK.on=on;
  if(on){FNK.T0=KC.T;KC.T=FNK.Tf;FNK.lamp0=KIT.lamp;KIT.lamp=FNK.lampF;FNK.sw0=KIT.sw;KIT.sw=FNK.swF}
  else{FNK.Tf=KC.T;KC.T=FNK.T0;FNK.lampF=KIT.lamp;KIT.lamp=FNK.lamp0;FNK.swF=KIT.sw;KIT.sw=FNK.sw0}
  FNK.uPaint.value=on?1:0}
-function fnkPrepare(){if(FNK.g0)return;try{lodInit()}catch(e){}
+function fnkPrepare(){if(FNK.rules)return;try{lodInit()}catch(e){}
+ FNK.byFrom.clear();FNK.byTo.clear();
  FNK.g0=Object.assign({},KIT.g);FNK.obj0=Object.assign({},KIT.obj);
  const types=['sedan','suv','hatch','coupe'];for(const t of types)try{kcT(t)}catch(e){}
  FNK.T0=KC.T;FNK.Tf={};KC.T=FNK.Tf;Object.assign(KIT.g,FNK.g);Object.assign(KIT.obj,FNK.obj);
@@ -6686,14 +6687,15 @@ function fnkPrepare(){if(FNK.g0)return;try{lodInit()}catch(e){}
  reg('tree_crown_0',['tree_crown_1','tree_crown_2'],[40,115,1e9],{cast1:1});reg('tree_trunk_0',['tree_trunk_1','tree_trunk_2'],[40,115,1e9],{cast1:1});
  fnkRules()}
 function fnkTaxiSigns(){try{const P=CARV.pool;if(!P)return;const rf=kcT('sedan').ud.roof;for(const g of P.cars)if(g.__cvSign)g.__cvSign.position.set(0,rf[0]+.055,rf[1]);P.dirty=true}catch(e){}}
-function fnkApply(on){if(!FNK.ok)return;try{fnkPrepare();fnkSources(on);fnkSwap(scene,on);fnkTaxiSigns();fnkPeople(on)}catch(e){dbgNote('cartoon kit',e)}}
+function fnkApply(on){if(!FNK.ok)return;if(!MATS||!PPL||!window.HERG){if(on)setTimeout(()=>{if(FN.on&&!FNK.on)fnkApply(true)},500);return}
+ try{fnkPrepare();fnkSources(on);fnkSwap(scene,on);fnkTaxiSigns();fnkPeople(on)}catch(e){dbgNote('cartoon kit',e)}}
 function fnkLoad(){if(FNK.ok||FNK.loading)return;FNK.loading=true;const U=FNK.url,got={};
  const done=()=>{if(!(got.p&&got.c&&got.r))return;try{fnkPkLoad(got.p);fnkKitLoad(got.c);fnkKitLoad(got.r);FNK.ok=true;FNK.loading=false;if(FN.on)fnkApply(true)}catch(e){FNK.loading=false;dbgNote('cartoon kit',e)}};
  for(const k of ['p','c','r'])gl.load(AS['fn'+k]||U[k],g=>{got[k]=g;done()},undefined,e=>{FNK.loading=false;console.warn('cartoon kit',k,e);dbgNote('cartoon kit',e)})}
 {const _fs=fnSet;fnSet=function(on,keep){const was=FN.on;_fs(on,keep);if(FN.on){fnkLoad();if(FNK.ok&&!FNK.on)fnkApply(true)}else if(FNK.on)fnkApply(false)}}
 // a freshly built place: point its palms, trees, bushes, plants and tables (built from the shared originals) at the cartoon ones
-{const _b=buildCity;buildCity=function(){const r=_b.apply(this,arguments);try{if(FN.on&&FNK.ok){fnkSources(true);fnkSwap(cityGroup,true)}}catch(e){dbgNote('cartoon kit',e)}return r}}
-{const _b=buildHome;buildHome=function(){const r=_b.apply(this,arguments);try{if(FN.on&&FNK.ok){fnkSources(true);fnkSwap(cityGroup,true)}}catch(e){dbgNote('cartoon kit',e)}return r}}
+{const _b=buildCity;buildCity=function(){const r=_b.apply(this,arguments);try{if(FN.on&&FNK.rules){fnkSources(true);fnkSwap(cityGroup,true)}}catch(e){dbgNote('cartoon kit',e)}return r}}
+{const _b=buildHome;buildHome=function(){const r=_b.apply(this,arguments);try{if(FN.on&&FNK.rules){fnkSources(true);fnkSwap(cityGroup,true)}}catch(e){dbgNote('cartoon kit',e)}return r}}
 
 // ---------- Story: people, quests, places (from the 2D game's data) ----------
 let GD=null,LOC='dubai_oasis';
