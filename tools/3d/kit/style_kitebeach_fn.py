@@ -1,4 +1,4 @@
-# Style test B: the same Kite Beach, pushed towards Fortnite: soft 3D shading (no flat cel bands), thin outlines only on
+# Style test B (the Cartoon look in the game): the same Kite Beach with soft 3D shading (no flat cel bands), thin outlines only on
 # characters, subtle surface texture (sand ripples, wood grain, wavy shiny water), ambient occlusion, a warm sun with a
 # sky-blue fill, punchy colour grading and a little bloom. Runs style_kitebeach.py first (without its renders).
 import bpy, os, math
@@ -60,7 +60,9 @@ for o in col.objects:
         done.add(m.name)
         col_ = tuple(m.diffuse_color)
         k = m.name[3:]
-        if k in ('sand', 'sandD'):
+        if k in ('sand', 'sandD'):  # warmer, richer sand (the first version was too pale under the game's grade)
+            col_ = lin((240, 190, 116)) if k == 'sand' else lin((222, 158, 92))
+            m.diffuse_color = col_
             principled(m, col_, .9, bump=('noise', 6, .25), spec=.2)
         elif k in ('trunk', 'trunkD', 'wood'):
             principled(m, col_, .7, bump=('wave', 8, .35))
