@@ -35,38 +35,9 @@ function euTilesTick(){if(!EU.tiles||!EU.tiles.length||!FNP.root)return;if((EU.t
 function euPut(m){euTiles(m);m.traverse(o=>{if(!o.isMesh)return;const n=o.material&&o.material.name||'';
   if(o.isInstancedMesh&&!/(chim|lamp|rail|butt|pinn)/.test((o.name||'')+' '+(o.geometry.name||'')))o.castShadow=false;
   if(/glass|_pod$/.test(n)){o.material.envMapIntensity=.8}});
- try{euVegSwap(m)}catch(e){dbgNote('cartoon greenery',e)}euNight()}
-
-// greenery: the game's own shrubs, hedges and street trees are swapped for the cartoon kit in the model (K_* meshes),
-// copying their instance matrices, so every bush stays exactly where it was (and every tree keeps its collision)
-function euVegKind(c){if(!c.isInstancedMesh||!MATS)return null;const mt=c.material;
- if(mt===MATS.shrubG)return typeof STV!=='undefined'&&c.geometry===STV.hedgeGeo?['K_hedge']:['K_shrub'];
- if(mt===MATS.shrubF)return['K_shrubF','K_shrubF_fl'];
- if(MATS.tree&&mt===MATS.tree.trunkMat)return['K_trunk'];if(MATS.tree&&mt===MATS.tree.crownMat)return['K_crown'];return null}
-function euVegSwap(m){const K={};m.traverse(o=>{if(o.isMesh&&/^K_/.test(o.name)){K[o.name]=o;o.visible=false}});if(!K.K_shrub)return;
- for(const c of FNP.hidden){const ks=euVegKind(c);if(!ks)continue;for(const k of ks){const p=K[k];if(!p)continue;
-  const im=new THREE.InstancedMesh(p.geometry,p.material,c.count);im.instanceMatrix.copy(c.instanceMatrix);im.castShadow=true;im.receiveShadow=true;
-  im.userData.keepGeo=true;im.computeBoundingSphere();m.add(im)}}}
-
-// glossy cartoon water (the Thames, the Main, the Oadby brook): colours and shine while the place is in, restored after
-function euWater(on,deep,shal){if(typeof WSH==='undefined'||!WSH.u||!water)return;const u=WSH.u,m=water.material;
- if(on){if(!EU.w0)EU.w0={d:u.uDeep.value.clone(),s:u.uShal.value.clone(),r:m.roughness,e:m.envMapIntensity};EU.wOn=[deep,shal];
-  u.uDeep.value.set(deep).convertSRGBToLinear();u.uShal.value.set(shal).convertSRGBToLinear();if(night){u.uDeep.value.multiplyScalar(.3);u.uShal.value.multiplyScalar(.3)}
-  m.roughness=.05;m.envMapIntensity=1.15}
- else if(EU.w0){u.uDeep.value.copy(EU.w0.d);u.uShal.value.copy(EU.w0.s);m.roughness=EU.w0.r;m.envMapIntensity=EU.w0.e;EU.w0=null;EU.wOn=null}}
-{const _wa=waterApply;waterApply=function(p,N){if(EU.w0){EU.w0=null}_wa(p,N);if(EU.wOn)try{euWater(true,...EU.wOn)}catch(e){}}}
-// cartoon grass tufts: fat bright blades instead of the photographic ones (the tuft system itself is unchanged)
-function euTufts(on){if(typeof GRD==='undefined'||!GRD.tuftMat)return;const m=GRD.tuftMat;
- if(on){if(!EU.tuft){const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');
-   for(let i=0;i<9;i++){const x0=14+i*12.5+(i%2)*3,h=70+((i*37)%5)*11,lean=((i*53)%7-3)*5,wd=7;const g=x.createLinearGradient(0,128,0,128-h);
-    g.addColorStop(0,'#2f8a2e');g.addColorStop(.55,'#5cc443');g.addColorStop(1,'#b6ec6a');x.fillStyle=g;x.beginPath();x.moveTo(x0-wd,128);
-    x.quadraticCurveTo(x0-wd*.6+lean*.4,128-h*.6,x0+lean,128-h);x.quadraticCurveTo(x0+wd*.6+lean*.4,128-h*.6,x0+wd,128);x.closePath();x.fill()}
-   EU.tuft=new THREE.CanvasTexture(c);EU.tuft.colorSpace=THREE.SRGBColorSpace}
-  if(!EU.tuft0)EU.tuft0=m.map;m.map=EU.tuft;m.needsUpdate=true}
- else if(EU.tuft0){m.map=EU.tuft0;EU.tuft0=null;m.needsUpdate=true}}
-function euUndo(){euWater(false);euTufts(false);EU.tiles=null}
+ euNight()}
 
 // ---- Westminster: Big Ben, the Palace, Victoria Tower, the Eye, the bridge, phone boxes, London buildings ----
 fnPlace('london_westminster',{url:'models/westminster_fn.glb',
- hide(c){return euShell(c)||!!euVegKind(c)||['oldPost','roofDetail','ukRoofs','placeLondon'].includes(c.userData.euTag)},
+ hide(c){return euShell(c)||['oldPost','roofDetail','ukRoofs','placeLondon'].includes(c.userData.euTag)},
  put(m){euPut(m);euWater(true,'#2f9bbf','#7fd3e3');euTufts(true)},undo(){euUndo()}});

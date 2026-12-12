@@ -802,7 +802,6 @@ if D.get('eye'):
 bridge()
 for x, z, yaw in ((66, -9.9, 0), (56.89, -1.37, 1.7)):
     phone_box(x, z, yaw)
-veg_kit()
 ninst = flush_instances()
 
 # ---------------- preview-only ground (the game keeps its own) ----------------
