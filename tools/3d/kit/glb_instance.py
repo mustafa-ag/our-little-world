@@ -94,6 +94,19 @@ def quantize(J, BIN):
     return new
 
 
+TILE = 200.0     # metres; detail parts are split into tiles the game hides when far from the camera (glass stays)
+NOTILE = ('glass', 'glassL', 'glass_tall', 'glassL_tall', 'lancet_g', 'lancet_gL', 'dorm_g', 'rail', 'lamp', 'lampglobe', 'lampcap')
+
+
+def tiles(key, lst):
+    if key in NOTILE or key.startswith(('glass', 'K_')) or len(lst) < 400:
+        return {None: lst}
+    out = {}
+    for e in lst:
+        out.setdefault((int(math.floor(e[0] / TILE)), int(math.floor(e[2] / TILE))), []).append(e)
+    return out
+
+
 def main(src, ij, dst):
     d = open(src, 'rb').read()
     assert d[:4] == b'glTF'
@@ -106,7 +119,9 @@ def main(src, ij, dst):
     BIN = quantize(J, BIN)
     I = json.load(open(ij))
     used = 0
-    for ni, node in enumerate(J['nodes']):
+    scene_nodes = J['scenes'][J.get('scene', 0)]['nodes']
+    for ni in range(len(J['nodes'])):
+        node = J['nodes'][ni]
         nm = node.get('name', '')
         if not nm.startswith('P_'):
             continue
@@ -115,34 +130,45 @@ def main(src, ij, dst):
             continue
         for k in ('translation', 'rotation', 'scale', 'matrix'):
             node.pop(k, None)
-        attrs = {}
-        unit = all(abs(e[4] - 1) < 1e-4 and abs(e[5] - 1) < 1e-4 and abs(e[6] - 1) < 1e-4 for e in lst)
-        for an, n, fn in (('TRANSLATION', 3, lambda e: e[0:3]),
-                          ('ROTATION', 4, lambda e: [0.0, math.sin(e[3] / 2), 0.0, math.cos(e[3] / 2)]),
-                          ('SCALE', 3, lambda e: e[4:7])):
-            if an == 'SCALE' and unit:
-                continue
-            vals = [fn(e) for e in lst]
-            while len(BIN) % 4:
-                BIN.append(0)
-            bo = len(BIN)
-            short = an == 'ROTATION'           # normalised shorts: half the size, plenty precise for a yaw
-            for v in vals:
+        first = True
+        for t, part in tiles(nm[2:], lst).items():
+            if first:
+                nd = node
+                first = False
+            else:
+                nd = {'name': nm, 'mesh': node['mesh']}
+                J['nodes'].append(nd)
+                scene_nodes.append(len(J['nodes']) - 1)
+            if t is not None:
+                nd['name'] = '%s@%d_%d' % (nm, t[0], t[1])
+            attrs = {}
+            unit = all(abs(e[4] - 1) < 1e-4 and abs(e[5] - 1) < 1e-4 and abs(e[6] - 1) < 1e-4 for e in part)
+            for an, n, fn in (('TRANSLATION', 3, lambda e: e[0:3]),
+                              ('ROTATION', 4, lambda e: [0.0, math.sin(e[3] / 2), 0.0, math.cos(e[3] / 2)]),
+                              ('SCALE', 3, lambda e: e[4:7])):
+                if an == 'SCALE' and unit:
+                    continue
+                vals = [fn(e) for e in part]
+                while len(BIN) % 4:
+                    BIN.append(0)
+                bo = len(BIN)
+                short = an == 'ROTATION'
+                for v in vals:
+                    if short:
+                        BIN += struct.pack('<4h', *[max(-32767, min(32767, int(round(c * 32767)))) for c in v])
+                    else:
+                        BIN += struct.pack('<%df' % n, *v)
+                J['bufferViews'].append({'buffer': 0, 'byteOffset': bo, 'byteLength': len(vals) * n * (2 if short else 4)})
+                acc = {'bufferView': len(J['bufferViews']) - 1, 'componentType': 5122 if short else 5126, 'count': len(vals), 'type': 'VEC%d' % n}
                 if short:
-                    BIN += struct.pack('<4h', *[max(-32767, min(32767, int(round(c * 32767)))) for c in v])
-                else:
-                    BIN += struct.pack('<%df' % n, *v)
-            J['bufferViews'].append({'buffer': 0, 'byteOffset': bo, 'byteLength': len(vals) * n * (2 if short else 4)})
-            acc = {'bufferView': len(J['bufferViews']) - 1, 'componentType': 5122 if short else 5126, 'count': len(vals), 'type': 'VEC%d' % n}
-            if short:
-                acc['normalized'] = True
-            if an == 'TRANSLATION':
-                acc['min'] = [min(v[i] for v in vals) for i in range(3)]
-                acc['max'] = [max(v[i] for v in vals) for i in range(3)]
-            J['accessors'].append(acc)
-            attrs[an] = len(J['accessors']) - 1
-        node.setdefault('extensions', {})['EXT_mesh_gpu_instancing'] = {'attributes': attrs}
-        used += len(lst)
+                    acc['normalized'] = True
+                if an == 'TRANSLATION':
+                    acc['min'] = [min(v[i] for v in vals) for i in range(3)]
+                    acc['max'] = [max(v[i] for v in vals) for i in range(3)]
+                J['accessors'].append(acc)
+                attrs[an] = len(J['accessors']) - 1
+            nd.setdefault('extensions', {})['EXT_mesh_gpu_instancing'] = {'attributes': attrs}
+            used += len(part)
     J.setdefault('extensionsUsed', [])
     if 'EXT_mesh_gpu_instancing' not in J['extensionsUsed']:
         J['extensionsUsed'].append('EXT_mesh_gpu_instancing')

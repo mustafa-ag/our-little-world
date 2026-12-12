@@ -6583,7 +6583,14 @@ function euNight(){const r=FNP.root;if(!r||!['london_westminster','london_westen
   else if(/_pod$/.test(n)){m.emissive.setRGB(.55,.8,1);m.emissiveIntensity=on?.8:0}})}
 {const _sn=setNight;setNight=function(on){_sn(on);try{euNight()}catch(e){dbgNote('cartoon night',e)}}}
 // shared put(): no shadows from the small instanced parts (cheap on a phone), glass a little glossier, night state
-function euPut(m){m.traverse(o=>{if(!o.isMesh)return;const n=o.material&&o.material.name||'';
+// detail tiles: windows, frames, merlons… come in 200 m tiles ('P_win@i_j'); tiles far from the camera are hidden (the
+// glass panes stay, so far buildings still read as windowed). Keeps a phone's triangle count sane.
+const EU_TILE=200,EU_FAR=170;
+function euTiles(m){EU.tiles=[];m.traverse(o=>{const k=/@(-?\d+)_(-?\d+)$/.exec(o.name||'');if(k&&o.isInstancedMesh)EU.tiles.push({o,x0:+k[1]*EU_TILE,z0:+k[2]*EU_TILE})});EU.tk=0}
+function euTilesTick(){if(!EU.tiles||!EU.tiles.length||!FNP.root)return;if((EU.tk++)%8)return;const c=camera.position;
+ for(const t of EU.tiles){const dx=Math.max(t.x0-c.x,0,c.x-t.x0-EU_TILE),dz=Math.max(t.z0-c.z,0,c.z-t.z0-EU_TILE);t.o.visible=Math.hypot(dx,dz)<EU_FAR}}
+{const _lt=lookTick;lookTick=function(){_lt();try{euTilesTick()}catch(e){}}}
+function euPut(m){euTiles(m);m.traverse(o=>{if(!o.isMesh)return;const n=o.material&&o.material.name||'';
   if(o.isInstancedMesh&&!/(chim|lamp|rail|butt|pinn)/.test((o.name||'')+' '+(o.geometry.name||'')))o.castShadow=false;
   if(/glass|_pod$/.test(n)){o.material.envMapIntensity=.8}});
  try{euVegSwap(m)}catch(e){dbgNote('cartoon greenery',e)}euNight()}
@@ -6615,7 +6622,7 @@ function euTufts(on){if(typeof GRD==='undefined'||!GRD.tuftMat)return;const m=GR
    EU.tuft=new THREE.CanvasTexture(c);EU.tuft.colorSpace=THREE.SRGBColorSpace}
   if(!EU.tuft0)EU.tuft0=m.map;m.map=EU.tuft;m.needsUpdate=true}
  else if(EU.tuft0){m.map=EU.tuft0;EU.tuft0=null;m.needsUpdate=true}}
-function euUndo(){euWater(false);euTufts(false)}
+function euUndo(){euWater(false);euTufts(false);EU.tiles=null}
 
 // ---- Westminster: Big Ben, the Palace, Victoria Tower, the Eye, the bridge, phone boxes, London buildings ----
 fnPlace('london_westminster',{url:'models/westminster_fn.glb',

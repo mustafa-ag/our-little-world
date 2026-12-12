@@ -14,14 +14,14 @@ random.seed(5)
 
 # ---------------- palette (the game's Cartoon grade adds ~40% saturation: keep these a little soft) ----------------
 M = dict(
-    portland=mat('portland', (230, 212, 172), .75), portlandD=mat('portlandD', (198, 178, 142), .8),
-    stucco=mat('stucco', (246, 234, 208), .6, coat=.1), stuccoD=mat('stuccoD', (212, 198, 170), .7),
+    portland=mat('portland', (222, 198, 152), .75), portlandD=mat('portlandD', (186, 162, 124), .8),
+    stucco=mat('stucco', (238, 220, 186), .6, coat=.1), stuccoD=mat('stuccoD', (200, 182, 150), .7),
     stock=mat('stock', (214, 170, 116), .85), stockD=mat('stockD', (176, 134, 90), .85),
     redb=mat('redb', (196, 92, 70), .85), redbD=mat('redbD', (150, 66, 52), .85),
-    trim=mat('trim', (252, 248, 238), .45, coat=.2),
+    trim=mat('trim', (246, 242, 232), .45, coat=.2),
     slate=mat('slate', (84, 100, 124), .55, coat=.25), lead=mat('lead', (122, 132, 148), .65),
-    glass=mat('glass', (40, 70, 116), .12, coat=.6, spec=.7), glassLit=mat('glassLit', (48, 80, 126), .12, coat=.6, spec=.7),
-    goth=mat('goth', (226, 196, 146), .7), gothD=mat('gothD', (200, 166, 116), .75), gothL=mat('gothL', (242, 228, 196), .6),
+    glass=mat('glass', (30, 54, 96), .25, coat=.5, spec=.6), glassLit=mat('glassLit', (40, 64, 106), .25, coat=.5, spec=.6),
+    goth=mat('goth', (218, 186, 134), .7), gothD=mat('gothD', (192, 156, 106), .75), gothL=mat('gothL', (236, 218, 180), .6),
     gold=mat('gold', (246, 196, 72), .25, spec=.9, metal=.35, coat=.4),
     dial=mat('dial', (252, 248, 232), .35), black=mat('black', (36, 38, 46), .45, coat=.3),
     gslate=mat('gslate', (70, 88, 118), .5, coat=.3), gslateD=mat('gslateD', (58, 72, 98), .6), shade=mat('shade', (60, 52, 44), .9),
