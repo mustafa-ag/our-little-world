@@ -78,3 +78,24 @@
 - Tested: loads (Draco), day/night lights and glow, heist stage 1 (cones, bins), Sir Haar starts. The browser pane was
   hidden this pass, so the v2 images are Blender renders of cropped areas.
 - Still open: Dean Village and Heriot-Watt (not started); the far-zone window bands look plain up close by design.
+
+## Dean Village and Heriot-Watt
+- One builder for all three places: style_edioldtown_fn.py with PLACE ('dean' / 'uni'); thin wrappers
+  style_edidean_fn.py and style_ediuni_fn.py. Data: style_edidean_data.json / style_ediuni_data.json (the city json after
+  prepareDean / prepareHW, made with a small node runner of those two game functions). Extra: style_edidean_extra.json
+  (wall lanterns, riverbank bushes) -> the EDN_LANT / EDN_BUSH arrays in edinburgh_v20.js.
+- Dean Village (models/edidean_fn.glb, 1.1 MB Draco, ~187k tris): 983 buildings on their footprints; honey sandstone,
+  cream and pastel harl, slate and red pantile roofs, crow-stepped gables, chimney pots, window boxes, wall lanterns with
+  hanging baskets near the river, Well Court in red sandstone with red roofs and conical-capped corner turrets; flowering
+  bushes along the Water of Leith (instanced). Kept from the game: ground, the river water, the old bridge, the Well Court
+  clock tower and stair (crafted set), trees/lamps (shared kit). Hidden: the OSM buildings (nbT oldPost/after_oldPost),
+  ukRoofs and the DN_* roof and storey decorations.
+- Heriot-Watt (models/ediuni_fn.glb, 130 KB Draco, ~22k tris): 75 campus blocks as modern buildings: white render, grey
+  and brick, ribbon windows with mullions and sills, coloured accent panels, glass entrances with canopies, flat roofs with
+  parapets and plant boxes. Kept: lawns, the loch, swans, benches, sign, trees, lamps. Hidden: the OSM buildings and the
+  roof clutter (after_roofDetail objects above 8 m, the 0x6c7276 roofs).
+- Night: lit windows and lanterns, two warm lights follow her (Dean lanterns), a soft sky fill by day; all made once in
+  put() and removed in undo() (edxPut / edxUndo).
+- Tested (own tab): both load with empty #dbg, day and night, Look Cartoon <-> Bright both ways, the Well Court marker
+  spot stays outside buildings. Rough: Heriot-Watt has no extra greenery of its own (the game's lawns and kit trees);
+  Dean's far blocks use the painted window bands.
