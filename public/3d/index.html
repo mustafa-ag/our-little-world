@@ -7001,6 +7001,65 @@ function fnRoadTone(root){root.traverse(o=>{if(!o.isMesh)return;for(const m of(A
   const c=m.color,l=(c.r*.3+c.g*.59+c.b*.11);m.color.setRGB(.26+l*.15,.265+l*.15,.28+l*.15)}})}
 {const _lt=lookTick;lookTick=function(){_lt();if(typeof FNP!=='undefined'&&FNP.root&&!FNP.root.userData.fngRoad){FNP.root.userData.fngRoad=1;try{fnRoadTone(FNP.root)}catch(e){dbgNote('cartoon roads',e)}}}}
 
+// ---------- v20 heroes: cartoon Juju, Moomoo and Tiger (Menu → Look = Cartoon) ----------
+// models/juju_fn.glb (tools/3d/kit/style_juju_fn.py), models/moomoo_fn.glb (style_moomoo_fn.py), models/tiger_fn.glb
+// (style_tiger_fn.py). Juju and Moomoo are one skinned mesh each, authored on the game's own skeletons (her mixamo rig,
+// his Avaturn rig) in their bind poses, and bound here to the very bones the game animates: every clip, limb pose,
+// cutscene, hand-hold, carry and drive keeps working. The original meshes are only hidden (and shown again with
+// fnSet(false)). Tiger keeps anniv_kit's part names and pivots, so the anniversary code animates the new one; it is the
+// one character with a thin ink outline in this look.
+const FNH={url:{j:'models/juju_fn.glb',m:'models/moomoo_fn.glb',t:'models/tiger_fn.glb'},g:{},loading:{},wait:{},mat:null,tmat:null,ink:null,
+ her:null,mm:null,on:false};
+function fnhMat(){if(!FNH.mat){FNH.mat=pkMat();FNH.mat.name='HeroKit'}return FNH.mat}
+// the hero kit's colour data: COLOR_0 = colour, uv.y = roughness (uv.x is the colour slot, always "fixed" here)
+function fnhPrep(g){const uv=g.attributes.uv,n=g.attributes.position.count,a=new Float32Array(n*4);
+ for(let i=0;i<n;i++){a[i*4]=uv?Math.max(.08,uv.getY(i)):.55;a[i*4+1]=0;a[i*4+2]=0;a[i*4+3]=0}
+ g.setAttribute('aPbr',new THREE.BufferAttribute(a,4));for(const k of['uv','uv1'])if(g.attributes[k])g.deleteAttribute(k);
+ const s=g.attributes.color;if(s&&(s.itemSize===4||s.normalized)){const c=new Float32Array(n*3);for(let i=0;i<n;i++){c[i*3]=s.getX(i);c[i*3+1]=s.getY(i);c[i*3+2]=s.getZ(i)}g.setAttribute('color',new THREE.BufferAttribute(c,3))}
+ g.userData.keep=1;return g}
+function fnhLoad(k,cb){if(FNH.g[k]){cb&&cb(FNH.g[k]);return}(FNH.wait[k]=FNH.wait[k]||[]).push(cb);if(FNH.loading[k])return;FNH.loading[k]=1;
+ gl.load(AS['fnh'+k]||FNH.url[k],g=>{FNH.g[k]=g;FNH.loading[k]=0;for(const f of FNH.wait[k].splice(0))try{f&&f(g)}catch(e){dbgNote('cartoon hero',e)}},undefined,e=>{FNH.loading[k]=0;dbgNote('cartoon hero',e)})}
+// bind a cartoon body to the skeleton of an existing character (root = her, or Moomoo's inner scene)
+function fnhBind(root,gltf){let host=null;root.traverse(o=>{if(o.isSkinnedMesh&&!o.userData.fnHero&&!host)host=o});if(!host)return null;
+ let src=null;gltf.scene.updateMatrixWorld(true);gltf.scene.traverse(o=>{if(o.isSkinnedMesh&&!src)src=o});if(!src)return null;
+ const geo=fnhPrep(src.geometry.clone());
+ // from the kit's bind space into the host's: both were authored in the same bind pose
+ geo.applyMatrix4(new THREE.Matrix4().copy(host.bindMatrixInverse).multiply(src.bindMatrix));
+ const names=host.skeleton.bones.map(b=>b.name),map=src.skeleton.bones.map(b=>names.indexOf(b.name)),si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight;
+ const hips=Math.max(0,names.findIndex(n=>/Hips$/.test(n)));
+ for(let i=0;i<si.count;i++){let t=0;const w=[0,0,0,0],j=[0,0,0,0];for(let k=0;k<4;k++){const m=map[si.getComponent(i,k)],x=sw.getComponent(i,k);if(m>=0&&x>0){j[k]=m;w[k]=x;t+=x}}
+  if(t<=0){j[0]=hips;w[0]=1;t=1}for(let k=0;k<4;k++){si.setComponent(i,k,j[k]);sw.setComponent(i,k,w[k]/t)}}
+ si.needsUpdate=sw.needsUpdate=true;geo.computeBoundingSphere();
+ const m=new THREE.SkinnedMesh(geo,fnhMat());m.name='cartoon_hero';m.userData.fnHero=true;m.userData.keepGeo=true;m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;
+ host.parent.add(m);m.position.copy(host.position);m.quaternion.copy(host.quaternion);m.scale.copy(host.scale);m.updateMatrixWorld(true);
+ m.bind(host.skeleton,host.bindMatrix);m.visible=false;
+ const orig=[];root.traverse(o=>{if(o.isMesh&&!o.userData.fnHero&&o!==m&&!o.userData.outline&&!o.userData.ink)orig.push(o)});
+ return {m,orig,root}}
+function fnhShow(H,on){if(!H)return;H.m.visible=on;for(const o of H.orig){if(on){if(o.userData.fnVis==null)o.userData.fnVis=o.visible;o.visible=false}else if(o.userData.fnVis!=null){o.visible=o.userData.fnVis;delete o.userData.fnVis}}}
+// kept in step every half second from lookTick: loads, binds (her and Moomoo can arrive later), shows / hides
+function fnhEnsure(){const on=!!FN.on;
+ if(on){fnhLoad('j');fnhLoad('m');fnhLoad('t');
+  if(!FNH.her&&FNH.g.j&&her)FNH.her=fnhBind(her,FNH.g.j);
+  if(!FNH.mm&&FNH.g.m&&MM.ready&&MM.inner)FNH.mm=fnhBind(MM.inner,FNH.g.m)}
+ if(FNH.her&&FNH.her.m.visible!==on)fnhShow(FNH.her,on);
+ if(FNH.mm&&FNH.mm.m.visible!==on)fnhShow(FNH.mm,on);
+ FNH.on=on;fnhTigerSwap()}
+{const _lt=lookTick;lookTick=function(){_lt();const t=performance.now();if(t-(FNH.t||0)>500||FNH.on!==!!FN.on){FNH.t=t;try{fnhEnsure()}catch(e){if(!FNH.err){FNH.err=1;dbgNote('cartoon heroes',e)}}}}}
+// ---- Tiger ----
+function fnhInk(){return FNH.ink||(FNH.ink=new THREE.MeshBasicMaterial({color:0x3a3440,side:THREE.BackSide}))}
+function fnhInflate(g,th){const q=g.clone(),p=q.attributes.position,n=q.attributes.normal;for(let i=0;i<p.count;i++)p.setXYZ(i,p.getX(i)+n.getX(i)*th,p.getY(i)+n.getY(i)*th,p.getZ(i)+n.getZ(i)*th);q.deleteAttribute('color');q.userData.keep=1;return q}
+function fnhTigerKit(){const g=FNH.g.t;if(!g)return null;if(FNH.tk)return FNH.tk;const root=g.scene.getObjectByName('tiger')||g.scene;
+ FNH.tmat=FNH.tmat||(()=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.78,metalness:0,envMapIntensity:.7});m.name='TigerFur';return m})();
+ root.traverse(o=>{if(!o.isMesh)return;const gg=o.geometry,s=gg.attributes.color;if(s&&(s.itemSize===4||s.normalized)){const n=s.count,c=new Float32Array(n*3);for(let i=0;i<n;i++){c[i*3]=s.getX(i);c[i*3+1]=s.getY(i);c[i*3+2]=s.getZ(i)}gg.setAttribute('color',new THREE.BufferAttribute(c,3))}
+  o.material=FNH.tmat;o.castShadow=true;o.receiveShadow=true;const ink=new THREE.Mesh(fnhInflate(gg,.0048),fnhInk());ink.userData.outline=1;ink.userData.ink=1;ink.castShadow=false;o.add(ink)});
+ return FNH.tk=root}
+{const _c=a2Clone;a2Clone=function(name){if(name==='tiger'&&FN.on){const k=fnhTigerKit();if(k){const o=k.clone(true);o.position.set(0,0,0);o.traverse(c=>{c.userData.keepGeo=true});
+   return o}}return _c(name)}}
+function fnhTigerSwap(){try{if(typeof A2==='undefined'||!A2.tiger)return;const was=A2.tiger,cartoon=!!was.userData.fnCartoon;if(cartoon===!!(FN.on&&FNH.g.t))return;
+  scene.remove(was);A2.tiger=null;const g=a2TigerMake();if(!g){A2.tiger=was;scene.add(was);return}g.userData.fnCartoon=!!(FN.on&&FNH.g.t);
+  g.visible=was.visible;g.position.copy(was.position);g.rotation.copy(was.rotation)}catch(e){dbgNote('cartoon tiger',e)}}
+{const _tm=a2TigerMake;a2TigerMake=function(){const fresh=!A2.tiger;const g=_tm();if(g&&fresh)g.userData.fnCartoon=!!(FN.on&&FNH.g.t);return g}}
+
 // ---------- v20 (interiors): Home · Apartment 1701 in the Cartoon look ----------
 // With Look = Cartoon, the flat swaps its boxes for the Blender-built home (tools/3d/kit/style_home_fn.py ->
 // models/home_fn.glb, game coordinates, added at the origin). The room keeps its size (x -5.5..5.5, z -4..4); the
