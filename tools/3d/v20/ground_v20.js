@@ -8,8 +8,8 @@ function fnGroundTex(kind){if(FNG.tex[kind])return FNG.tex[kind];const c=documen
  const blob=(col,n,r0,r1)=>{for(let i=0;i<n;i++){const px=R(0,256),py=R(0,256),r=R(r0,r1);x.fillStyle=col();wrap(()=>{x.beginPath();x.arc(px,py,r,0,7);x.fill()})}};
  if(kind==='asphalt'){x.fillStyle='#777980';x.fillRect(0,0,256,256);blob(()=>`rgba(255,255,255,${R(.035,.07)})`,7,24,60);blob(()=>`rgba(255,255,255,${R(.12,.22)})`,40,1,2.2);blob(()=>`rgba(40,40,48,${R(.1,.18)})`,26,1.2,2.6)}
  else{// paving: 2x2 big slabs with soft rounded corners, warm sandstone, light grout
-  x.fillStyle='#d7bf95';x.fillRect(0,0,256,256);
-  for(let i=0;i<2;i++)for(let j=0;j<2;j++){const h=R(36,42),s=R(46,56),l=R(80,86),px=i*128+4,py=j*128+4,w=120,r=10;
+  x.fillStyle='#c9a274';x.fillRect(0,0,256,256);
+  for(let i=0;i<2;i++)for(let j=0;j<2;j++){const h=R(32,40),s=R(62,74),l=R(76,82),px=i*128+4,py=j*128+4,w=120,r=10;
    x.fillStyle=`hsl(${h},${s}%,${l}%)`;x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+w,r);x.arcTo(px+w,py+w,px,py+w,r);x.arcTo(px,py+w,px,py,r);x.arcTo(px,py,px+w,py,r);x.fill();
    x.fillStyle='rgba(255,255,255,.18)';x.fillRect(px+8,py+6,w-16,5)}}
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return FNG.tex[kind]=t}
