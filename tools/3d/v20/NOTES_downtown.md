@@ -33,8 +33,8 @@ kiosk, rails, benches) and the generic ground/lamps for a Blender-built town:
 ## Files
 - `tools/3d/kit/style_downtown_fn.py` – the Blender build (scene `style_downtown`, never touches other scenes).
 - `tools/3d/v20/downtown_v20.js` – the hook (`fnPlace('dubai_downtown', …)`), instancing, night, water.
-- `public/3d/models/downtown_fn.glb` – ~4.3 MB, ~200k triangles (plus instanced rails/benches/lamps/bushes),
-  one mesh per material (~62 draw calls), positions quantized with KHR_mesh_quantization (three.js reads it natively).
+- `public/3d/models/downtown_fn.glb` – ~1.0 MB (Draco), ~200k triangles (plus instanced rails/benches/lamps/bushes),
+  one mesh per material (~62 draw calls), Draco-compressed (the shared loader gets its decoder from neighbourhoods_v20.js; DRACO=False exports with KHR_mesh_quantization instead).
 - Input data on the Mac: `kit/dt_fn_data.json` (also in /mnt/user-data/outputs/v20/downtown/).
 
 ## How to rebuild
@@ -62,7 +62,7 @@ kiosk, rails, benches) and the generic ground/lamps for a Blender-built town:
 - Coffee Run: `startBeans()` spawns the Bean Gang on the plaza by the new kiosk, no errors.
 
 ## Rough edges (honest)
-- ~200k tris / 4.3 MB: above the 150k / 3 MB aim (lots of window frames, ledges, the Burj). Cutting further means losing
+- ~200k tris: above the 150k aim (the file is 1.0 MB with Draco) (lots of window frames, ledges, the Burj). Cutting further means losing
   detail; the far buildings already use cheaper windows.
 - Palms on some roofs are the game's own roof palms (now cartoon ones from people_v20) and stand on bare roofs.
 - Far mid-rise towers use ribbon windows rather than framed ones; the Burj's lit window blocks are big and square.
@@ -71,7 +71,7 @@ kiosk, rails, benches) and the generic ground/lamps for a Blender-built town:
 
 ## Sheikh Zayed Road (dubai_szr)
 - `tools/3d/kit/style_szr_fn.py` (scene `style_szr`, data `kit/szr_fn_data.json`, same helpers copied from the Downtown
-  script) → `public/3d/models/szr_fn.glb` (~2.2 MB, ~102k tris). Hooked by the same code in `downtown_v20.js`
+  script) → `public/3d/models/szr_fn.glb` (~0.56 MB (Draco), ~102k tris). Hooked by the same code in `downtown_v20.js`
   (`fnPlace('dubai_szr', …)`); the shared cartoon road lamps are used there (mine are skipped).
 - Mall of the Emirates on its collision footprint: lit storefronts, cream walls, a glass band, pilasters, a gold LED
   cornice, the arched glass entrance facing the arrival point with "MALL OF THE EMIRATES" in gold, revolving doors, a glass

@@ -1657,9 +1657,13 @@ if EXPORT:
         o.select_set(o in allm, view_layer=VL)
     with bpy.context.temp_override(scene=sc, view_layer=VL):
         bpy.ops.export_scene.gltf(filepath=EXPORT, export_format='GLB', use_selection=True, use_active_scene=True,
-                                  export_apply=True, export_yup=True, export_animations=False, export_lights=False, export_extras=True)
+                                  export_apply=True, export_yup=True, export_animations=False, export_lights=False, export_extras=True,
+                                  **(dict(export_draco_mesh_compression_enable=True, export_draco_mesh_compression_level=6,
+                                          export_draco_position_quantization=16, export_draco_normal_quantization=10)
+                                     if globals().get('DRACO', True) else {}))
     raw = os.path.getsize(EXPORT)
-    quantize_glb(EXPORT)
+    if not globals().get('DRACO', True):
+        quantize_glb(EXPORT)  # without Draco: KHR_mesh_quantization instead
     result = {'export': EXPORT, 'raw': raw, 'bytes': os.path.getsize(EXPORT), 'objects': len(allm), 'tris': TRIS, 'proto_tris': PTRIS, 'windows': STATS['windows']}
 else:
     # preview palms/rails/benches at their real spots (the game does this with instancing)

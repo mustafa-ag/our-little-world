@@ -4,7 +4,7 @@
 // models/downtown_fn.glb, in GAME coordinates, added at the origin). Footprints and heights are the game's own collision
 // (blds), so walking, driving, the rocket ride's course (rkPlan) and the lake (DTF.c) are unchanged. Kept as they were:
 // the fountain jets, traffic, parked cars, people, hearts, lights and every mission thing.
-// The GLB carries one mesh per material (positions quantized, KHR_mesh_quantization) plus prototypes the game instances
+// The GLB carries one mesh per material (Draco-compressed) plus prototypes the game instances
 // itself: proto_rail_* / proto_bench_* at the old rails' and benches' spots, proto_lamp_* / proto_bush_* / proto_bushf_* at
 // the spots listed in the 'dtfn_inst' node's extras. Palms, cars and people are the shared cartoon ones (people_v20.js).
 // Night: materials whose names end in Lit (windows), the Burj and mall LED strips, lamps, lanterns and the signs glow
