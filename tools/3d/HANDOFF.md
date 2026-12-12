@@ -190,3 +190,12 @@ After many tries (hand-sculpted, then MakeHuman/MPFB, then a CellCog image-to-3D
   villas one or three designs; Oadby bays stick out up to 0.9 m past collision; mission props in the mall (bags,
   trolleys, Sale Rack) and Mr Whiskers/Abu Shawk are still the old simple shapes; framed pictures are not real photos.
 - Never been measured on her phone: do that before calling it done.
+
+## Update, 13 Dec 2026: cartoon Juju, Moomoo and Tiger (heroes_v20.js)
+- With Look = Cartoon, Juju (juju_fn.glb), Moomoo (moomoo_fn.glb) and Tiger (tiger_fn.glb, the only outlined thing) swap in.
+  Built by tools/3d/kit/style_{juju,moomoo,tiger}_fn.py + style_hero_lib.py, bound to the game's own skeletons (her mixamo rig,
+  his 52-joint Avaturn rig; Tiger keeps the old part names/pivots), so every clip, pose and cutscene drives them.
+  Notes and tests in tools/3d/v20/NOTES_heroes.md (walk/run/jump, driving, anniversary stages 1 and 2, latte + bench + charades,
+  Look switching mid-scene, day and night all played through).
+- Known: finger bones don't bend the cartoon hands; Moomoo's goatee/mouth and Tiger's under-eye glints get a third pass.
+- He was asked for photos of their faces and hair to sharpen the likeness.
