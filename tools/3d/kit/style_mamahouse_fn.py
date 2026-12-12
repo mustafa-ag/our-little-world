@@ -129,20 +129,20 @@ def ball(name, x, y, z, r, m, s=(1, 1, 1), seg=16):
 
 # ---------------- palette (bright, saturated, warm) ----------------
 M = dict(
-    plankA=mat('plankA', (214, 150, 92), .55, coat=.25), plankB=mat('plankB', (199, 134, 80), .55, coat=.25),
-    plankC=mat('plankC', (226, 166, 106), .55, coat=.25),
-    tileA=mat('tileA', (246, 240, 228), .3, coat=.3), tileB=mat('tileB', (92, 170, 214), .3, coat=.3),
-    wall=mat('wall', (255, 236, 212), .8), wain=mat('wain', (140, 200, 196), .5), skirt=mat('skirt', (255, 250, 242), .4),
+    plankA=mat('plankA', (206, 132, 70), .5, coat=.3), plankB=mat('plankB', (194, 122, 64), .5, coat=.3),
+    plankC=mat('plankC', (214, 142, 78), .5, coat=.3),
+    tileA=mat('tileA', (246, 240, 228), .3, coat=.3), tileB=mat('tileB', (52, 150, 230), .3, coat=.35),
+    wall=mat('wall', (255, 226, 190), .8), wain=mat('wain', (70, 196, 200), .45, coat=.2), skirt=mat('skirt', (255, 250, 242), .4),
     white=mat('white', (252, 250, 246), .35, coat=.2),
-    sofa=mat('sofa', (64, 128, 214), .75, sheen=.6), sofaD=mat('sofaD', (48, 104, 186), .75, sheen=.6),
+    sofa=mat('sofa', (40, 110, 230), .7, sheen=.6), sofaD=mat('sofaD', (30, 84, 190), .7, sheen=.6),
     pillowY=mat('pillowY', (255, 196, 64), .7, sheen=.5), pillowP=mat('pillowP', (255, 112, 150), .7, sheen=.5),
     blanket=mat('blanket', (255, 244, 226), .85, sheen=.7),
     wood=mat('wood', (168, 108, 62), .5, coat=.3), woodD=mat('woodD', (120, 74, 44), .5, coat=.3),
-    woodL=mat('woodL', (232, 186, 128), .5, coat=.3),
-    mint=mat('mint', (150, 222, 196), .35, coat=.35), marble=mat('marble', (250, 248, 244), .2, coat=.5),
+    woodL=mat('woodL', (240, 180, 110), .45, coat=.35),
+    mint=mat('mint', (84, 214, 178), .3, coat=.4), marble=mat('marble', (250, 248, 244), .2, coat=.5),
     steel=mat('steel', (196, 206, 216), .25, spec=.8), black=mat('black', (44, 44, 54), .4),
     gold=mat('gold', (240, 190, 70), .25, spec=.9),
-    fridge=mat('fridge', (255, 214, 196), .3, coat=.5),
+    fridge=mat('fridge', (255, 160, 170), .3, coat=.5),
     glass=mat('glass', (178, 224, 255), .1, emit=1.6), sky=mat('sky', (150, 210, 255), .1, emit=2.2),
     curtain=mat('curtain', (255, 140, 120), .8, sheen=.5),
     rugA=mat('rugA', (214, 66, 80), .9, sheen=.4), rugB=mat('rugB', (255, 200, 90), .9, sheen=.4),
@@ -329,12 +329,15 @@ cyl('fl_shade', -7.3, 1.85, 5.4, .38, .45, M['lamp'], .26, 20)
 def plant(x, z, s=1.0):
     cyl('pl_pot', x, 0, z, .3 * s, .55 * s, M['pot'], .24 * s, 16)
     cyl('pl_soil', x, .5 * s, z, .27 * s, .04, M['woodD'], seg=14, bev=0)
-    for k in range(9):
-        a = k / 9 * 6.283 + random.random() * .4
-        h = (.9 + random.random() * .7) * s
-        cyl('pl_stem', x + math.cos(a) * .05, .5 * s, z + math.sin(a) * .05, .015, h, M['leafD'], seg=5, bev=0)
-        lf = ball('pl_leaf', x + math.cos(a) * .3 * s, .5 * s + h, z + math.sin(a) * .3 * s, .26 * s, M['leaf' if k % 2 else 'leafD'], (1.3, .35, .8), 10)
-        lf.rotation_euler = (0, math.radians(25), -a)
+    for k in range(16):
+        layer = k % 3
+        a = k * 2.399 + random.random() * .3
+        h = (.35 + layer * .32 + random.random() * .15) * s
+        rr = (.34 - layer * .09) * s
+        cyl('pl_stem', x + math.cos(a) * rr * .5, .5 * s, z + math.sin(a) * rr * .5, .02, h, M['leafD'], seg=5, bev=0)
+        lf = ball('pl_leaf', x + math.cos(a) * rr, .5 * s + h, z + math.sin(a) * rr, (.3 - layer * .04) * s,
+                  M['leaf' if k % 2 else 'leafD'], (1.25, .32, .85), 12)
+        lf.rotation_euler = (0, math.radians(35 - layer * 12), -a)
 
 
 plant(7.2, 5.3, 1.1)
@@ -440,14 +443,14 @@ for x0 in (5.75, 6.55):
 # ---------------- light: a warm sun through the windows, sky-blue fill, punchy grade ----------------
 bpy.ops.object.select_all(action='DESELECT')
 ld = bpy.data.lights.new('mh_sun', 'SUN')
-ld.energy = 3.6
+ld.energy = 5.0
 ld.color = (1, .92, .8)
 ld.angle = math.radians(4)
 sun = bpy.data.objects.new('mh_sun', ld)
 col.objects.link(sun)
-sun.rotation_euler = (math.radians(50), 0, math.radians(-60))
+sun.rotation_euler = (0, math.radians(56), math.radians(25))  # from the big window side (+x), low enough to make a sun patch
 ld2 = bpy.data.lights.new('mh_fill', 'AREA')
-ld2.energy = 900
+ld2.energy = 450
 ld2.size = 12
 ld2.color = (1, .94, .86)
 fill = bpy.data.objects.new('mh_fill', ld2)
@@ -458,7 +461,7 @@ sc.world = w
 w.use_nodes = True
 bgn = w.node_tree.nodes.get('Background') or w.node_tree.nodes.new('ShaderNodeBackground')
 bgn.inputs[0].default_value = lin((150, 200, 255))
-bgn.inputs[1].default_value = 1.0
+bgn.inputs[1].default_value = .8
 sc.render.engine = 'BLENDER_EEVEE'
 for attr, val in (('use_raytracing', True), ('use_shadows', True), ('use_gtao', True), ('gtao_distance', 1.0),
                   ('use_fast_gi', True), ('fast_gi_method', 'GLOBAL_ILLUMINATION'), ('taa_render_samples', 48)):
@@ -471,15 +474,29 @@ try:
     sc.view_settings.look = 'AgX - Punchy'
 except Exception:
     sc.view_settings.view_transform = 'Standard'
-sc.view_settings.exposure = .35
+sc.view_settings.exposure = .25
 sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = 1600, 900, 100
+# a little bloom: its own compositor group, reading this scene's render layer (the beach's group reads the beach)
 try:
-    ng = bpy.data.node_groups.get('olw_bloom')
-    if ng:
-        sc.compositing_node_group = ng
-        sc.render.use_compositing = True
-except Exception:
-    pass
+    ng = bpy.data.node_groups.get('mh_bloom') or bpy.data.node_groups.new('mh_bloom', 'CompositorNodeTree')
+    ng.nodes.clear()
+    if not ng.interface.items_tree:
+        ng.interface.new_socket('Image', in_out='OUTPUT', socket_type='NodeSocketColor')
+    rl = ng.nodes.new('CompositorNodeRLayers'); rl.scene = sc
+    gln = ng.nodes.new('CompositorNodeGlare'); out = ng.nodes.new('NodeGroupOutput')
+    try:
+        gln.glare_type = 'BLOOM'
+    except Exception:
+        try:
+            gln.inputs['Type'].default_value = 'Bloom'
+        except Exception:
+            pass
+    ng.links.new(rl.outputs['Image'], gln.inputs['Image']); ng.links.new(gln.outputs['Image'], out.inputs[0])
+    sc.compositing_node_group = ng
+    sc.render.use_compositing = True
+except Exception as e:
+    print('no bloom', e)
+    sc.render.use_compositing = False
 
 meshes = [o for o in col.objects if o.type == 'MESH']
 if globals().get('EXPORT'):
@@ -530,6 +547,8 @@ else:
         shot('mamahouse_fn_1.png', (1.5, 4.2, 9.5), (-.5, 1.0, -1.5))     # like the game camera, from the door
     if 'b' in shots:
         shot('mamahouse_fn_2.png', (-3.5, 2.6, 4.6), (2.5, 1.4, -4.2))    # across the room to the kitchen
+    if 'd' in shots:
+        shot('mamahouse_fn_4.png', (-6.5, 2.0, -1.0), (7.5, 1.6, 2.8))    # towards the big window and the dining table
     if 'c' in shots:
         shot('mamahouse_fn_3.png', (5.5, 3.6, 3.5), (-6.5, 1.6, -2.5))    # the climbing route: shelves and cabinets
     result = {'ok': True, 'objects': len(meshes),
