@@ -60,6 +60,54 @@ Each script builds only in its own scene (style_juju, style_moomoo, style_tiger)
   - forehead stripes;
   - a thin ink outline.
 
+## v2 (second pass)
+- **Both:** the white forehead blotch was a specular highlight in the Blender preview material. Previews now use
+  roughness .68, no coat and specular .35, and skin roughness is .72. Eye highlights sit inside the iris.
+  Necks read shorter: the head sits lower, and his standing collar and her higher, smaller scoop neckline cover more.
+- **Juju:**
+  - the mouth is a small tapered smile (#b9485a) with a faint upper-lip hint, and the under-eye lines are gone;
+  - the hair is fuller, with round tubular locks (12-sided) that have a soft wave and a curl at the tip;
+  - a thin middle-parted fringe frames the face, and the front locks sit out at the cheeks instead of over the face;
+  - her fingers curl in a relaxed way.
+  - 24,390 tris, 138 KB.
+- **Moomoo:**
+  - about 260 small tight curls on a rounded hair mass, with no top knot;
+  - the goatee is one smooth Catmull-Rom outline (moustache and chin joined) that ends at the chin;
+  - the shirt print is tiny soft-white diamonds on an even staggered grid, with no dots;
+  - 23,812 tris, 125 KB.
+- **Tiger:** smaller ears (.082 x .09 x .058) set a bit lower, one clean highlight plus a small sparkle that is clear of a
+  soft green glint. 17,204 tris, 78 KB.
+
+## Tested (v2)
+Built-in browser, own tab, githack ?dbg at commit 4022273. Frames were stepped by hand with real key events
+(KeyW, ShiftLeft, Space and E). Dialogs and choices were answered through the real UI.
+- **Walk, run and jump:** W and Shift, plus a Space jump that rose about 1 m. Her cartoon body animates.
+- **Driving:** `nearCar()`, then `toggleCar()` in, drive with W, and out again. After getting out, the cartoon body is
+  visible and her_mesh is hidden.
+- **Anniversary stage 2, Mama's house:** played through from its real start (`S.got.anv2=2`, travel). The Mama
+  dialogue, the transform cutscene (cartoon Tiger with outline), then the Tiger climb, steered with real input:
+  - sofa, bookshelf, corner cabinet, dresser, cupboards;
+  - all 5 fish treats;
+  - the present picked up, carried down and given to Moomoo;
+  - the stage then completes into Edinburgh.
+  The Look was switched to Bright during the stage (the original Tiger came back) and back to Cartoon (the cartoon
+  Tiger was rebuilt).
+- **Anniversary stage 1, Kite Beach:** all 8 hearts caught with real input, then the beach cutscene (poses) and the
+  photo were played.
+- **Latte, Downtown, night:** stage 3 → kiosk → brew cutscene → carry the lattes along the bench path (real run/walk
+  input; two earlier attempts failed on heat/spills as designed) → **sceneBench via its real trigger** → fountain
+  show → charades answered through the buttons → quest completed. Look was switched to Bright and back to Cartoon in
+  the middle of the scene.
+- **Day and night:** Silicon Oasis day, Mama's house, Kite Beach day, Downtown night.
+- `#dbg` stayed empty throughout.
+
+## Rough edges (v2)
+- Finger bones do not deform the cartoon hands (by design, for robustness), so posed hands, such as her hand to her
+  mouth in the brew scene, show a relaxed open hand.
+- In strong sun his near-black hair can read dark brown from some angles.
+- The far-LOD crowd "moomoo" NPC (if any is spawned) is not cartoon.
+
+## v1 notes
 ## Tested
 Built-in browser, own tab, githack ?dbg, hidden pane, frames stepped by hand.
 - **Silicon Oasis, day:** both bodies bound and animating: idle, his walk, crouch pose in the tiger scene. Hands now
