@@ -1,34 +1,20 @@
 // ---------- v20: the Abu Dhabi places in the Cartoon look (Menu → Look = Cartoon) ----------
 // Each place swaps the game's generated ground, buildings and street furniture for a Blender-built model in game
 // coordinates (tools/3d/kit/style_abudhabi_<place>_fn.py -> models/abudhabi_<place>_fn.glb). The street furniture the
-// game scattered (palms, benches, bins, lamps, planters, shrubs, bollards) is swapped one for one for the cartoon kit
-// (tools/3d/kit/style_abudhabi_kit_fn.py -> models/abudhabi_kit_fn.glb) at the game's own matrices, so every solid stays
-// exactly where its collision box is. Collision (blds), groundAt, lands, missions, people, cars and hearts are untouched.
+// game scattered (palms, benches, bins, lamps, planters, shrubs) stays: people_v20.js swaps it for cartoon props
+// everywhere, so every solid keeps its collision box. Collision (blds), groundAt, lands, missions, people, cars and hearts are untouched.
 // The sea stays the game's own water, re-toned to a bright glossy turquoise while the place is in.
-const ADF={kit:null,kitLoading:false,kitWait:[],water:null,night:null,mats:null};
-function adfKit(cb){if(ADF.kit)return cb(ADF.kit);ADF.kitWait.push(cb);if(ADF.kitLoading)return;ADF.kitLoading=true;
- gl.load(AS.adk||'models/abudhabi_kit_fn.glb',g=>{const K={};g.scene.updateMatrixWorld(true);
-   for(const c of g.scene.children){if(!c.name||!c.name.startsWith('kit_'))continue;const inv=c.matrixWorld.clone().invert(),parts=[];
-    c.traverse(o=>{if(o.isMesh){o.geometry.userData.keep=1;parts.push({geo:o.geometry,mat:o.material,name:o.material.name||'',local:new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld)})}});K[c.name.slice(4)]=parts}
-   ADF.kit=K;ADF.kitLoading=false;for(const f of ADF.kitWait.splice(0))try{f(K)}catch(e){dbgNote('cartoon kit',e)}},undefined,e=>{ADF.kitLoading=false;console.warn('cartoon kit',e);dbgNote('cartoon kit',e)})}
-// the game's street furniture: category -> list of world matrices (taken from the LOD sets, which keep every instance)
-function adfCat(objs){if(!MATS||!STV)return{};const C=new Map(),add=(g,k)=>{if(g)C.set(g,k)},KG=(typeof KIT!=='undefined'&&KIT.g)||{};
- add(MATS.palm&&MATS.palm.trunk,'palm');add(MATS.tree&&MATS.tree.trunk,'palm');add(KG.bench_0,'bench');add(STV.benchW,'bench');add(KG.bin_0,'bin');add(STV.bin,'bin');
- add(KG.bollard_steel_0,'bollard');add(KG.bollard_iron_0,'bollard');add(STV.bollard,'bollard');add(STV.planter,'planter');add(STV.rplanter,'rplanter');add(STV.shrubGeo,'shrub');add(STV.hedgeGeo,'shrub');
- let lampG=null,lampInv=null;if(ASSET.lamp){ASSET.lamp.updateMatrixWorld(true);const inv=ASSET.lamp.matrixWorld.clone().invert();ASSET.lamp.traverse(o=>{if(o.isMesh&&!lampG){lampG=o.geometry;lampInv=new THREE.Matrix4().multiplyMatrices(inv,o.matrixWorld).invert()}});if(lampG)C.set(lampG,'lamp')}
- const out={},m=new THREE.Matrix4();
- for(const c of objs){if(!c.isInstancedMesh)continue;const k=C.get(c.geometry);if(!k)continue;const S=LODM.sets.find(s=>s.im===c),M=S?S.M:c.instanceMatrix.array,n=S?S.n:c.count;
-  const L=out[k]||(out[k]=[]);for(let i=0;i<n;i++){m.fromArray(M,i*16);if(k==='lamp')m.multiply(lampInv);L.push(m.clone())}}
- return out}
-// cartoon props at those matrices; palms get a lighter far version, everything is culled by distance (the game's LOD manager)
-const ADF_FAR={palm:[50,230],bench:[110],bin:[80],lamp:[160],planter:[130],rplanter:[140],shrub:[90],bollard:[70]};
-function adfProps(root,list){adfKit(K=>{if(FNP.root!==root)return;for(const k in list){const parts=K[k],ms=list[k];if(!parts||!ms.length)continue;const lo=k==='palm'?K.palm_lo:null,far=ADF_FAR[k]||[120];
-  for(const p of parts){const n=ms.length,im=new THREE.InstancedMesh(p.geo,p.mat,n),t=new THREE.Matrix4();for(let i=0;i<n;i++)im.setMatrixAt(i,t.multiplyMatrices(ms[i],p.local));
-   adfMat(p.mat);im.castShadow=k!=='shrub'&&k!=='bollard';im.receiveShadow=true;im.userData.keepGeo=true;im.userData.adf=1;root.add(im);
-   if(lo){const q=lo.find(x=>x.name===p.name);if(q&&q.local.equals(p.local))lodManage(im,[q.geo],far,{cast1:1});else lodManage(im,[],[far[0]])}else lodManage(im,[],far)}}})}
+const ADF={water:null,night:null,mats:null,st:null};
+// street furniture stays in (tools/3d/v20/people_v20.js swaps it for cartoon props in every place); fnkOrigGeo sees
+// through that swap to the game's own geometry
+function adfStreetSet(){const S=new Set(),KG=(typeof KIT!=='undefined'&&KIT.g)||{};
+ for(const g of[MATS.palm&&MATS.palm.trunk,MATS.palm&&MATS.palm.crown,MATS.tree&&MATS.tree.trunk,MATS.tree&&MATS.tree.crown,STV.benchW,STV.benchF,STV.bin,STV.bollard,STV.planter,STV.rplanter,STV.shrubGeo,STV.hedgeGeo])if(g)S.add(g);
+ for(const k in KG)if(/^(bench|bin|bollard)/.test(k))S.add(KG[k]);if(ASSET.lamp)ASSET.lamp.traverse(o=>{if(o.isMesh)S.add(o.geometry)});return S}
+function adfStreet(c){const S=ADF.st||(ADF.st=adfStreetSet()),g=typeof fnkOrigGeo==='function'?fnkOrigGeo(c):c.geometry;return S.has(g)||S.has(c.geometry)}
 // which of the game's own objects the cartoon model replaces: everything in the place except people, cars, hearts,
 // quest markers and pickups, mission things (fnPlaceHide keeps those), the soft contact shadows and the grass tufts
-function adfHide(c){if(hearts.includes(c)||traffic.includes(c)||pickups.includes(c)||markers.includes(c))return false;
+function adfHide(c){if(c===cityGroup.children[0])ADF.st=null;if(hearts.includes(c)||traffic.includes(c)||pickups.includes(c)||markers.includes(c))return false;
+ if(c.isInstancedMesh&&adfStreet(c))return false;
  const mt=c.material;if(mt&&typeof KC!=='undefined'&&(mt===KC.pm||mt===KC.kmp||mt===KC.sh))return false;
  if(mt&&(mt===MATS.aoBlob||(GRD&&(mt===GRD.tuftMat||mt===GRD.flowerMat))))return false;
  if(c.isGroup||c.type==='Object3D'){let car=false;c.traverse(o=>{if(o.material&&typeof KC!=='undefined'&&(o.material===KC.pm||o.material===KC.kmp))car=true});if(car)return false}
@@ -38,9 +24,10 @@ const ADF_LAYER={ad_lawn:0,ad_lawnS:1,ad_lawnD:1,ad_sand:2,ad_sandW:2,ad_paving:
 // plain toy materials: no sheen glow, only a little sky reflection (more on glass and water)
 // the game lights a scene much harder than Blender's preview does: deepen the Blender colours (a power curve on the
 // linear colour keeps them saturated instead of washing out to pastel under the Cartoon grade)
-const ADF_K=1.6,ADF_KM={ad_sand:1.3,ad_sandW:1.3,ad_paving:1.35,ad_pavingB:1.35,ad_pavingC:1.35,ad_lawn:1.45,ad_lawnS:1.45,ad_lawnD:1.45,ad_pool:1.0};
+const ADF_K=1.6,ADF_KM={ad_sand:1.3,ad_sandW:1.3,ad_paving:1.62,ad_pavingB:1.62,ad_pavingC:1.62,ad_lawn:1.45,ad_lawnS:1.45,ad_lawnD:1.45,ad_pool:1.0};
 function adfMat(mt){if(mt.userData.adf)return;mt.userData.adf=1;if('sheen' in mt)mt.sheen=0;
- if(mt.color&&!/lampglow|bulb/.test(mt.name)){const c=mt.color,k=ADF_KM[mt.name]||ADF_K;c.setRGB(c.r**k,c.g**k,c.b**k)}mt.envMapIntensity=/glass|pool|louvre_rib|gold|steel/.test(mt.name)?1:.3}
+ if(mt.color&&!/lampglow|bulb/.test(mt.name)){const c=mt.color,k=ADF_KM[mt.name]||ADF_K;c.setRGB(c.r**k,c.g**k,c.b**k)}
+ if(/paving|lawn|sand|asphalt|track|line|quay|kerb|roof$/.test(mt.name)){mt.roughness=1;if('specularIntensity' in mt)mt.specularIntensity=.25}mt.envMapIntensity=/glass|pool|louvre_rib|gold|steel/.test(mt.name)?1:.3}
 // a higher, whiter sun and a clear blue sky while an Abu Dhabi cartoon place is in (the gulf preset is a hazy golden hour)
 const ADF_SKY={el:46,hor:[.62,.78,.96],zen:[.14,.38,.92],glow:[1.1,1.,.88],aer:.04,hk:.004,dens:.55,sunI:3.7,hemi:[0xcfe6ff,0xe0c49a,.85]};
 function adfSky(on){const p=SKYPRE.gulf;if(on){if(!ADF.sky0){ADF.sky0={};for(const k in ADF_SKY)ADF.sky0[k]=p[k]}Object.assign(p,ADF_SKY)}else if(ADF.sky0){Object.assign(p,ADF.sky0);ADF.sky0=null}}
@@ -51,7 +38,6 @@ function adfPut(m,opt){const mats=new Set();adfSky(true);try{skyApply()}catch(e)
  // the sea: bright glossy turquoise, deeper blue further out
  if(typeof WSH!=='undefined'&&WSH.u&&!ADF.water){const u=WSH.u;ADF.water={deep:u.uDeep.value.clone(),shal:u.uShal.value.clone(),rough:water.material.roughness,env:water.material.envMapIntensity,col:water.material.color.clone()}}
  adfWater();
- adfProps(m,adfCat(FNP.hidden));
  if(opt&&opt.put)opt.put(m)}
 function adfWater(){if(typeof WSH==='undefined'||!WSH.u||!ADF.water)return;const u=WSH.u,n=!!night;
  u.uDeep.value.set(n?0x0a2f5a:0x1584d6).convertSRGBToLinear();u.uShal.value.set(n?0x1d6a8a:0x3fe0e0).convertSRGBToLinear();water.material.roughness=.05;water.material.envMapIntensity=n?.6:1.15}
