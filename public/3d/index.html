@@ -6806,6 +6806,31 @@ fnPlace('fadwa_flat_in',{url:'models/fadwaflat_fn.glb',
    const l=new THREE.PointLight(c,i,d,1.6);l.position.set(x,y,z);cityGroup.add(l);EF.lights.push(l)}},
  undo(m){for(const l of EF.lights)l.parent&&l.parent.remove(l);EF.lights=[]}});
 
+// ---------- v20 ground: cartoon roads and paving (Look = Cartoon only) ----------
+// The drawn ground (lookWorld) is tinted per region by streetV15 (paving beige, asphalt dark grey); under the Cartoon grade
+// that grey turned the roads navy-black. With Look = Cartoon the asphalt gets a medium neutral grey with soft speckles and
+// the paving gets big warm sandstone slabs, both untinted. Bright/Realistic get the region tint back.
+const FNG={tex:{}};
+function fnGroundTex(kind){if(FNG.tex[kind])return FNG.tex[kind];const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d'),R=(a,b)=>a+Math.random()*(b-a);
+ const wrap=f=>{for(const ox of[-256,0,256])for(const oy of[-256,0,256]){x.save();x.translate(ox,oy);f();x.restore()}};
+ const blob=(col,n,r0,r1)=>{for(let i=0;i<n;i++){const px=R(0,256),py=R(0,256),r=R(r0,r1);x.fillStyle=col();wrap(()=>{x.beginPath();x.arc(px,py,r,0,7);x.fill()})}};
+ if(kind==='asphalt'){x.fillStyle='#777980';x.fillRect(0,0,256,256);blob(()=>`rgba(255,255,255,${R(.035,.07)})`,7,24,60);blob(()=>`rgba(255,255,255,${R(.12,.22)})`,40,1,2.2);blob(()=>`rgba(40,40,48,${R(.1,.18)})`,26,1.2,2.6)}
+ else{// paving: 2x2 big slabs with soft rounded corners, warm sandstone, light grout
+  x.fillStyle='#d7bf95';x.fillRect(0,0,256,256);
+  for(let i=0;i<2;i++)for(let j=0;j<2;j++){const h=R(36,42),s=R(46,56),l=R(80,86),px=i*128+4,py=j*128+4,w=120,r=10;
+   x.fillStyle=`hsl(${h},${s}%,${l}%)`;x.beginPath();x.moveTo(px+r,py);x.arcTo(px+w,py,px+w,py+w,r);x.arcTo(px+w,py+w,px,py+w,r);x.arcTo(px,py+w,px,py,r);x.arcTo(px,py,px+w,py,r);x.fill();
+   x.fillStyle='rgba(255,255,255,.18)';x.fillRect(px+8,py+6,w-16,5)}}
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return FNG.tex[kind]=t}
+function fnGround(){if(typeof MATS==='undefined'||!MATS||!MATS.asphalt)return;const on=typeof FN!=='undefined'&&FN.on;
+ for(const k of['asphalt','paving']){const m=MATS[k];if(!m||!m.map)continue;const u=m.userData;if(u.fngTint==null)u.fngTint=m.color.getHex();
+  if(on){if(!u.fngMine||m.map!==u.fngMine){const t=fnGroundTex(k).clone();t.repeat.copy(m.map.repeat);if(k==='paving')t.repeat.multiplyScalar(.5);t.needsUpdate=true;
+     u.fngPrev=m.map;u.fngMine=t;m.map=t}m.color.set(0xffffff)}
+  else{if(u.fngMine){if(m.map===u.fngMine){m.map=u.fngPrev;u.fngMine.dispose()}u.fngMine=null;u.fngPrev=null}m.color.setHex(u.fngTint)}}}
+// remember each place's tint, then re-apply the cartoon ground if the look is on
+{const _s=streetV15;streetV15=function(){const r=_s.apply(this,arguments);try{for(const k of['asphalt','paving']){const m=MATS[k];if(m){m.userData.fngTint=m.color.getHex();m.userData.fngMine=null}}fnGround()}catch(e){dbgNote('cartoon ground',e)}return r}}
+{const _lt=lookTick;lookTick=function(){_lt();if(typeof FN!=='undefined'&&FN.on&&MATS&&MATS.asphalt&&MATS.asphalt.userData.fngMine!==MATS.asphalt.map){try{fnGround()}catch(e){dbgNote('cartoon ground',e)}}}}
+{const _fs=fnSet;fnSet=function(on,keep){_fs(on,keep);try{fnGround()}catch(e){dbgNote('cartoon ground',e)}}}
+
 // ---------- v20 (interiors): Home · Apartment 1701 in the Cartoon look ----------
 // With Look = Cartoon, the flat swaps its boxes for the Blender-built home (tools/3d/kit/style_home_fn.py ->
 // models/home_fn.glb, game coordinates, added at the origin). The room keeps its size (x -5.5..5.5, z -4..4); the
