@@ -250,3 +250,6 @@ All mission spots verified clear. Whole house 85.1k triangles. Next: phase 6 (li
 - A2_PLATS: furniture against a wall now reaches the wall in every Look (counter, cupboards, fridge, dresser z0 -5;
   corner cabinet x0 -8, z0 -5; bookshelf x0 -8). Tops unchanged, mission items unchanged.
 - The old `mamahouse_fn.glb` stays in models/ (unused unless AS.amh points to it).
+- Pass 2 (fdbb588): soft clearcoat (≥ .35) set on load, kitchen light lower and forward (no glare dots). Anniversary stage 2
+  played through on the test branch with simulated input (all platforms, 5 fish, 3 cups, present, un-Tiger, on to
+  Edinburgh). Helper used: `__leg(x,z,jump)` steps frames steering toward x,z (forward = (-sin yaw, -cos yaw)).
