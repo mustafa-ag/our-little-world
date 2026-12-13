@@ -96,3 +96,32 @@ Phases must re-run in order after any geometry change (the atlas layout comes fr
   - Juju: the scalp shows a little at the parting; some clump edges are faceted.
   - In the hug pose her arm passes through his head (the poses were made for the original proportions).
   - Juju's face is still MakeHuman-based (no photo); the likeness comes from colouring, hair and outfit.
+
+## v3 (13 Dec, after "still not reference-level")
+- **Moomoo's hair:** one sculpted hair mass (voxel-remeshed). It is thick and rounded on top and tapers to nothing at the
+  sides, back and hairline (distance to the hair border). Curl clumps are bumped into the top. It is UV'd and painted
+  (`paint_hair_mass`): dark-brown base, darker carved crevices, warm mid-tones and crisp warm highlight bands. On the
+  skin, a soft hairline and side fade with a stubble texture replaces the hard painted edge.
+- **Beard:** the goatee and moustache are dark brown (not black) with a soft edge. A stubble halo fades out along the
+  jaw, and the skin relief under the beard is raised to 5 mm.
+- **Juju's face:** warmer fair skin, soft cheek colour, darker and thicker lashes with a winged liner, fuller rose lips
+  with a gentle resting smile (MakeHuman targets), soft arched brows. Soft shadows under the cheekbones and along the
+  jaw; the painted form light now only darkens (no grey wash).
+- **Juju's hair:** a thin dark cap under the clumps (no scalp at the parting), 8-sided clumps (smoother), more crown
+  volume, a halo highlight band round the crown plus the clump bands.
+- **In game (heroes_v20.js):**
+  - a matte top-light gradient by world normal (x0.8 underneath to x1.08 on top) and a slightly stronger rim (0.4 by
+    day, 0.14 at night);
+  - the shirt print is half as contrasty.
+- **Embraces and props (heroes_v20.js):**
+  - `poseApply` is wrapped: when Look = Cartoon, her raised arms open outward a little, so hug poses go round his
+    head/shoulders instead of through it (forearms now 15-19 cm from his head centre in the hug);
+  - `handPos` is wrapped: held props (latte cups, tools) are placed at the PRO hands (synced on demand).
+- **Sizes:** juju_pro.glb 256 KB and 27.3k tris; moomoo_pro.glb 395 KB and 24.3k tris.
+- **Tested** (own tab, commit e5b6329), all with `#dbg` empty:
+  - the same Juju close-up camera as v2;
+  - running;
+  - driving in and out;
+  - sceneAnnivDance at night (dance and hug);
+  - Look Cartoon → Bright → Cartoon mid-scene;
+  - handPos agreed with the pro hand.
