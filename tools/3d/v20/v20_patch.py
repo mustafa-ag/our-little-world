@@ -11,7 +11,7 @@ def R(a, b):
     global s
     assert s.count(a) == 1, a[:90]
     s = s.replace(a, b)
-R("ak:'", "amh:'models/mamahouse_fn.glb',ak:'")
+R("ak:'", "amh:'models/mamahouse_B.glb',ak:'")
 first = ['fn_core_v20.js', 'house_v20.js']
 rest = sorted(os.path.basename(p) for p in glob.glob(os.path.join(here, '*_v20.js')) if os.path.basename(p) not in first)
 code = "\n".join(open(os.path.join(here, f)).read() for f in first + rest)

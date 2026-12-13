@@ -200,3 +200,53 @@ After many tries (hand-sculpted, then MakeHuman/MPFB, then a CellCog image-to-3D
 - v3 (13 Dec): Moomoo has a closed smile, neat moustache and short trimmed chin beard; Tiger has green iris rings and
   two highlights per eye. Known: finger bones don't bend the cartoon hands.
 - He was asked for photos of their faces and hair to sharpen the likeness.
+
+## Update, 13 Dec 2026: new art direction, style test (nothing in the game changed)
+- New working rules are in `../CLAUDE.md` (project folder on his Mac): style options first, ortho refs, BRIEF.md +
+  parts.json per asset, one part per script, numeric gap checks, baked textures, Draco, phone budget, his OK before merging.
+- Target: his two refs in `../ref/` (map style + character style only). The kitdev and herodev branches stay unmerged (he
+  rejected both looks); keep their instancing/LOD, shared-skeleton and ground fixes.
+- Style test scene (street corner, building, palm, Juju stand-in from her.glb): built in Blender scene `style_test`,
+  backups `../blend/style_test_v00{1,2}.blend`, looks in `../kit/style_test_looks.py` (OPT A clean painted, B textured
+  stylized, C cel bands, D cel + ink). Renders in `../kit/preview/style_test/`. **He picked B** (spec:
+  `../assets_plan/style_B/BRIEF.md`).
+- Style B tiles: `../kit/style_B_tex.py` makes seamless 1024 px colour + normal tiles (wall, stone, paving, asphalt) from
+  the same recipe as the procedural material, in Blender's numpy (block indices wrap, noise is FFT-filtered, so no
+  seams; checked numerically). `../kit/style_B_apply.py` gives meshes world-scaled box UVs (metres ÷ tile size) and
+  swaps those materials to the image tiles (PHONE=True: no normal maps). Baked and phone renders match the procedural B
+  closely (`../kit/preview/style_test/optB_procedural_vs_baked_vs_phone.png`). Backup `../blend/style_test_v003.blend`.
+  Ship colour tiles as JPG (the asphalt PNG is 1.2 MB).
+- Next place in B: **Mama's house** (his pick). Blueprint in `../assets_plan/mamahouse/` (BRIEF.md, parts.json,
+  TASK_1_shell.md), measured drawings from the game's own numbers in `../ref/mamahouse/*.svg` (`../kit/mamahouse_refs.py`).
+  Proposed game change: extend the back-wall and left-wall A2_PLATS footprints to the walls (tops unchanged).
+- Mama's house B, phase 1 (shell) built in Blender scene `mamahouse_B` by `../kit/mamahouse_B/` (lib, tiles, p1_floor,
+  p1_walls, p1_trim, p1_window, p1_front, review). 16.6k tris; backups `../blend/mamahouse_v001-009.blend`; status and
+  deviations in `../assets_plan/mamahouse/TASK_1_shell.md`. Not in the game yet.
+
+### Mama's house B: phase 2 (kitchen) built (13 Dec 2026), not in the game yet
+Blender scene `mamahouse_B`, scripts `kit/mamahouse_B/p2_*.py`, status and checks in
+`assets_plan/mamahouse/TASK_2_kitchen.md`. Every Tiger platform top in the kitchen (counter .95, cupboards 3.45,
+fridge 2.3, corner cabinet and dresser 2.75) and every cup/fish/present spot was checked by ray cast. House at 33.6k triangles.
+
+### Mama's house B: phase 3 (living room) built (13 Dec 2026), not in the game yet
+Scripts `kit/mamahouse_B/p3_*.py`, checks in `assets_plan/mamahouse/TASK_3_living.md`. Sofa, cushions, coffee table,
+rug, built-in bookcase (147 books, 12 shared meshes), floor lamp. Every Tiger platform in the room checked with a ray
+grid (sofa back and arms reshaped so the cloth stays within 4 cm of the flat platform tops). House at 50.8k triangles.
+
+### Mama's house B: phase 4 (dining) built (13 Dec 2026), not in the game yet
+`kit/mamahouse_B/p4_table.py`, `p4_chairs.py` (one chair mesh, 4 linked copies). All five dining platforms checked
+(table 0.75, pads 0.50). House at 63.3k triangles. Details in `assets_plan/mamahouse/TASK_4_dining.md`.
+
+### Mama's house B: phase 5 (props, plants, window view) built (13 Dec 2026), not in the game yet
+Scripts `kit/mamahouse_B/p5_*.py`, details in `assets_plan/mamahouse/TASK_5_props.md`; third-party: Poly Haven
+Potted Plant 02 (CC0), recorded in `assets_plan/LICENSES.md`. Window view is now a render of the style-B street.
+All mission spots verified clear. Whole house 85.1k triangles. Next: phase 6 (light, bake, export, house_v20.js hook).
+
+### Mama's house B: phase 6, in the game (13 Dec 2026, branch claude/v20-mamahouse-b, not yet on claude/3d-world)
+- `public/3d/models/mamahouse_B.glb` (2.15 MB, Draco, 85,064 tris, 36 materials, two nodes `mhB_room` + `mhB_front`),
+  exported by `kit/mamahouse_B/p6_prep.py` (leaf colour baked into its image, view as emissive) and `p6_export.py`
+  (joined copy in scene `mamahouse_B_export`; colour images as JPEG copies, leaf PNG with alpha at 512; normal maps left
+  out: phones skip them). v20_patch sets `AS.amh` to it; house_v20.js finds `mhB_front` (or the old `mh_front`).
+- A2_PLATS: furniture against a wall now reaches the wall in every Look (counter, cupboards, fridge, dresser z0 -5;
+  corner cabinet x0 -8, z0 -5; bookshelf x0 -8). Tops unchanged, mission items unchanged.
+- The old `mamahouse_fn.glb` stays in models/ (unused unless AS.amh points to it).
