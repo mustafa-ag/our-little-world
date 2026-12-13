@@ -750,7 +750,7 @@ def _shot(name, loc, tgt, lens):
 if globals().get('SHOTS'):
     night = bool(globals().get('NIGHT'))
     ld = bpy.data.lights.get('ks_sun') or bpy.data.lights.new('ks_sun', 'SUN')
-    ld.energy = .25 if night else 5.0
+    ld.energy = .25 if night else 6.5
     ld.color = (.6, .7, 1) if night else (1, .92, .8)
     ld.angle = math.radians(2.5)
     sun = bpy.data.objects.new('ks_sun', ld)
@@ -774,7 +774,7 @@ if globals().get('SHOTS'):
     ramp.color_ramp.elements[1].position = .45
     ramp.color_ramp.elements[1].color = lin((40, 110, 235)) if not night else lin((6, 10, 30))
     nt.links.new(ramp.outputs[0], bg.inputs[0])
-    bg.inputs[1].default_value = 1.0 if not night else .6
+    bg.inputs[1].default_value = .8 if not night else .6
     nt.links.new(bg.outputs[0], out.inputs[0])
     # ground stand-in: paving round the buildings and the road (the game draws its own ground)
     gm = kmat('ks_ground', base='kt_concrete.jpg', normal='kt_concrete_n.jpg', tint=(235, 225, 205), rough=.9)
@@ -822,7 +822,7 @@ if globals().get('SHOTS'):
         SC.view_settings.look = 'AgX - Punchy'
     except Exception:
         pass
-    SC.view_settings.exposure = .2 if not night else .8
+    SC.view_settings.exposure = .45 if not night else .8
     SC.render.resolution_x, SC.render.resolution_y, SC.render.resolution_percentage = 1600, 900, int(globals().get('PCT', 100))
     SC.render.use_compositing = False
     try:
