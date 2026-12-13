@@ -54,7 +54,8 @@ for n, k, s in (('T_RedBrick_Normal', 'kt_brick_n', 512), ('T_Trim_Normal', 'kt_
     save(load(D(n), s), k, q=88)
 # --- medieval kit (villas, roofs, ground): plaster render, round roof tiles, painted wood, stone trim, paving
 pl = load(M('T_Plaster_BaseColor'), 1024)
-save(ImageEnhance.Brightness(colorize(pl, (196, 180, 160), (255, 250, 242), .75)).enhance(1.02), 'kt_plaster')  # near-white render (tinted per building)
+pl2 = Image.blend(colorize(pl, (206, 192, 174), (255, 251, 244), .8), Image.new('RGB', pl.size, (246, 238, 226)), .45)  # calm render
+save(ImageEnhance.Brightness(pl2).enhance(1.02), 'kt_plaster')  # near-white render (tinted per building)
 save(load(M('T_Plaster_Normal'), 512), 'kt_plaster_n', q=88)
 rt = load(M('T_RoundTiles_BaseColor'), 1024)
 # take out most of the moss (green): pull green towards the tile's terracotta
@@ -78,8 +79,8 @@ save(ImageEnhance.Brightness(colorize(br, (150, 118, 84), (250, 232, 200), .9)).
 save(load(M('T_Brick_Normal'), 512), 'kt_paving_n', q=88)
 # asphalt: the downtown kit's asphalt, lifted to a mid grey (it reads navy-black under the warm grade otherwise)
 asp = load(D('T_Concrete_Asphalt_BaseColor'), 1024)
-asp = colorize(asp, (78, 80, 84), (146, 146, 148), .85, cutoff=2)
-asp = Image.blend(asp, Image.new('RGB', asp.size, (112, 113, 116)), .45)  # calmer: the blotches read as dirt at 1 m
+asp = colorize(asp, (92, 94, 98), (160, 160, 162), .85, cutoff=2)
+asp = Image.blend(asp, Image.new('RGB', asp.size, (128, 129, 132)), .45)  # calmer: the blotches read as dirt at 1 m
 save(asp, 'kt_asphalt')
 # grass ground: the plaster's soft mottling, coloured lawn green, with small blade strokes
 g = ImageOps.autocontrast(ImageOps.grayscale(load(M('T_Plaster_BaseColor'), 512)), cutoff=1)

@@ -1306,7 +1306,7 @@ for ei, e in enumerate(E):
         else:
             nm = 'tw_shop'
         gP = fgroup(a, b, n, 0, 7.5, MS)
-        inst(nm, wallM(a, u, n, s, 0, s2, 3.5 / 3, M=MS), gP, SO2S)
+        inst(nm, wallM(a, u, n, s, 0, s2, 3.5 / 3, M=MS), gP, SO2S, 1 if nm.startswith('tw_lobby') else 0)
         inst('tw_trimwin' if isf else ('tw_win' if k % 2 == 0 else 'tw_plain'), wallM(a, u, n, s, 3.5, s2, 3.5 / 3, M=MS), gP, SO2S, int(hsh(k, ei, 7) < .35))
         inst('band', wallM(a, u, n, s, 3.5, s2, 1.6, M=MS), gP, SO2S)
         inst('tw_cornm', wallM(a, u, n, s, 6.6, s2 * 1.02, .8, M=MS), gP, SO2S)
