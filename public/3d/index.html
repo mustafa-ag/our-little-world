@@ -7152,7 +7152,8 @@ fnPlace(MALL,{url:AS.aym||'models/mall_fn.glb',
 //    normal). A group's modules are drawn only when the camera is near the box, IN FRONT of the facade and the box is in
 //    view; otherwise only the baked shell is drawn (a prism 0.3 m behind the module wall mapped with the far facade
 //    atlas rendered from the same modules). Trees switch to a sparse-card version, small plants just stop.
-//    Phones / tablets / Graphics = Fast: 0.75 x the distances, no normal maps, the plain bay instead of the inset window.
+//    Phones / tablets / Graphics = Fast: 0.6 x the distances, no normal maps, the plain bay instead of the inset window,
+//    and the building modules cast no shadow (the baked shell 0.3 m behind them casts the building's shadow).
 //  - one shared texture set (models/tex/kit/, <= 1024 px, built by tools/3d/kit/kit_tex.py) that every place can use:
 //    materials are built here from the spec table in the GLB extras (name -> texture / tint / roughness / ...).
 // kitSet(false) or ?kit=0: the plain cartoon model again.
@@ -7205,7 +7206,7 @@ function kitsBuildSubs(root){const I=KITS.info,ph=kitsPhone(),protos={},subs=[];
    const mkParts=name=>(protos[name]||[]).map(p=>{const mat=kitsMatFor(p.mat,+sc);let geo=p.geo;
      if(mat.name==='kt_glass'){geo=new THREE.BufferGeometry();for(const a in p.geo.attributes)geo.setAttribute(a,p.geo.attributes[a]);if(p.geo.index)geo.setIndex(p.geo.index);
       geo.boundingSphere=p.geo.boundingSphere;geo.setAttribute('aLit',new THREE.InstancedBufferAttribute(new Float32Array(n),1))}
-     const im=new THREE.InstancedMesh(geo,mat,n);im.count=0;im.frustumCulled=false;im.castShadow=D.shadow!==false;im.receiveShadow=true;
+     const im=new THREE.InstancedMesh(geo,mat,n);im.count=0;im.frustumCulled=false;im.castShadow=D.shadow!==false&&!(ph&&/^(tw_|v_|band|balc|awning)/.test(name));im.receiveShadow=true;
      im.userData.keepGeo=true;im.userData.kitOwn=1;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.name='kit_'+name+'_'+sc;root.add(im);return im});
    subs.push({pn,D,sc:+sc,n,M,G,lit,ranges,anyLit,near:mkParts(use),far:D.far?mkParts(D.far):[]})}};
  const qx=I.qx,qy=I.qy,T=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),pv=new THREE.Vector3(),sv=new THREE.Vector3();
@@ -7230,7 +7231,7 @@ function kitsLayout(force){if(!KITS.subs.length)return;const c=camera.position;c
  for(let i=0;i<G.length;i++){const g=G[i],dx=Math.max(g[0]-c.x,0,c.x-g[2]),dy=Math.max(g[4]-c.y,0,c.y-g[5]),dz=Math.max(g[1]-c.z,0,c.z-g[3]);gd[i]=Math.hypot(dx,dy,dz);
   let ok=1;if(g[6]||g[7]){if(g[6]*(c.x-(g[0]+g[2])/2)+g[7]*(c.z-(g[1]+g[3])/2)<-2)ok=0}
   if(ok&&gd[i]>6){_kb.min.set(g[0]-4,g[4]-4,g[1]-4);_kb.max.set(g[2]+4,g[5]+12,g[3]+4);if(!KITS.frus.intersectsBox(_kb))ok=0}gf[i]=ok}
- const k=kitsPhone()?.75:1;let tris=0;
+ const k=kitsPhone()?.6:1;let tris=0;
  for(const S of KITS.subs){const Rn=S.D.near*k,Rf=(S.D.Rf||0)*k;let nN=0,nF=0;
   const fill=(list,cnt0,which)=>{let cnt=0;for(const [g,a,n] of S.ranges){if(!gf[g])continue;const d=gd[g];const want=d<Rn?1:(S.far.length&&d<Rf?2:0);if(want!==which)continue;
     for(const im of list){im.instanceMatrix.array.set(S.M.subarray(a*16,(a+n)*16),cnt*16);const al=im.geometry.attributes.aLit;if(al)al.array.set(S.lit.subarray(a,a+n),cnt)}cnt+=n}return cnt};

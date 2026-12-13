@@ -350,6 +350,7 @@ def text_parts(mat, s, size, depth=.06):
     cu.body = s
     cu.size = size
     cu.extrude = depth / 2
+    cu.resolution_u = 3
     cu.align_x, cu.align_y = 'CENTER', 'CENTER'
     o = bpy.data.objects.new('ko_txt', cu)
     SC.collection.objects.link(o)
@@ -1153,7 +1154,7 @@ def _rotz(a):
 
 def _capbar(L):
     bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=.13, radius2=.13, depth=L)
+    bmesh.ops.create_cone(bm, cap_ends=False, segments=4, radius1=.13, radius2=.13, depth=L)
     bmesh.ops.rotate(bm, verts=bm.verts, cent=(0, 0, 0), matrix=__import__('mathutils').Matrix.Rotation(pi / 2, 3, 'Y'))
     bm.normal_update()
     return bm
@@ -1727,7 +1728,7 @@ root = bpy.data.objects.new('kit_oasis', None)
 SC.collection.objects.link(root)
 
 
-CH = 2 * HF / 3
+CH = 2 * HF / 4
 
 
 def chunked(b):
@@ -1737,11 +1738,11 @@ def chunked(b):
     UV = np.concatenate(b.UV)
     I = np.concatenate(b.I)
     c = P[I].mean(1)
-    gx = np.clip(((c[:, 0] + HF) // CH).astype(int), 0, 2)
-    gz = np.clip(((c[:, 2] + HF) // CH).astype(int), 0, 2)
+    gx = np.clip(((c[:, 0] + HF) // CH).astype(int), 0, 3)
+    gz = np.clip(((c[:, 2] + HF) // CH).astype(int), 0, 3)
     out = []
-    for k in range(9):
-        sel = I[(gx + 3 * gz) == k]
+    for k in range(16):
+        sel = I[(gx + 4 * gz) == k]
         if not len(sel):
             continue
         u, inv = np.unique(sel.ravel(), return_inverse=True)
