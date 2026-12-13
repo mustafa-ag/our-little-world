@@ -315,8 +315,8 @@ if 'c' in PHASE:
         lst = [(PRE + 'Hips', 1.)]
         if t > 0:
             for S_, sg in (('Left', 1), ('Right', -1)):
-                f = min(1., max(0., (p[0] - cx) * sg / .08 + .5)); f = f * f * (3 - 2 * f)
-                if f > 0: lst.append((PRE + S_ + 'UpLeg', .5 * t * f))
+                f = min(1., max(0., (p[0] - cx) * sg / .16 + .5)); f = f * f * (3 - 2 * f)
+                if f > 0: lst.append((PRE + S_ + 'UpLeg', .3 * t * f))
             tot = sum(w for _, w in lst[1:]); lst[0] = (PRE + 'Hips', 1. - tot)
         wm.append(lst)
     L.set_weights(skirt, wm)
