@@ -61,3 +61,38 @@ Phases must re-run in order after any geometry change (the atlas layout comes fr
 - Long skirt is skinned (hips + thighs), it stretches a little between the legs in wide strides.
 - Fingers do not bend on either model (Juju: rigid hand by design; Moomoo keeps the Avaturn finger weights).
 - An earlier Juju build crashed his Blender once (joining objects inside a temp_override); the scripts no longer join that way.
+
+## v2 (13 Dec, after "they still read as mannequins")
+- **Build:** both legs 8% longer (thigh and shin, not thicker), hips raised so the feet stay on the ground: about 8 heads
+  (Moomoo 1.91 m, Juju about 1.68 m without hair). Moomoo: shoulders +5%, waist -6%; Juju: waist -7%, hands +8%,
+  head no longer enlarged. The longer legs live in each GLB's OWN rig (`pro_hero_lib.lengthen_legs` applies a pose as
+  the new rest). In the game, `fnhBindPro` (heroes_v20.js) keeps that rig as a "puppet": each frame (wrapped
+  `renderer.render`) it copies every joint rotation from the game skeleton, and the hips motion scaled to the longer legs
+  (k = 1.06 for her, 1.07 for him). Clips, poses, cutscenes, driving and Look switching work unchanged. Props held at the
+  game's hand bones can sit a few cm off the pro hands (the shoulders are higher now).
+- **Faces:** Juju gets new MakeHuman face targets (oval, high cheekbones, narrow straight nose, open almond eyes with a
+  lifted outer corner, cupid's bow, fuller lower lip, small chin). Painted landmarks come from the model itself
+  (`jj_meta.json`: eye fronts, the 'lips' vertex group, the head joint). Moomoo's face geometry is smoothed (photo bumps
+  gone, eyes kept) and repainted on an even skin tone. His crisp goatee and moustache are cleaned up from the photo
+  mask, and his brows are painted as shapes. Both get larger irises (+10-15%) with two catchlights, crisp lash lines and
+  a painted key-light form shading (`plane_light`).
+- **Hair:** Moomoo has about 93 separate sculpted curl coils on a dark scalp cap. Juju has 32 clumps. Both are UV'd and
+  painted in the atlas (`paint_hair`): dark roots and undersides, warmer mid-lengths, darker clump edges, strand lines and
+  a crisp highlight band.
+- **Clothes:** seams and dashed stitches painted along the pattern pieces (UV island borders) on his shirt, jeans and
+  sneakers. Juju: bigger, cleaner skirt folds (9 + 5 waves), a smoother neckline (cut edges averaged along the boundary
+  and a thicker rolled trim), and no spikes.
+- **Fixes:** the position bake is float32 (float16 made 1 mm steps in brows and lips), and the brow mask is blurred.
+- **Sizes:** juju_pro.glb 244 KB and 24.8k tris; moomoo_pro.glb 396 KB and 29.7k tris.
+- **Tested** (built-in browser, own tab, commit 4536d34):
+  - Silicon Oasis by day, both bound as puppets and animating;
+  - running with KeyW;
+  - driving in, about 44 m and out (pro body back, originals hidden);
+  - sceneAnnivDance at night (dance and hug poses);
+  - Look Cartoon → Bright → Cartoon mid-cutscene.
+  `#dbg` stayed empty.
+- **Still rough:**
+  - Moomoo: the hard edge of the dark painted scalp along his forehead hairline.
+  - Juju: the scalp shows a little at the parting; some clump edges are faceted.
+  - In the hug pose her arm passes through his head (the poses were made for the original proportions).
+  - Juju's face is still MakeHuman-based (no photo); the likeness comes from colouring, hair and outfit.
