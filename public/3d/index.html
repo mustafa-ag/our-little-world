@@ -7214,7 +7214,7 @@ function kitsBuildSubs(root){const I=KITS.info,ph=kitsPhone(),protos={},subs=[];
    T.compose(pv,q,sv);recs.push({M:T.elements.slice(),g:S[i*7+4],sc:S[i*7+5],lit:S[i*7+6]})}
   mk(pn,recs)}
  // palms: our own date palm at the game's palm spots (their solids stay the game's)
- try{const pl=typeof nbGeoPlaces==='function'?nbGeoPlaces(MATS.palm.trunk):[];const recs=[];
+ try{const pl=typeof nbGeoPlaces==='function'&&MATS&&MATS.palm?nbGeoPlaces(MATS.palm.trunk):[];const recs=[];
   for(const m of pl){const e=m.elements;if(e[13]>1)continue;const x=e[12],z=e[14];const g=kitsCell(x,z);const s=new THREE.Vector3().setFromMatrixScale(m).x;
    T.compose(new THREE.Vector3(x,0,z),q.setFromAxisAngle(Y,Math.atan2(e[8],e[10])),new THREE.Vector3(s,s*(.9+((x*7.1)%1+1)%1*.25),s));recs.push({M:T.elements.slice(),g,sc:0,lit:0})}
   recs.sort((a,b)=>a.g-b.g);if(recs.length)mk('palm',recs);KITS.palmN=recs.length}catch(e){dbgNote('kit palms',e)}

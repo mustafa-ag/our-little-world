@@ -78,7 +78,8 @@ save(ImageEnhance.Brightness(colorize(br, (150, 118, 84), (250, 232, 200), .9)).
 save(load(M('T_Brick_Normal'), 512), 'kt_paving_n', q=88)
 # asphalt: the downtown kit's asphalt, lifted to a mid grey (it reads navy-black under the warm grade otherwise)
 asp = load(D('T_Concrete_Asphalt_BaseColor'), 1024)
-asp = ImageEnhance.Brightness(colorize(asp, (62, 64, 68), (150, 150, 152), .85, cutoff=2)).enhance(1.0)
+asp = colorize(asp, (78, 80, 84), (146, 146, 148), .85, cutoff=2)
+asp = Image.blend(asp, Image.new('RGB', asp.size, (112, 113, 116)), .45)  # calmer: the blotches read as dirt at 1 m
 save(asp, 'kt_asphalt')
 # grass ground: the plaster's soft mottling, coloured lawn green, with small blade strokes
 g = ImageOps.autocontrast(ImageOps.grayscale(load(M('T_Plaster_BaseColor'), 512)), cutoff=1)

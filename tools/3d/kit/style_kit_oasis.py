@@ -731,8 +731,20 @@ def in_poly(x, z, r):
     return ins
 
 
+def in_polys(x, z, rings):
+    """even-odd over all rings (outer ring + holes)"""
+    k = 0
+    for r in rings:
+        if in_poly(x, z, r):
+            k += 1
+    return k % 2 == 1
+
+
+RBB = [(min(q[0] for q in p[0]), min(q[1] for q in p[0]), max(q[0] for q in p[0]), max(q[1] for q in p[0])) for p in C['roads']]
+
+
 def in_road(x, z):
-    return any(in_poly(x, z, p[0]) for p in C['roads'])
+    return any(bb[0] <= x <= bb[2] and bb[1] <= z <= bb[3] and in_polys(x, z, p) for bb, p in zip(RBB, C['roads']))
 
 
 SOLIDS = [s[1] for s in D['solids']]
@@ -1434,17 +1446,26 @@ def tess(ring2):
     return tris
 
 
-def flat(mat, rings, y, tile):
+def tess_multi(rings):
+    from mathutils import Vector
+    from mathutils.geometry import tessellate_polygon
+    return tessellate_polygon([[Vector((x, z, 0)) for x, z in r] for r in rings])
+
+
+def flat(mat, polys, y, tile):
+    """polys: list of polygons, each a list of rings (outer + holes)"""
     P, N, UV, I = [], [], [], []
-    for ring2 in rings:
-        if len(ring2) < 3:
+    for rings in polys:
+        rings = [r for r in rings if len(r) >= 3]
+        if not rings:
             continue
         k = len(P)
-        for x, z in ring2:
-            P.append((x, y, z))
-            N.append((0, 1, 0))
-            UV.append((x / tile, -z / tile))
-        for t in tess(ring2):
+        for ring2 in rings:
+            for x, z in ring2:
+                P.append((x, y, z))
+                N.append((0, 1, 0))
+                UV.append((x / tile, -z / tile))
+        for t in tess_multi(rings):
             a, b, c = [k + i for i in t]
             # wind so the face points up (+y)
             pa, pb, pc = np.array(P[a]), np.array(P[b]), np.array(P[c])
@@ -1457,44 +1478,43 @@ def flat(mat, rings, y, tile):
 
 
 # paving over all the land (the game's land is one square), cut into 4 tiles for culling
-flat('kt_paving', [[(-HF, -HF), (0, -HF), (0, 0), (-HF, 0)], [(0, -HF), (HF, -HF), (HF, 0), (0, 0)],
-                   [(-HF, 0), (0, 0), (0, HF), (-HF, HF)], [(0, 0), (HF, 0), (HF, HF), (0, HF)]], 0.0, 2.8)
-flat('kt_asphalt', [p[0] for p in C['roads']], .02, 7.0)
-flat('kt_grass', [p[0] for p in C['grass']], .035, 5.0)
+flat('kt_paving', [[[(-HF, -HF), (0, -HF), (0, 0), (-HF, 0)]], [[(0, -HF), (HF, -HF), (HF, 0), (0, 0)]],
+                   [[(-HF, 0), (0, 0), (0, HF), (-HF, HF)]], [[(0, 0), (HF, 0), (HF, HF), (0, HF)]]], 0.0, 2.8)
+flat('kt_asphalt', C['roads'], .02, 7.0)
+flat('kt_grass', C['grass'], .035, 5.0)
 # kerbs: a bevelled stone kerb along every road outline (pavement side), not along the map border
 KP = [(0, .0), (0, .1), (.03, .15), (.25, .16), (.3, .14), (.3, .0)]   # profile: (out from road edge, y)
 kq, kuv = [], []
 for p in C['roads']:
-    rr = p[0]
-    ccw = area2(rr) > 0
-    for i in range(len(rr)):
-        a, b = rr[i], rr[(i + 1) % len(rr)]
-        if (abs(a[0]) > HF - .5 and abs(b[0]) > HF - .5) or (abs(a[1]) > HF - .5 and abs(b[1]) > HF - .5):
-            continue
-        dx, dz = b[0] - a[0], b[1] - a[1]
-        L = hypot(dx, dz)
-        if L < .05:
-            continue
-        ux, uz = dx / L, dz / L
-        nx, nz = (uz, -ux)  # outward from the road polygon
-        mx, mz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
-        if in_poly(mx + nx * .2, mz + nz * .2, rr):
-            nx, nz = -nx, -nz
-        for j in range(len(KP) - 1):
-            (o0, y0), (o1, y1) = KP[j], KP[j + 1]
-            A0 = (a[0] + nx * o0, y0 + .02, a[1] + nz * o0)
-            B0 = (b[0] + nx * o0, y0 + .02, b[1] + nz * o0)
-            A1 = (a[0] + nx * o1, y1 + .02, a[1] + nz * o1)
-            B1 = (b[0] + nx * o1, y1 + .02, b[1] + nz * o1)
-            q = [A0, B0, B1, A1]
-            # make it face away from the stone's inside (up / towards the road)
-            nrm = np.cross(np.array(B0) - np.array(A0), np.array(A1) - np.array(A0))
-            want = np.array([-nx * (y1 - y0), (o1 - o0) + 1e-3, -nz * (y1 - y0)])
-            if np.dot(nrm, want) < 0:
-                q = [A0, A1, B1, B0]
-            kq.append(q)
-            v0, v1 = .72 + j * .04, .72 + (j + 1) * .04
-            kuv.append([(0, v0), (L / 2, v0), (L / 2, v1), (0, v1)] if q[1] == B0 else [(0, v0), (0, v1), (L / 2, v1), (L / 2, v0)])
+    for rr in p:
+      for i in range(len(rr)):
+          a, b = rr[i], rr[(i + 1) % len(rr)]
+          if (abs(a[0]) > HF - .5 and abs(b[0]) > HF - .5) or (abs(a[1]) > HF - .5 and abs(b[1]) > HF - .5):
+              continue
+          dx, dz = b[0] - a[0], b[1] - a[1]
+          L = hypot(dx, dz)
+          if L < .05:
+              continue
+          ux, uz = dx / L, dz / L
+          nx, nz = (uz, -ux)  # outward from the road polygon
+          mx, mz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
+          if in_polys(mx + nx * .2, mz + nz * .2, p):
+              nx, nz = -nx, -nz
+          for j in range(len(KP) - 1):
+              (o0, y0), (o1, y1) = KP[j], KP[j + 1]
+              A0 = (a[0] + nx * o0, y0 + .02, a[1] + nz * o0)
+              B0 = (b[0] + nx * o0, y0 + .02, b[1] + nz * o0)
+              A1 = (a[0] + nx * o1, y1 + .02, a[1] + nz * o1)
+              B1 = (b[0] + nx * o1, y1 + .02, b[1] + nz * o1)
+              q = [A0, B0, B1, A1]
+              # make it face away from the stone's inside (up / towards the road)
+              nrm = np.cross(np.array(B0) - np.array(A0), np.array(A1) - np.array(A0))
+              want = np.array([-nx * (y1 - y0), (o1 - o0) + 1e-3, -nz * (y1 - y0)])
+              if np.dot(nrm, want) < 0:
+                  q = [A0, A1, B1, B0]
+              kq.append(q)
+              v0, v1 = .72 + j * .04, .72 + (j + 1) * .04
+              kuv.append([(0, v0), (L / 2, v0), (L / 2, v1), (0, v1)] if q[1] == B0 else [(0, v0), (0, v1), (L / 2, v1), (L / 2, v0)])
 bake(quads_parts('kt_kerb', kq, kuv), np.eye(4), None)
 STATS['kerb_quads'] = len(kq)
 # markings: dashed centre lines (roads >= 8 m), solid edge lines (>= 10 m), zebra crossings at junctions
@@ -1502,6 +1522,7 @@ mq, muv = [], []
 
 
 def stripe(ax, az, bx, bz, w, y=.035):
+    y += (len(mq) % 3) * .0012  # overlapping stripes (crossing road lines) never share a plane
     dx, dz = bx - ax, bz - az
     L = hypot(dx, dz) or 1
     nx, nz = -dz / L * w / 2, dx / L * w / 2
