@@ -58,7 +58,7 @@ if 'f' in PHASE:
     # lifted outer corner, shaped lips (cupid's bow, fuller lower lip), a small neat chin; eyes only a little larger
     F = {'head-oval': .7, 'head-age-decr': .25, 'l-eye-scale-incr': .18, 'r-eye-scale-incr': .18, 'l-eye-height2-incr': .3, 'r-eye-height2-incr': .3,
          'l-eye-corner2-up': .35, 'r-eye-corner2-up': .35, 'l-eye-corner1-up': .2, 'r-eye-corner1-up': .2,
-         'mouth-lowerlip-volume-incr': .5, 'mouth-upperlip-volume-incr': .45, 'mouth-cupidsbow-incr': .7, 'mouth-angles-up': .45, 'mouth-scale-horiz-decr': .12,
+         'mouth-lowerlip-volume-incr': .65, 'mouth-upperlip-volume-incr': .55, 'mouth-cupidsbow-incr': .7, 'mouth-angles-up': .8, 'mouth-scale-horiz-decr': .12,
          'nose-scale-horiz-decr': .35, 'nose-width1-decr': .35, 'nose-width2-decr': .25, 'nose-hump-decr': .4, 'nose-point-width-decr': .4, 'nose-point-up': .25, 'nose-volume-decr': .3,
          'l-cheek-bones-incr': .55, 'r-cheek-bones-incr': .55, 'l-cheek-volume-decr': .25, 'r-cheek-volume-decr': .25,
          'chin-width-decr': .4, 'chin-height-decr': .15, 'chin-prominent-incr': .2, 'eyebrows-angle-up': .25, 'eyebrows-trans-up': .15}
@@ -380,7 +380,7 @@ if 'h' in PHASE:
                 pts = []; th0 = .02 + .06 * layer
                 for k in range(7):
                     u = k / 6.; th = th0 + (1.78 - th0) * u; ph = pa + (pb - pa) * (u * u * (3 - 2 * u))
-                    pts.append(head_pt(th, ph, side, rh + .005 * layer + .008 * math.sin(u * math.pi)))
+                    pts.append(head_pt(th, ph, side, rh + .005 * layer + .008 * math.sin(u * math.pi) + .009 * max(0., 1 - u * 1.6)))
                 # below the ears: march down step by step, staying just outside the body and the top
                 L0 = length * random.uniform(.93, 1.05); nseg = 11; step = L0 / nseg
                 fw = Vector((0, -1, 0)) if kind == 'front' else (Vector((0, 1, 0)) if kind == 'back' else Vector((0, 0, 0)))
@@ -421,7 +421,7 @@ if 'h' in PHASE:
                 clumps.append((pts, w, th_, sides_, side, pa, kind == 'front'))
     V = []; Fc = []; aux = []; UVL = []
     for ci, (pts, w, th_, sides_, side, ph2, front) in enumerate(clumps):
-        v, f, uv = ribbon(pts, w, th_, sides_, 6)
+        v, f, uv = ribbon(pts, w, th_, sides_, 8)
         k = len(V); V += v; Fc += [tuple(i + k for i in ff) for ff in f]; tone = random.random(); UVL += uv
         aux += [(tone, u[1], u[0]) for u in uv]
     # an inner cap + back panel so nothing shows between clumps
@@ -430,6 +430,17 @@ if 'h' in PHASE:
         for ph_i in range(16):
             th = .05 + 1.6 * th_i / 6; ph = math.pi * ph_i / 15
             for side in (1, -1): cap.append(head_pt(th, ph, side, rh - .006))
+    # a thin dark cap on the top of the head: no scalp shows at the parting or between clumps
+    bmc = bmesh.new(); bmc.from_mesh(body.data); bmc.verts.ensure_lookup_table()
+    topv = {v.index for v in bmc.verts if (v.co - C).length > 0 and v.co.z > C.z + .01 and not (v.co.y < C.y - .06 and v.co.z < C.z + .075)}
+    bmesh.ops.delete(bmc, geom=[f for f in bmc.faces if not all(v.index in topv for v in f.verts)], context='FACES')
+    bmesh.ops.delete(bmc, geom=[v for v in bmc.verts if not v.link_faces], context='VERTS')
+    for dl in list(bmc.verts.layers.deform.values()): bmc.verts.layers.deform.remove(dl)
+    bmc.normal_update()
+    for v in bmc.verts: v.co = v.co + v.normal * .003
+    bmc.verts.index_update(); k0 = len(V)
+    V += [tuple(v.co) for v in bmc.verts]; Fc += [tuple(v.index + k0 for v in f.verts) for f in bmc.faces]; bmc.free()
+    UVL += [((x[0] - C.x) * 3 + 2., (x[1] - C.y) * 3 + .5) for x in V[k0:]]; aux += [(.5, 0., .25)] * (len(V) - k0)
     ho = L.raw(sc, 'jjp_h_hair', V, Fc)
     L.set_uv_from_verts(ho, 'UVMap', UVL)
     ca = ho.data.color_attributes.new('aux', 'FLOAT_COLOR', 'POINT')

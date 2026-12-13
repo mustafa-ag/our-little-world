@@ -109,7 +109,7 @@ if 'g' in PHASE:
             nb = [e.other_vert(v).index for e in v.link_edges]; nm[v.index] = .5 * mk[v.index] + .5 * np.mean(mk[nb])
         mk = nm
     bm.free()
-    co = co + no * (mk[:, None] * .0035); L.set_verts(body, co)
+    co = co + no * (mk[:, None] * .005); L.set_verts(body, co)
     res['beard_verts'] = int(m.sum())
     # --- sculpted curly hair: a base mass that hugs the scalp + ~170 tight curls, unioned by a voxel remesh
     hs = parts['hairsrc']; hv = []; hf = []
@@ -124,47 +124,43 @@ if 'g' in PHASE:
         loc, nrm, idx, d = hb.find_nearest(p)
         if d is not None and d < .022 and r.z > .035 and not (r.y < -.045 and r.z < .155) and not (r.y < .0 and abs(r.x) > .06 and r.z < .11): scalp.append(i)
     random.seed(7)
+    # ONE sculpted hair mass: thick and rounded on top, tapering to nothing at the sides, back and hairline (a fade),
+    # with curl clumps bumped into the top; then a voxel remesh (one clean volume) and a light decimate
+    sco = [Vector(co[i]) for i in scalp]; sno = [Vector(no[i]) for i in scalp]
+    bmz = bmesh.new(); bmz.from_mesh(body.data); bmz.verts.ensure_lookup_table(); sset = set(scalp)
+    edge = [bmz.verts[i].co.copy() for i in scalp if any(e.other_vert(bmz.verts[i]).index not in sset for e in bmz.verts[i].link_edges)]; bmz.free()
+    ek = KDTree(len(edge))
+    for k_, p_ in enumerate(edge): ek.insert(p_, k_)
+    ek.balance()
     def thick(p):
-        r = p - Hd; top = max(0., min(1., (r.z - .04) / .09)); front = max(0., min(1., (-r.y - .0) / .08))
-        return .004 + .016 * top * (.8 + .2 * front) + .003 * front
-    # a smooth dark base that hugs the scalp (painted dark, the curls sit on it)
-    bm_ = bmesh.new(); bm_.from_mesh(body.data); bm_.verts.ensure_lookup_table()
-    ss = set(i for i in scalp if not ((Vector(co[i]) - Hd).y < -.045 and (Vector(co[i]) - Hd).z < .135))
-    bmesh.ops.delete(bm_, geom=[f for f in bm_.faces if not all(v.index in ss for v in f.verts)], context='FACES')
-    bmesh.ops.delete(bm_, geom=[v for v in bm_.verts if not v.link_faces], context='VERTS')
-    for dl in list(bm_.verts.layers.deform.values()): bm_.verts.layers.deform.remove(dl)
-    bm_.normal_update()
-    for v in bm_.verts: v.co = v.co + v.normal * thick(v.co) * .55
-    bm_.verts.index_update()
-    capV = [tuple(v.co) for v in bm_.verts]; capF = [tuple(v.index for v in f.verts) for f in bm_.faces]; bm_.free()
-    pts = [Vector(co[i]) for i in scalp]; nrm = [Vector(no[i]) for i in scalp]
-    chosen = []; order = list(range(len(pts))); random.shuffle(order)
+        r = p - Hd; top = max(0., min(1., (r.z - .05) / .08)); front = max(0., min(1., (-r.y - .0) / .08))
+        _, _, de = ek.find(p); fade = max(0., min(1., de / .03)); fade = fade * fade * (3 - 2 * fade)
+        return (.0025 + .022 * top * (.8 + .2 * front) + .004 * front * top) * fade
+    prims = []
+    for i in range(0, len(sco), 2):
+        p = sco[i]; n = sno[i]; t = thick(p)
+        prims.append(L.ellipsoid(p + n * (t * .5 - .002), (t * .62 + .006,) * 3, 8, 6))
+    # curl clumps on the top: rounded lumps that read as sculpted curl clusters
+    chosen = []; order = list(range(len(sco))); random.shuffle(order)
     for i in order:
-        p = pts[i]
-        if all((p - pts[j]).length > .0195 for j in chosen): chosen.append(i)
-    V = list(capV); Fc = list(capF); AUX = [(.5, 0., .25)] * len(capV)
-    UVL = [((x[0] - Hd.x) * 3 + 2., (x[1] - Hd.y) * 3 + .5) for x in capV]   # a top-down projection: one island
-    for ci, i in enumerate(chosen):
-        p = pts[i]; n = nrm[i]; t = thick(p); r = p - Hd
-        side = abs(r.x) > .065 and r.z < .07
-        flow = Vector((0, 1, -.3)) - n * n.dot(Vector((0, 1, -.3)))
-        flow = flow.normalized() if flow.length > 1e-4 else n.orthogonal().normalized()
-        ax = (n * .55 + flow * .45 + Vector((random.uniform(-.3, .3), random.uniform(-.3, .3), random.uniform(-.2, .2)))).normalized()
-        u = ax.orthogonal().normalized(); w = ax.cross(u)
-        rr = (.0105 if not side else .0068) * random.uniform(.85, 1.15); turns = random.uniform(1.2, 1.6); ph = random.uniform(0, math.tau)
-        c = p + n * (t * .7 + .002); hp = []; N = 8
-        for k in range(N + 1):
-            q = k / N; th = ph + q * turns * math.tau
-            hp.append(c + (u * math.cos(th) + w * math.sin(th)) * rr * (1 - .3 * q) + ax * (q - .5) * .008)
-        rad = [(.0078 if not side else .0052) * (1 - .5 * (k / N) ** 1.5) for k in range(N + 1)]
-        sides_ = [ax] * len(hp)
-        v_, f_, uv_ = L.ribbon(hp, rad, rad, sides_, 5)
-        k0 = len(V); V += v_; Fc += [tuple(x + k0 for x in ff) for ff in f_]; UVL += uv_; tone = random.random()
-        AUX += [(tone, q[1], q[0]) for q in uv_]
-    ho = L.raw(sc, 'mmp_hair', V, Fc)
-    L.set_uv_from_verts(ho, 'UVMap', UVL)
+        p = sco[i]; r = p - Hd
+        if r.z < .07: continue
+        if all((p - sco[j]).length > .021 for j in chosen): chosen.append(i)
+    for i in chosen:
+        p = sco[i]; n = sno[i]; t = thick(p)
+        if t < .006: continue
+        c = p + n * (t * .95)
+        prims.append(L.ellipsoid(c, (.0115, .0115, .0095), 10, 7))
+        # a small coil groove: a second, offset lump gives each clump a curl twist
+        u = n.orthogonal().normalized(); ang = random.uniform(0, math.tau); w = n.cross(u)
+        prims.append(L.ellipsoid(c + (u * math.cos(ang) + w * math.sin(ang)) * .007 + n * .002, (.0075, .0075, .0065), 8, 6))
+    v, f = L.join(prims)
+    ho = L.raw(sc, 'mmp_hair_raw', v, f)
+    ho = L.remesh(ho, .0024, 1, 5200, 'mmp_hair')
+    for p in ho.data.polygons: p.use_smooth = True
+    L.smart_uv(ho, 'UVMap', 70)
     ca = ho.data.color_attributes.new('aux', 'FLOAT_COLOR', 'POINT')
-    for i_, a_ in enumerate(AUX): ca.data[i_].color = (a_[0], a_[1], a_[2], 1.)
+    for v_ in ho.data.vertices: ca.data[v_.index].color = (.5, .5, .5, 1.)
     res['curls'] = len(chosen); res['scalp'] = len(scalp)
     for o in hs: L.kill(o)
     ho.vertex_groups.new(name='Head').add(list(range(len(ho.data.vertices))), 1., 'REPLACE')
@@ -197,7 +193,7 @@ if 'j' in PHASE:
     face = lambda c: 3.6 if (c.z > Hd.z - .07 and c.y < Hd.y - .02) else (1.5 if c.z > Nk.z else 1.)
     L.normalize_density(body, 'atlas', lambda c: face(c) if c.z > Nk.z - .05 else (1.15 if abs(c.x) > .6 else .8))
     L.normalize_density(look, 'atlas', lambda c: .95)
-    L.normalize_density(hair, 'atlas', lambda c: .75, small=0)
+    L.normalize_density(hair, 'atlas', lambda c: .55, small=0)
     L.normalize_density(shoes, 'atlas', lambda c: .7)
     for ob in sc.objects: ob.select_set(False)
     for o in (body, look, shoes, hair): o.select_set(True)

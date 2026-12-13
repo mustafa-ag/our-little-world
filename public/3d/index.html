@@ -7019,7 +7019,10 @@ function fnhMat(){if(!FNH.mat){FNH.mat=pkMat();FNH.mat.name='HeroKit'}return FNH
 function fnhProMat(map){FNH.pmat=FNH.pmat||new Map();if(FNH.pmat.has(map))return FNH.pmat.get(map);
  if(map){map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;map.needsUpdate=true}
  const m=new THREE.MeshStandardMaterial({map,vertexColors:true,roughness:.66,metalness:0,envMapIntensity:.55});m.name='HeroPro';
- m.onBeforeCompile=sh=>{sh.uniforms.uRim={value:new THREE.Color(1.,.93,.84)};sh.uniforms.uRimK=FNH.rimK||(FNH.rimK={value:.32});
+ m.onBeforeCompile=sh=>{sh.uniforms.uRim={value:new THREE.Color(1.,.95,.9)};sh.uniforms.uRimK=FNH.rimK||(FNH.rimK={value:.4});
+  // a matte top-light gradient (world up), so skin and cloth never read as flat colour
+  sh.vertexShader='varying float vWNy;\n'+sh.vertexShader.replace('#include <defaultnormal_vertex>','#include <defaultnormal_vertex>\nvWNy=normalize(mat3(modelMatrix)*objectNormal).y;');
+  sh.fragmentShader='varying float vWNy;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=mix(.8,1.08,smoothstep(-.7,.85,vWNy));');
   sh.fragmentShader='uniform vec3 uRim;uniform float uRimK;\n'+sh.fragmentShader.replace('#include <lights_fragment_end>',
   '#include <lights_fragment_end>\n{float fr=pow(1.-clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.),3.);reflectedLight.indirectDiffuse+=diffuseColor.rgb*.05;totalEmissiveRadiance+=uRim*fr*uRimK*diffuseColor.rgb*1.6;}')};
  FNH.pmat.set(map,m);return m}
@@ -7061,9 +7064,18 @@ function fnhBindPro(root,host,src){const srig=src.parent,hrig=host.parent;if(!sr
  for(const b of src.skeleton.bones){const h=hb[b.name];if(!h)continue;pairs.push([b,h]);if(/Hips$/.test(b.name))hips=[b,h]}
  const ry=(m,b)=>{const i=m.skeleton.bones.indexOf(b);return new THREE.Vector3().setFromMatrixPosition(m.skeleton.boneInverses[i].clone().invert()).y};
  const k=hips?ry(src,hips[0])/Math.max(.1,ry(host,hips[1])):1;
- const sync=()=>{if(!src.visible)return;for(const [b,h] of pairs)b.quaternion.copy(h.quaternion);if(hips)hips[0].position.copy(hips[1].position).multiplyScalar(k);srig.position.copy(hrig.position);srig.quaternion.copy(hrig.quaternion);srig.updateMatrixWorld(true)};
+ const pb={};for(const b of src.skeleton.bones)pb[b.name.replace(/^mixamorig:?/,'')]=b;
+ const sync=(force)=>{if(!src.visible&&!force)return;for(const [b,h] of pairs)b.quaternion.copy(h.quaternion);if(hips)hips[0].position.copy(hips[1].position).multiplyScalar(k);srig.position.copy(hrig.position);srig.quaternion.copy(hrig.quaternion);srig.updateMatrixWorld(true)};
  const orig=[];root.traverse(o=>{if(o.isMesh&&!o.userData.fnHero&&!o.userData.outline&&!o.userData.ink)orig.push(o)});
- return {m:src,orig,root,sync,k}}
+ return {m:src,orig,root,sync,k,pb,hostHips:hips&&hips[1]}}
+// props held in a hand (cups, tools) sit in the PRO hands while the look is on (their shoulders are higher)
+{const _hp=handPos;handPos=function(B,S,out){const H=FN.on?(B===HB?FNH.her:(typeof MM!=='undefined'&&B===MM.bones?FNH.mm:null)):null;
+  if(H&&H.pb&&H.m.visible){try{H.sync(true);const hd=H.pb[S+'Hand'],m=H.pb[S+'HandMiddle1'];if(hd){hd.getWorldPosition(out);if(m){const v=m.getWorldPosition(new THREE.Vector3());out.lerp(v,.7)}return out}}catch(e){}}
+  return _hp(B,S,out)}}
+// her embraces: with the taller heroic builds, arms raised round his neck would pass through his head: open them a little
+{const _pa=poseApply;poseApply=function(B,face,pose,w){if(FN.on&&B===HB&&pose&&(pose.LA||pose.RA)){const q={};let ch=0;
+  for(const k in pose){const v=pose[k];if(v&&(k==='LA'||k==='RA'||k==='LF'||k==='RF')&&v[1]>.15){const sg=k[0]==='L'?1:-1;q[k]=[v[0]+sg*(k[1]==='A'?.32:.22),v[1],v[2]+.08,v[3]];ch=1}else q[k]=v}
+  if(ch)pose=q}return _pa(B,face,pose,w)}}
 {const _r=renderer.render.bind(renderer);renderer.render=function(s,c){try{if(FNH.her&&FNH.her.sync)FNH.her.sync();if(FNH.mm&&FNH.mm.sync)FNH.mm.sync()}catch(e){if(!FNH.serr){FNH.serr=1;dbgNote('hero sync',e)}}return _r(s,c)}}
 function fnhShow(H,on){if(!H)return;H.m.visible=on;for(const o of H.orig){if(on){if(o.userData.fnVis==null)o.userData.fnVis=o.visible;o.visible=false}else if(o.userData.fnVis!=null){o.visible=o.userData.fnVis;delete o.userData.fnVis}}}
 // kept in step every half second from lookTick: loads, binds (her and Moomoo can arrive later), shows / hides
@@ -7073,7 +7085,7 @@ function fnhEnsure(){const on=!!FN.on;
   if(!FNH.mm&&FNH.g.m&&MM.ready&&MM.inner)FNH.mm=fnhBind(MM.inner,FNH.g.m)}
  if(FNH.her&&FNH.her.m.visible!==on)fnhShow(FNH.her,on);
  if(FNH.mm&&FNH.mm.m.visible!==on)fnhShow(FNH.mm,on);
- if(FNH.rimK)FNH.rimK.value=(typeof night!=='undefined'&&night)?.12:.32;
+ if(FNH.rimK)FNH.rimK.value=(typeof night!=='undefined'&&night)?.14:.4;
  FNH.on=on;fnhTigerSwap()}
 {const _lt=lookTick;lookTick=function(){_lt();const t=performance.now();if(t-(FNH.t||0)>500||FNH.on!==!!FN.on){FNH.t=t;try{fnhEnsure()}catch(e){if(!FNH.err){FNH.err=1;dbgNote('cartoon heroes',e)}}}}}
 // ---- Tiger ----

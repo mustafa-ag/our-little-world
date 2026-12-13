@@ -81,7 +81,7 @@ def plane_light(M, sel, c, k=.16, soft=.25):
     """stylized form shading painted in: a soft key from the upper front-left, clean planes (no texture noise)"""
     n = M['nrm'][..., :3]; L_ = np.array([-.35, -.55, .76], np.float32); L_ /= np.linalg.norm(L_)
     nl = (n * L_).sum(-1); f = sstep(-.15, .55, nl)
-    return np.where(sel[..., None], c * (1 - k + 2 * k * f)[..., None], c)
+    return np.where(sel[..., None], c * (1 - k * (1 - f))[..., None], c)
 def paint_hair(M, sel, c, base, mid, hl, axis_light=(.2, -.5, .84), roots='#120d0b'):
     """sculpted hair clumps: dark roots and undersides, warm mid-lengths, darker clump edges, fine strand lines, and a
     crisp painted highlight band where the clump turns towards the light"""
@@ -97,6 +97,19 @@ def paint_hair(M, sel, c, base, mid, hl, axis_light=(.2, -.5, .84), roots='#120d
     h = mix(h, hexc(hl), np.clip(band, 0, 1) * .85)
     h = h * (.55 + .45 * np.clip(M['ao'][..., 0], 0, 1) ** 1.5)[..., None]
     h = mix(h, hexc(roots), (along < .02) * .8)
+    return np.where(sel[..., None], h, c)
+
+def paint_hair_mass(M, sel, c, base, mid, hl, axis_light=(.2, -.5, .84)):
+    """a sculpted hair mass: dark brown base, darker in the carved crevices (AO), warm mid-tones on the forms, crisp warm
+    highlight bands where the clumps turn to the light, a fine curl texture"""
+    P = M['pos'][..., :3]; n = M['nrm'][..., :3]; L_ = np.array(axis_light, np.float32); L_ /= np.linalg.norm(L_); nl = (n * L_).sum(-1)
+    ao = np.clip(M['ao'][..., 0], 0, 1)
+    h = mix(hexc(base), hexc(mid), sstep(-.1, .7, nl) * .8)
+    h = h * (.45 + .55 * ao ** 1.6)[..., None]
+    curl = np.sin(fbm3(P, 260, 11) * 5) * .5 + .5
+    h = h * (.88 + .16 * curl)[..., None]
+    band = sstep(.6, .66, nl) * (1 - sstep(.8, .86, nl)) * sstep(.55, .8, ao)
+    h = mix(h, hexc(hl), np.clip(band * (.7 + .3 * curl), 0, 1) * .8)
     return np.where(sel[..., None], h, c)
 
 # ======================================================================================================== Moomoo
@@ -124,7 +137,9 @@ def paint_mm(M, head_scale=1.0, dleg=0.):
     # --- scalp under the curls: dark, so nothing pale shows between them
     r = P - HD
     scalp = sk & (r[..., 2] > .05) & ~((r[..., 1] < -.04) & (r[..., 2] < .15)) & ~((r[..., 1] < .0) & (np.abs(r[..., 0]) > .06) & (r[..., 2] < .10))
-    skin = mix(skin, hexc('#1a1310'), sstep(.0, .04, r[..., 2] - .05) * scalp * .9)
+    sc_ = blur_masked((scalp * sstep(.0, .04, r[..., 2] - .05)).astype(np.float32), sk, 7.)
+    stub = (fbm3(P, 900, 12) > .2).astype(np.float32)
+    skin = mix(skin, hexc('#241a14'), np.clip(sc_ * 1.3, 0, 1) * (.75 + .25 * stub) * .9)
     # --- beard: a clean sculpted goatee + moustache in dark brown with combed strokes (shape from his photo, cleaned up)
     lowf = sk & (r[..., 1] < -.035) & (Z < 1.678) & (Z > 1.555) & (np.abs(X) < .065)
     dark = sstep(.32, .17, lum(blur_masked(S, sk, 2.)))
@@ -136,8 +151,12 @@ def paint_mm(M, head_scale=1.0, dleg=0.):
     bm = np.maximum(bm, sstep(.3, .55, blur_masked(must.astype(np.float32), sk, 1.2)))
     bm = bm * lowf * (1 - blur_masked(lips.astype(np.float32), sk, 1.))
     strokes = np.sin(X * 700 + 2 * fbm3(P, 200, 7)) * .5 + .5
-    bcol = mix(hexc('#17110e'), hexc('#2c2019'), np.clip(.35 + .25 * strokes, 0, 1))
-    skin = mix(skin, bcol, np.clip(bm, 0, 1) * .97)
+    bcol = mix(hexc('#241912'), hexc('#3a2a20'), np.clip(.3 + .35 * strokes, 0, 1))
+    bsoft = blur_masked(np.clip(bm, 0, 1).astype(np.float32), sk, 2.5)
+    halo = np.clip(blur_masked(np.clip(bm, 0, 1).astype(np.float32), sk, 9.) * 1.6, 0, 1) * lowf
+    stub = (fbm3(P, 1400, 13) > .05).astype(np.float32)
+    skin = mix(skin, hexc('#4a3328'), halo * stub * .35)
+    skin = mix(skin, bcol, sstep(.15, .75, bsoft) * .93)
     # a faint shadow of stubble along the jaw
     jaw = sk & (r[..., 2] < .03) & (r[..., 2] > -.09) & (np.abs(X) > .03) & (Y < .02)
     skin = mix(skin, hexc('#6b4a3a'), (jaw * dark * .25))
@@ -187,7 +206,7 @@ def paint_mm(M, head_scale=1.0, dleg=0.):
     belt = cl & ~shirt & ~jeans
     c = sm.copy()
     # shirt: crisp light-blue with the small diamond print kept but cleaner, soft cool shadows
-    sh = mix(low, sm, .8)
+    sh = mix(low, sm, .45)
     sh = mix(sh, hexc('#a8d4f0') * (lum(sh) / max(1e-3, np.median(lum(sh)[shirt])))[..., None], .35)
     c = np.where(shirt[..., None], sh, c)
     # jeans: smooth denim, the stitching kept as bright golden seams
@@ -208,7 +227,7 @@ def paint_mm(M, head_scale=1.0, dleg=0.):
     sm = island_seams(M, so, sm, hexc('#141a30'), hexc('#e8e6e0'), 1.2)
     out[so] = sm[so]
     hr = pid == 3
-    out = paint_hair(M, hr, out, '#16100d', '#2a1f19', '#6d5a4c')
+    out = paint_hair_mass(M, hr, out, '#1d140f', '#3a2a20', '#8a6a52')
     return out
 
 # ======================================================================================================== Juju
@@ -222,12 +241,12 @@ def paint_jj(M, meta):
     var = fbm3(P, 70, 2)
     # ---------------- skin ----------------
     sk = pid == 0
-    skin = np.broadcast_to(hexc('#efc8ae'), P.shape).copy()
+    skin = np.broadcast_to(hexc('#ebb898'), P.shape).copy()
     skin = skin * (1 + .02 * var)[..., None]
     # soft warmth on the cheeks, nose tip and ears (natural, not a blush spot)
     for sx in (-1, 1):
         d = np.sqrt(((X - CX - sx * .042) / .025) ** 2 + ((Z - (EZ - .03)) / .02) ** 2)
-        skin = mix(skin, hexc('#e3a48f'), sstep(1, 0, d) * .07 * (sk & (Y < -.06)))
+        skin = mix(skin, hexc('#e8907c'), sstep(1, 0, d) ** 1.5 * .22 * (sk & (Y < -.06)))
     # hairline / scalp under the hair: dark brown with a soft edge
     C = HJ + np.array([0, -.028, .088]); r = P - C
     hair_cover = ((r[..., 2] > .062 + .01 * np.clip(-(r[..., 1] + .07) / .03, 0, 1)) | ((r[..., 1] > .0) & (r[..., 2] > -.09)))
@@ -245,23 +264,30 @@ def paint_jj(M, meta):
         # lids: lash line along the top of the eye opening with a small wing, soft warm shadow above
         dx = (X - e[0]) * sx; dz = Z - e[2]
         rr = np.sqrt((dx / .0158) ** 2 + ((dz - .0005) / .0072) ** 2)
-        lash = sstep(1.32, 1.12, rr) * sstep(.95, 1.08, rr) * (dz > -.002)
-        wing = sstep(.0022, .0008, np.abs(dz - .002 - (dx - .013) * .35)) * (dx > .012) * (dx < .019)
-        skin = mix(skin, hexc('#241713'), np.clip(lash + wing, 0, 1) * .9 * sk * (Y < -.07))
+        lash = sstep(1.42, 1.15, rr) * sstep(.93, 1.05, rr) * (dz > -.0025)
+        wing = sstep(.0026, .0009, np.abs(dz - .0022 - (dx - .013) * .38)) * (dx > .011) * (dx < .021)
+        lw_ = blur_masked((np.clip(lash + wing, 0, 1) * sk * (Y < -.07)).astype(np.float32), sk, 1.)
+        skin = mix(skin, hexc('#1a0f0c'), sstep(.1, .6, lw_) * .96)
         shadow = sstep(1.9, 1.2, rr) * (dz > .002) * sstep(.012, .004, dz)
         skin = mix(skin, hexc('#c79a88'), shadow * .3 * sk)
         lower = sstep(1.25, 1.05, rr) * sstep(.95, 1.1, rr) * (dz < -.002)
         skin = mix(skin, hexc('#9b6d60'), lower * .35 * sk)
     # lips: natural red-rose, a fuller lower lip, a clean lip line
     lw = (lc[4] - lc[3]) / 2 * .92; lx = (X - CX) / lw; mz = lc[1] + .47 * (lc[2] - lc[1])
-    uh = (lc[2] - mz) * .8; lh = (mz - lc[1]) * .85
+    uh = (lc[2] - mz) * .9; lh = (mz - lc[1]) * .95
     upper = (Z >= mz) & (Z < mz + uh * np.sqrt(np.clip(1 - lx ** 2, 0, 1)) * (1 - .22 * np.exp(-(lx / .22) ** 2)))
     lower = (Z < mz) & (Z > mz - lh * np.sqrt(np.clip(1 - (lx * .97) ** 2, 0, 1)))
     lips = (upper | lower) & sk & (Y < lc[5] + .012)
     lm = blur_masked(lips.astype(np.float32), sk, 1.)
-    skin = mix(skin, mix(hexc('#b4404c'), hexc('#c95a63'), (lower & (Z < mz - .003)) * .6), lm * .9)
+    skin = mix(skin, mix(hexc('#b8424f'), hexc('#d0646c'), (lower & (Z < mz - .003)) * .6), lm * .92)
     skin = mix(skin, hexc('#6e2630'), (sk & (np.abs(Z - mz) < .0007) & (np.abs(lx) < .92) & (Y < lc[5] + .012)) * .75)
-    skin = plane_light(M, sk & (Z > HJ[2] - .05), skin, .12)
+    skin = plane_light(M, sk & (Z > HJ[2] - .05), skin, .2)
+    # cheekbone and jaw form: a soft warm shadow under the cheekbones and along the jaw
+    for sx in (-1, 1):
+        d = np.sqrt(((X - CX - sx * .045) / .02) ** 2 + ((Z - (EZ - .052)) / .014) ** 2)
+        skin = mix(skin, skin * hexc('#c98f80') / hexc('#ebb898'), sstep(1, 0, d) * .45 * (sk & (Y < -.04)))
+    jaw = sk & (Z < mz - .01) & (Z > HJ[2] - .09) & (N[..., 2] < -.25)
+    skin = mix(skin, skin * .82, blur_masked(jaw.astype(np.float32), sk, 3.) * .6)
     skin = shade_paint(skin, M, sk, hexc('#b5675a'), top=.06, ao_k=.7)
     out[sk] = skin[sk]
     # ---------------- eyes ----------------
@@ -317,7 +343,10 @@ def paint_jj(M, meta):
     sh = np.clip(N[..., 2] * .5 - N[..., 1] * .5, 0, 1) ** 3
     c = mix(c, hexc('#9a7260'), sh * .35 * bt)
     out[bt] = c[bt]
-    out = paint_hair(M, pid == 5, out, '#1b120d', '#33221a', '#94725a', roots='#150e0a')
+    out = paint_hair(M, pid == 5, out, '#1d130e', '#3a261c', '#a07c62', roots='#1a110c')
+    # a soft halo highlight band round the crown
+    hr = pid == 5; crown = np.exp(-((Z - (HJ[2] + .155)) / .018) ** 2) * sstep(.2, .6, N[..., 2] * .6 - N[..., 1] * .4)
+    out = mix(out, hexc('#8a6a54'), crown * hr * .55)
     return out
 
 def finish(out, M, path, size=1024, white_corner=True):
