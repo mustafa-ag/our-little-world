@@ -35,9 +35,8 @@ function fnhLoad(k,cb){if(FNH.g[k]){cb&&cb(FNH.g[k]);return}(FNH.wait[k]=FNH.wai
 // bind a cartoon body to the skeleton of an existing character (root = her, or Moomoo's inner scene)
 function fnhBind(root,gltf){let host=null;root.traverse(o=>{if(o.isSkinnedMesh&&!o.userData.fnHero&&!host)host=o});if(!host)return null;
  let src=null;gltf.scene.updateMatrixWorld(true);gltf.scene.traverse(o=>{if(o.isSkinnedMesh&&!src)src=o});if(!src)return null;
- const pro=!!(src.material&&src.material.map);const geo=pro?fnhPrepPro(src.geometry.clone()):fnhPrep(src.geometry.clone());
- // safety: a kit exported with Blender (z-up) vertices under the y-up rig node is turned into the host's mesh space
- if(pro){geo.computeBoundingBox();const b=geo.boundingBox;if(b.max.z-b.min.z>1.&&b.max.y-b.min.y<1.)geo.applyMatrix4(new THREE.Matrix4().makeRotationX(-Math.PI/2))}
+ const pro=!!(src.material&&src.material.map);if(pro)return fnhBindPro(root,host,src);
+ const geo=fnhPrep(src.geometry.clone());
  // the kit's mesh space is the host's (both exported from the same rig in its bind pose): no transform
  const names=host.skeleton.bones.map(b=>b.name),map=src.skeleton.bones.map(b=>names.indexOf(b.name)),si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight;
  const hips=Math.max(0,names.findIndex(n=>/Hips$/.test(n)));
@@ -49,6 +48,20 @@ function fnhBind(root,gltf){let host=null;root.traverse(o=>{if(o.isSkinnedMesh&&
  m.skeleton=host.skeleton;m.bindMode=host.bindMode;m.bindMatrix.copy(host.bindMatrix);m.bindMatrixInverse.copy(host.bindMatrixInverse);m.visible=false;
  const orig=[];root.traverse(o=>{if(o.isMesh&&!o.userData.fnHero&&o!==m&&!o.userData.outline&&!o.userData.ink)orig.push(o)});
  return {m,orig,root}}
+// the pro heroes keep their OWN skeleton (heroic proportions: longer legs) and copy the game skeleton's joint rotations every
+// frame (and the hips' motion, scaled to the longer legs). Same bone names and rest orientations as the game rigs.
+function fnhBindPro(root,host,src){const srig=src.parent,hrig=host.parent;if(!srig||!hrig||!hrig.parent)return null;
+ src.geometry=fnhPrepPro(src.geometry);src.material=fnhProMat(src.material.map);src.name='cartoon_hero';src.userData.fnHero=true;src.userData.keepGeo=true;
+ src.castShadow=true;src.receiveShadow=true;src.frustumCulled=false;src.visible=false;
+ hrig.parent.add(srig);srig.position.copy(hrig.position);srig.quaternion.copy(hrig.quaternion);srig.scale.copy(hrig.scale);
+ const hb={};for(const b of host.skeleton.bones)hb[b.name]=b;const pairs=[];let hips=null;
+ for(const b of src.skeleton.bones){const h=hb[b.name];if(!h)continue;pairs.push([b,h]);if(/Hips$/.test(b.name))hips=[b,h]}
+ const ry=(m,b)=>{const i=m.skeleton.bones.indexOf(b);return new THREE.Vector3().setFromMatrixPosition(m.skeleton.boneInverses[i].clone().invert()).y};
+ const k=hips?ry(src,hips[0])/Math.max(.1,ry(host,hips[1])):1;
+ const sync=()=>{if(!src.visible)return;for(const [b,h] of pairs)b.quaternion.copy(h.quaternion);if(hips)hips[0].position.copy(hips[1].position).multiplyScalar(k);srig.position.copy(hrig.position);srig.quaternion.copy(hrig.quaternion);srig.updateMatrixWorld(true)};
+ const orig=[];root.traverse(o=>{if(o.isMesh&&!o.userData.fnHero&&!o.userData.outline&&!o.userData.ink)orig.push(o)});
+ return {m:src,orig,root,sync,k}}
+{const _r=renderer.render.bind(renderer);renderer.render=function(s,c){try{if(FNH.her&&FNH.her.sync)FNH.her.sync();if(FNH.mm&&FNH.mm.sync)FNH.mm.sync()}catch(e){if(!FNH.serr){FNH.serr=1;dbgNote('hero sync',e)}}return _r(s,c)}}
 function fnhShow(H,on){if(!H)return;H.m.visible=on;for(const o of H.orig){if(on){if(o.userData.fnVis==null)o.userData.fnVis=o.visible;o.visible=false}else if(o.userData.fnVis!=null){o.visible=o.userData.fnVis;delete o.userData.fnVis}}}
 // kept in step every half second from lookTick: loads, binds (her and Moomoo can arrive later), shows / hides
 function fnhEnsure(){const on=!!FN.on;

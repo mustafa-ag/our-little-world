@@ -35,21 +35,33 @@ for s_ in ('Left', 'Right'):
     for f_ in ('Thumb', 'Index', 'Middle', 'Ring', 'Pinky'):
         for k in (1, 2, 3): CHILD[s_ + 'Hand' + f_ + str(k)] = s_ + 'Hand' + f_ + str(k + 1)
 
+def vgw(o, prefixes):
+    """per vertex summed weight of groups whose name (without the mixamo prefix) starts with any of prefixes"""
+    idx = {g.index for g in o.vertex_groups if any(g.name.replace(PRE, '').startswith(p) for p in prefixes)}
+    w = np.zeros(len(o.data.vertices), 'f')
+    for v in o.data.vertices:
+        for g in v.groups:
+            if g.group in idx: w[v.index] += g.weight
+    return w
 if 'f' in PHASE:
     from bl_ext.blender_org.mpfb.services.humanservice import HumanService as HS
     from bl_ext.blender_org.mpfb.services.targetservice import TargetService as TS
     from bl_ext.blender_org.mpfb.services.assetservice import AssetService as AS
-    L.wipe(sc, lambda o: o.type in ('MESH', 'ARMATURE') and o.name != 'jjp_rig')
+    L.wipe(sc, lambda o: o.type in ('MESH', 'ARMATURE'))
     arm = get_rig()
     md = TS.get_default_macro_info_dict()
     md.update(dict(gender=0., age=.5, muscle=.5, weight=.42, height=.45, proportions=1., cupsize=.5, firmness=.6))
     md['race'] = dict(asian=.05, caucasian=.85, african=.1)
     bm = HS.create_human(scale=.1, macro_detail_dict=md); bm.name = 'jjp_base'
     # a softer, more sculpted face: oval head, fuller lips, a small straight nose, eyes a touch larger (not anime), high cheekbones
-    F = {'head-oval': .6, 'l-eye-scale-incr': .12, 'r-eye-scale-incr': .12, 'mouth-lowerlip-volume-incr': .45, 'mouth-upperlip-volume-incr': .35,
-         'mouth-angles-up': .45, 'nose-scale-horiz-decr': .3, 'nose-volume-decr': .3, 'nose-point-up': .25, 'l-cheek-bones-incr': .3,
-         'r-cheek-bones-incr': .3, 'chin-width-decr': .25, 'chin-prominent-incr': .15, 'eyebrows-angle-up': .2, 'l-eye-corner1-up': .3, 'r-eye-corner1-up': .3,
-         'mouth-cupidsbow-incr': .4, 'neck-scale-horiz-decr': .1 if False else 0}
+    # a pretty, softly defined stylized face: oval, high cheekbones, a narrow straight nose bridge, open almond eyes with a
+    # lifted outer corner, shaped lips (cupid's bow, fuller lower lip), a small neat chin; eyes only a little larger
+    F = {'head-oval': .7, 'head-age-decr': .25, 'l-eye-scale-incr': .18, 'r-eye-scale-incr': .18, 'l-eye-height2-incr': .3, 'r-eye-height2-incr': .3,
+         'l-eye-corner2-up': .35, 'r-eye-corner2-up': .35, 'l-eye-corner1-up': .2, 'r-eye-corner1-up': .2,
+         'mouth-lowerlip-volume-incr': .5, 'mouth-upperlip-volume-incr': .45, 'mouth-cupidsbow-incr': .7, 'mouth-angles-up': .45, 'mouth-scale-horiz-decr': .12,
+         'nose-scale-horiz-decr': .35, 'nose-width1-decr': .35, 'nose-width2-decr': .25, 'nose-hump-decr': .4, 'nose-point-width-decr': .4, 'nose-point-up': .25, 'nose-volume-decr': .3,
+         'l-cheek-bones-incr': .55, 'r-cheek-bones-incr': .55, 'l-cheek-volume-decr': .25, 'r-cheek-volume-decr': .25,
+         'chin-width-decr': .4, 'chin-height-decr': .15, 'chin-prominent-incr': .2, 'eyebrows-angle-up': .25, 'eyebrows-trans-up': .15}
     for k, v in F.items():
         if v:
             try: TS.load_target(bm, TS.target_full_path(k), weight=v, name=None)
@@ -90,7 +102,7 @@ if 'f' in PHASE:
             bpy.context.view_layer.update(); continue
         if n in TORSO:
             if n in ('Hips', 'Spine', 'Spine1', 'Spine2'): H = Vector((H.x, h0.y + dy, H.z))
-            if n == 'Head': D = (1.06, 1.06, 1.06)
+            if n == 'Head': D = (1., 1., 1.)
             elif n.endswith('Shoulder'): D = (SH, SH, SH)
             else:
                 sv = (JJ(arm, c).z - JJ(arm, n).z) / max(1e-4, MP(c).z - MP(n).z); D = (SH, SH, sv)
@@ -135,15 +147,20 @@ if 'f' in PHASE:
             w = sum(g.weight for g in v.groups if g.group in fg)
             if w > 0: hg.add([v.index], w, 'ADD')
         for gi in sorted(fg, reverse=True): bm.vertex_groups.remove(bm.vertex_groups[gi])
+    # slightly larger hands; then the heroic build: legs 8% longer (rig rest changes, the game drives a copy of this rig)
+    for S_ in ('Left', 'Right'):
+        L.scale_region(bm, np.clip(vgw(bm, (S_ + 'Hand',)), 0, 1), JJ(arm, S_ + 'Hand'), 1.08)
+    res['dleg'] = L.lengthen_legs(sc, arm, [bm] + eyes, 1.08, PRE)
+    # landmarks for the painter
+    import json
+    ev = L.verts(eyes[0]); meta = {}
+    for sx in (1, -1):
+        q = ev[(ev[:, 0] - .0037) * sx > 0]; f = q[np.argmin(q[:, 1])]; meta['eye%d' % sx] = [float(x) for x in f]
+    li = bm.vertex_groups['lips'].index; lp = np.array([v.co[:] for v in bm.data.vertices if any(g.group == li and g.weight > .5 for g in v.groups)])
+    meta['lips'] = [float(lp[:, 0].mean()), float(lp[:, 2].min()), float(lp[:, 2].max()), float(lp[:, 0].min()), float(lp[:, 0].max()), float(lp[:, 1].min())]
+    meta['head'] = list(JJ(arm, 'Head'))
+    json.dump(meta, open(L.OUT + '/jj_meta.json', 'w')); res['meta'] = meta
     res['tris'] = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in [bm] + eyes}
-def vgw(o, prefixes):
-    """per vertex summed weight of groups whose name (without the mixamo prefix) starts with any of prefixes"""
-    idx = {g.index for g in o.vertex_groups if any(g.name.replace(PRE, '').startswith(p) for p in prefixes)}
-    w = np.zeros(len(o.data.vertices), 'f')
-    for v in o.data.vertices:
-        for g in v.groups:
-            if g.group in idx: w[v.index] += g.weight
-    return w
 def shell(name, src, vmask, off, smooth=2, offs=None):
     """a garment shell: the faces of src whose vertices are all in vmask, pushed out along the normals (off may vary per vertex)"""
     me = src.data; bmb = bmesh.new(); bmb.from_mesh(me); bmb.verts.ensure_lookup_table()
@@ -162,6 +179,10 @@ def shell(name, src, vmask, off, smooth=2, offs=None):
     nb = [[e.other_vert(v).index for e in v.link_edges] for v in bm2.verts]; bnd = np.array([v.is_boundary for v in bm2.verts]); bm2.free()
     for _ in range(smooth):
         avg = np.array([co[n].mean(0) if n else co[i] for i, n in enumerate(nb)]); co = np.where(bnd[:, None], co, co * .5 + avg * .5)
+    # the cut edges (neckline, cuffs) become smooth curves: average along the boundary only (no spikes)
+    bn = [[j for j in n if bnd[j]] if bnd[i] else [] for i, n in enumerate(nb)]
+    for _ in range(8):
+        avg = np.array([co[n].mean(0) if len(n) == 2 else co[i] for i, n in enumerate(bn)]); co = np.where(bnd[:, None], co * .4 + avg * .6, co)
     L.set_verts(o, co); nm.update()
     no = L.normals(o)
     ctr = co.mean(0); rad = co - ctr; rad[:, 2] = 0
@@ -199,13 +220,15 @@ if 'c' in PHASE:
             ang = np.arctan2(tco[:, 1] - p0[1], (tco[:, 0] - p0[0]) * sg)
             wave = np.sin(t * k + ang * 2.) * np.exp(-((t - L_) / .07) ** 2 if p1 is e else -((t - L_) / .09) ** 2)
             tco += tno * (amp * wave * near)[:, None]
+    wW = np.exp(-((tco[:, 2] - WAIST) / .07) ** 2) * (np.abs(tco[:, 0]) < .18)
+    tco[:, 0] *= 1 - .07 * wW; tco[:, 1] = SP2.y + (tco[:, 1] - SP2.y) * (1 - .05 * wW)
     wz = (tco[:, 2] - (WAIST - .07)); band = np.clip(1 - wz / .12, 0, 1)
     tco += tno * (.003 * np.sin(np.arctan2(tco[:, 1], tco[:, 0]) * 9) * band)[:, None]
     L.set_verts(top, tco)
     # ---- the long A-line skirt with big soft folds and a waistband
     ring = co[(np.abs(co[:, 2] - WAIST) < .02) & (wHead < .1) & (wHand < .1) & (wArm < .1)]
     cx, cy = float(ring[:, 0].mean()), float(ring[:, 1].mean())
-    rx = float(np.abs(ring[:, 0] - cx).max()) + .012; ry = float(np.abs(ring[:, 1] - cy).max()) + .012
+    rx = (float(np.abs(ring[:, 0] - cx).max()) + .012) * .93; ry = (float(np.abs(ring[:, 1] - cy).max()) + .012) * .95
     hips_r = co[(np.abs(co[:, 2] - (HP.z - .06)) < .03) & (wHand < .1) & (wArm < .1)]
     hx_ = float(np.abs(hips_r[:, 0] - cx).max()) + .022; hy_ = float(np.abs(hips_r[:, 1] - cy).max()) + .022
     HEM = .17; NS = 96; rings = []
@@ -215,14 +238,14 @@ if 'c' in PHASE:
         if z >= HP.z - .02: ax, ay = rx + (hx_ - rx) * min(1, (WAIST - z) / max(.01, WAIST - HP.z + .02)), ry + (hy_ - ry) * min(1, (WAIST - z) / max(.01, WAIST - HP.z + .02))
         else:
             k = (HP.z - .02 - z) / (HP.z - .02 - HEM); ax = hx_ + .17 * k ** 1.15; ay = hy_ + .15 * k ** 1.15
-        fold = .045 * max(0, (t - .12) / .88) ** 1.2
+        fold = .06 * max(0, (t - .12) / .88) ** 1.1
         rings.append((z, ax, ay, fold))
     sv = []; sf = []
     for j, (z, ax, ay, fold) in enumerate(rings):
         for i in range(NS):
             a = math.tau * i / NS
-            f = fold * (.55 * math.sin(a * 11 + .6) + .3 * math.sin(a * 7 + 1.7) + .15 * math.sin(a * 17))
-            sv.append((cx + (ax + f) * math.cos(a), cy + (ay + f) * math.sin(a), z + (.006 * math.sin(a * 11 + .6) if j == len(rings) - 1 else 0)))
+            f = fold * (.7 * math.sin(a * 9 + .6) + .3 * math.sin(a * 5 + 1.7))
+            sv.append((cx + (ax + f) * math.cos(a), cy + (ay + f) * math.sin(a), z + (.008 * math.sin(a * 9 + .6) if j == len(rings) - 1 else 0)))
     for j in range(len(rings) - 1):
         for i in range(NS):
             a_ = j * NS + i; b_ = j * NS + (i + 1) % NS; sf.append((a_, b_, b_ + NS, a_ + NS))
@@ -300,7 +323,7 @@ if 'c' in PHASE:
         if zc < WAIST - .02: continue          # the waist edge is under the skirt
         P_ = P_[::2] + [P_[0]]
         for _ in range(2): P_ = [P_[0]] + [(P_[k - 1] + P_[k] * 2 + P_[k + 1]) / 4 for k in range(1, len(P_) - 1)] + [P_[-1]]
-        prims.append(L.tube(P_, [.0042] * len(P_), 6))
+        prims.append(L.tube(P_, [.0055] * len(P_), 7))
     bm3.free()
     if prims:
         v_, f_ = L.join(prims); trim = L.raw(sc, 'jjp_c_trim', v_, f_)
@@ -323,23 +346,8 @@ if 'c' in PHASE:
     for o in (top, boot, wb, skirt): L.bind(o, arm)
     res['tris'] = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in sc.objects if o.type == 'MESH'}
     res['waist'] = WAIST; res['hem'] = HEM
-def ribbon(pts, widths, thick, sides, seg=6):
-    """a flattened hair clump through pts: wide along sides[i] (the scalp/back tangent), thin across; rounded tip"""
-    n = len(pts); v = []; f = []; uvs = []
-    for i, p in enumerate(pts):
-        d = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized()
-        a = sides[i] - d * d.dot(sides[i]); a = a.normalized() if a.length > 1e-6 else d.orthogonal().normalized(); b = d.cross(a).normalized()
-        for k in range(seg):
-            t = math.tau * k / seg; c, s_ = math.cos(t), math.sin(t)
-            # a lens-shaped section with a soft ridge on the outside
-            v.append(tuple(p + a * c * widths[i] + b * s_ * thick[i] * (1.15 if s_ > 0 else .8))); uvs.append((k / seg, i / (n - 1)))
-    for i in range(n - 1):
-        for k in range(seg): a_ = i * seg + k; b_ = i * seg + (k + 1) % seg; f.append((a_, b_, b_ + seg, a_ + seg))
-    tip = len(v); v.append(tuple(pts[-1] + (pts[-1] - pts[-2]).normalized() * thick[-1])); uvs.append((.5, 1.))
-    for k in range(seg): f.append(((n - 1) * seg + k, (n - 1) * seg + (k + 1) % seg, tip))
-    root = len(v); v.append(tuple(pts[0])); uvs.append((.5, 0.))
-    for k in range(seg): f.append(((k + 1) % seg, k, root))
-    return v, f, uvs
+    import json; mf = L.OUT + '/jj_meta.json'; meta = json.load(open(mf)); meta['waist'] = WAIST; json.dump(meta, open(mf, 'w'))
+ribbon = L.ribbon
 if 'h' in PHASE:
     arm = get_rig(); body = sc.objects['jjp_base']; top = sc.objects['jjp_c_top']
     L.wipe(sc, lambda o: o.name.startswith('jjp_h_'))
@@ -369,7 +377,7 @@ if 'h' in PHASE:
             for layer in (0, 1):
                 if layer and kind == 'front': continue
                 j0 = random.uniform(-.05, .05); pa = p0 + j0 + .12 * layer; pb = min(3.1, p1 + j0 + .1 * layer)
-                pts = []; th0 = .05 + .06 * layer
+                pts = []; th0 = .02 + .06 * layer
                 for k in range(7):
                     u = k / 6.; th = th0 + (1.78 - th0) * u; ph = pa + (pb - pa) * (u * u * (3 - 2 * u))
                     pts.append(head_pt(th, ph, side, rh + .005 * layer + .008 * math.sin(u * math.pi)))
@@ -411,10 +419,10 @@ if 'h' in PHASE:
                 for k in range(N_):
                     t = k / (N_ - 1); w.append((.032 if kind != 'front' else .026) * (1 - .6 * t ** 1.6) * (.8 if k == 0 else 1.)); th_.append(.0085 * (1 - .45 * t))
                 clumps.append((pts, w, th_, sides_, side, pa, kind == 'front'))
-    V = []; Fc = []; aux = []
+    V = []; Fc = []; aux = []; UVL = []
     for ci, (pts, w, th_, sides_, side, ph2, front) in enumerate(clumps):
         v, f, uv = ribbon(pts, w, th_, sides_, 6)
-        k = len(V); V += v; Fc += [tuple(i + k for i in ff) for ff in f]; tone = random.random()
+        k = len(V); V += v; Fc += [tuple(i + k for i in ff) for ff in f]; tone = random.random(); UVL += uv
         aux += [(tone, u[1], u[0]) for u in uv]
     # an inner cap + back panel so nothing shows between clumps
     cap = []
@@ -423,6 +431,7 @@ if 'h' in PHASE:
             th = .05 + 1.6 * th_i / 6; ph = math.pi * ph_i / 15
             for side in (1, -1): cap.append(head_pt(th, ph, side, rh - .006))
     ho = L.raw(sc, 'jjp_h_hair', V, Fc)
+    L.set_uv_from_verts(ho, 'UVMap', UVL)
     ca = ho.data.color_attributes.new('aux', 'FLOAT_COLOR', 'POINT')
     for i, a in enumerate(aux): ca.data[i].color = (a[0], a[1], a[2], 1.)
     for p in ho.data.polygons: p.use_smooth = True
@@ -451,7 +460,7 @@ if 'j' in PHASE:
         if 'src' not in N: N.new('ShaderNodeRGB').name = 'src'
         c = tuple(int(col[i:i + 2], 16) / 255 for i in (1, 3, 5)); N['src'].outputs[0].default_value = (*[x ** 2.2 for x in c], 1)
         o.data.materials.clear(); o.data.materials.append(m)
-        if not o.data.uv_layers or on in ('jjp_c_skirt', 'jjp_c_band', 'jjp_eyes', 'jjp_c_trim'):
+        if on != 'jjp_h_hair' and (not o.data.uv_layers or on in ('jjp_c_skirt', 'jjp_c_band', 'jjp_eyes', 'jjp_c_trim')):
             for u in list(o.data.uv_layers): o.data.uv_layers.remove(u)
             if on != 'jjp_h_hair': L.smart_uv(o, 'UVMap', 66)
             else: o.data.uv_layers.new(name='UVMap')
@@ -460,10 +469,10 @@ if 'j' in PHASE:
         a = o.data.uv_layers.new(name='atlas'); src = o.data.uv_layers['UVMap'].data
         for i in range(len(src)): a.data[i].uv = src[i].uv
         objs.append(o)
-    fac = {'jjp_base': lambda c: 3.0 if (c.z > HJ.z - .02 and c.y < HJ.y - .03) else (1.6 if c.z > NK.z - .03 else 1.15),
+    fac = {'jjp_h_hair': lambda c: .6, 'jjp_base': lambda c: 4.0 if (c.z > HJ.z - .02 and c.y < HJ.y - .03) else (1.6 if c.z > NK.z - .03 else 1.15),
            'jjp_eyes': lambda c: (1.6 if c.y < -.09 else .3), 'jjp_c_top': lambda c: .85, 'jjp_c_trim': lambda c: .5, 'jjp_c_skirt': lambda c: .6, 'jjp_c_band': lambda c: .7, 'jjp_c_boots': lambda c: .8}
     for o in objs:
-        if o.name in fac: L.normalize_density(o, 'atlas', fac[o.name])
+        if o.name in fac: L.normalize_density(o, 'atlas', fac[o.name], small=(0 if o.name == 'jjp_h_hair' else 3e-4))
     # one material slot per part (order = part id)
     slots = []
     for on, mn, col in PARTS:
@@ -478,22 +487,12 @@ if 'j' in PHASE:
     with bpy.context.temp_override(active_object=base, object=base, selected_objects=objs, selected_editable_objects=objs):
         bpy.ops.object.join()
     base.name = 'jjp'
-    hid = slots.index('jjp_hair')
-    hm = [p.material_index == hid for p in base.data.polygons]
-    uva = base.data.uv_layers['atlas'].data; uvs = base.data.uv_layers['UVMap'].data
-    for p in base.data.polygons:
-        if hm[p.index]:
-            for li in p.loop_indices: uva[li].uv = (0., 0.); uvs[li].uv = (0., 0.)
-    L.pack(base, 'atlas', .003, select=[not h for h in hm])
-    uva = base.data.uv_layers['atlas'].data
-    for p in base.data.polygons:
-        if hm[p.index]:
-            for li in p.loop_indices: uva[li].uv = (.997, .997)
+    L.pack(base, 'atlas', .003)
     base.data.uv_layers['UVMap'].active_render = True; base.data.uv_layers.active = base.data.uv_layers['atlas']
     res['joined'] = sum(len(p.vertices) - 2 for p in base.data.polygons); res['slots'] = slots
 if 'b' in PHASE:
     o = sc.objects['jjp']
-    res['bake'] = L.bake_maps(sc, o, globals().get('SIZE', 1024), L.OUT + '/jj', kinds=tuple(globals().get('KINDS', ('col', 'pos', 'nrm', 'part', 'ao'))))
+    res['bake'] = L.bake_maps(sc, o, globals().get('SIZE', 1024), L.OUT + '/jj', kinds=tuple(globals().get('KINDS', ('col', 'pos', 'nrm', 'part', 'aux', 'ao'))))
 if 'v' in PHASE:
     # long dark-brown hair painted per vertex: darker roots and undersides, warm mid-lengths, a soft painted sheen band
     o = sc.objects['jjp']; me = o.data; arm = get_rig(); HJ = JJ(arm, 'Head')
@@ -521,7 +520,7 @@ if 'v' in PHASE:
     col = np.ones((n, 4), 'f'); col[hv, :3] = lin(np.clip(c[hv], 0, 1))
     ca.data.foreach_set('color', col.ravel()); me.color_attributes.active_color = ca
 if 'P' in PHASE:
-    o = sc.objects['jjp']; img = globals().get('ATLAS', L.OUT + '/jj_atlas.png')
+    o = sc.objects['jjp']; L.white_hcol(o); img = globals().get('ATLAS', L.OUT + '/jj_atlas.png')
     m = L.atlas_material('jjp_preview', img)
     o.data.materials.clear(); o.data.materials.append(m)
     for p in o.data.polygons: p.material_index = 0

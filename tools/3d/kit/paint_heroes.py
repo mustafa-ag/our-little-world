@@ -69,10 +69,41 @@ def shade_paint(base, M, sel, ao_tint, top=.08, ao_k=.75, edge=.0, rim_cool=0.):
         cv = curvature(n, M['valid']); cv = cv2.GaussianBlur(cv, (0, 0), 1.); out = out * (1 + edge * np.clip(cv * 40, 0, 1))[..., None]
     return np.where(sel[..., None], out, base)
 
+def island_seams(M, sel, c, dark, light, w=1.6):
+    """garment seams where the UV islands (pattern pieces) end: a crisp darker seam line and a dashed stitch just inside"""
+    d = cv2.distanceTransform(sel.astype(np.uint8), cv2.DIST_L2, 5)
+    line = sel & (d < w + .5)
+    P = M['pos'][..., :3]; dash = (np.sin((P[..., 0] + P[..., 1] + P[..., 2]) * 900) > .1)
+    stitch = sel & (np.abs(d - (w + 3.)) < .7) & dash
+    c = mix(c, dark, line * .55); c = mix(c, light, stitch * .45)
+    return c
+def plane_light(M, sel, c, k=.16, soft=.25):
+    """stylized form shading painted in: a soft key from the upper front-left, clean planes (no texture noise)"""
+    n = M['nrm'][..., :3]; L_ = np.array([-.35, -.55, .76], np.float32); L_ /= np.linalg.norm(L_)
+    nl = (n * L_).sum(-1); f = sstep(-.15, .55, nl)
+    return np.where(sel[..., None], c * (1 - k + 2 * k * f)[..., None], c)
+def paint_hair(M, sel, c, base, mid, hl, axis_light=(.2, -.5, .84), roots='#120d0b'):
+    """sculpted hair clumps: dark roots and undersides, warm mid-lengths, darker clump edges, fine strand lines, and a
+    crisp painted highlight band where the clump turns towards the light"""
+    A = M['aux']; tone = A[..., 0]; along = A[..., 1]; ar = A[..., 2]
+    n = M['nrm'][..., :3]; L_ = np.array(axis_light, np.float32); L_ /= np.linalg.norm(L_); nl = (n * L_).sum(-1)
+    h = mix(hexc(base), hexc(mid), np.clip(along * 1.2, 0, 1) * .8) * (.85 + .3 * tone)[..., None]
+    edge = np.abs(np.cos(ar * 2 * math.pi)) ** 4
+    h = h * (1 - .45 * edge)[..., None]
+    strand = np.sin(ar * 2 * math.pi * 5 + tone * 9 + 2 * np.sin(along * 7)) * .5 + .5
+    h = h * (.9 + .14 * strand)[..., None]
+    band = sstep(.56, .61, nl) * (1 - sstep(.74, .79, nl)) * (1 - edge) * sstep(.05, .15, along)
+    band = band * (.75 + .25 * strand)
+    h = mix(h, hexc(hl), np.clip(band, 0, 1) * .85)
+    h = h * (.55 + .45 * np.clip(M['ao'][..., 0], 0, 1) ** 1.5)[..., None]
+    h = mix(h, hexc(roots), (along < .02) * .8)
+    return np.where(sel[..., None], h, c)
+
 # ======================================================================================================== Moomoo
-def paint_mm(M, head_scale=1.04):
+def paint_mm(M, head_scale=1.0, dleg=0.):
     P = M['pos'][..., :3].copy(); N = M['nrm'][..., :3]; S = M['srgb'].copy(); V = M['valid']; pid = M['pid']
-    # the landmarks below were measured with the head scaled 1.085: map the texels into that frame
+    # the landmarks below were measured with the head scaled 1.085 and the original legs: map the texels into that frame
+    P[..., 2] -= dleg * np.clip((P[..., 2] - .95 - dleg) / .05, 0, 1)
     piv = np.array([0, .0302, 1.5956]); k = 1.085 / head_scale; w = np.clip((P[..., 2] - 1.56) / .05, 0, 1)[..., None]
     P = P + (piv + (P - piv) * k - P) * w
     out = np.zeros_like(S)
@@ -88,24 +119,24 @@ def paint_mm(M, head_scale=1.04):
     skin = mix(flat, sm, feat)
     # warm, clean olive tone: pull the colour towards a painted target, keeping the light/dark structure
     tgt = hexc('#c99172'); m_l = np.median(lum(skin)[sk & (Z > 1.62) & (Y < -.05)])
-    skin = mix(skin, tgt * (lum(skin) / m_l)[..., None], .45)
+    skin = mix(skin, tgt * (.75 + .25 * lum(skin) / m_l)[..., None], .8)   # clean, even skin: the photo only as a faint guide
     face = sk & (Y < HD[1] - .02)
     # --- scalp under the curls: dark, so nothing pale shows between them
     r = P - HD
-    scalp = sk & (r[..., 2] > .02) & ~((r[..., 1] < -.04) & (r[..., 2] < .15)) & ~((r[..., 1] < .0) & (np.abs(r[..., 0]) > .06) & (r[..., 2] < .10))
-    skin = mix(skin, hexc('#1a1310'), sstep(.0, .02, r[..., 2] - .02) * scalp)
+    scalp = sk & (r[..., 2] > .05) & ~((r[..., 1] < -.04) & (r[..., 2] < .15)) & ~((r[..., 1] < .0) & (np.abs(r[..., 0]) > .06) & (r[..., 2] < .10))
+    skin = mix(skin, hexc('#1a1310'), sstep(.0, .04, r[..., 2] - .05) * scalp * .9)
     # --- beard: a clean sculpted goatee + moustache in dark brown with combed strokes (shape from his photo, cleaned up)
     lowf = sk & (r[..., 1] < -.035) & (Z < 1.678) & (Z > 1.555) & (np.abs(X) < .065)
     dark = sstep(.32, .17, lum(blur_masked(S, sk, 2.)))
-    lips = sk & (np.abs(X) < .026 - 60 * np.maximum(0, np.abs(Z - 1.6555) - .0) ** 1.0 * 0) & (np.abs(Z - 1.6555) < .0085 * np.sqrt(np.clip(1 - (X / .027) ** 2, 0, 1))) & (Y < -.08)
-    bm = blur_masked((dark * lowf).astype(np.float32), sk, 5.); bm = sstep(.42, .62, bm)
+    lips = sk & (np.abs(Z - 1.6555) < .0062 * np.sqrt(np.clip(1 - (X / .027) ** 2, 0, 1))) & (Y < -.06)
+    bm = blur_masked((dark * lowf * (Z < 1.663)).astype(np.float32), sk, 6.); bm = sstep(.46, .54, bm)
     # moustache: a neat band over the upper lip that turns down at the corners
-    mz = 1.6685 - 900 * X ** 2 * .5
-    must = sk & (np.abs(X) < .031) & (Z > mz - .0035) & (Z < mz + .0055 - 4 * np.abs(X) * .05) & (Y < -.07)
-    bm = np.maximum(bm, blur_masked(must.astype(np.float32), sk, 1.2) * 1.)
+    mz = 1.6645 - 4.5 * X ** 2
+    must = sk & (np.abs(X) < .031) & (Z > mz - .0035) & (Z < mz + .006 - 4 * np.abs(X) * .05) & (Y < -.05)
+    bm = np.maximum(bm, sstep(.3, .55, blur_masked(must.astype(np.float32), sk, 1.2)))
     bm = bm * lowf * (1 - blur_masked(lips.astype(np.float32), sk, 1.))
-    strokes = np.sin(X * 900 + 3 * fbm3(P, 300, 7)) * .5 + .5 * fbm3(P, 600, 8)
-    bcol = mix(hexc('#1c1410'), hexc('#3b2a20'), np.clip(.5 + .3 * strokes, 0, 1))
+    strokes = np.sin(X * 700 + 2 * fbm3(P, 200, 7)) * .5 + .5
+    bcol = mix(hexc('#17110e'), hexc('#2c2019'), np.clip(.35 + .25 * strokes, 0, 1))
     skin = mix(skin, bcol, np.clip(bm, 0, 1) * .97)
     # a faint shadow of stubble along the jaw
     jaw = sk & (r[..., 2] < .03) & (r[..., 2] > -.09) & (np.abs(X) > .03) & (Y < .02)
@@ -115,37 +146,36 @@ def paint_mm(M, head_scale=1.04):
     brow = np.zeros(S.shape[:2], np.float32)
     for e in (eyeL, eyeR):
         dx = (X - e[0]); dz = (Z - (e[2] + .019 + .004 * np.cos(dx / .03 * 1.2)))
-        brow = np.maximum(brow, sstep(1., .6, np.sqrt((dx / .026) ** 2 + (dz / .0065) ** 2)) * (Y < -.05))
-    bdark = sstep(.36, .2, lum(blur_masked(S, sk, 1.5)))
-    brow = np.clip(brow * (.35 + .65 * bdark), 0, 1) * sk
+        brow = np.maximum(brow, sstep(1., .8, np.sqrt((dx / .027) ** 2 + (dz / .0062) ** 2)) * (Y < -.05))
+    brow = np.clip(brow, 0, 1) * sk
     skin = mix(skin, mix(hexc('#1d1511'), hexc('#3a2a20'), np.clip(.5 + .3 * strokes, 0, 1)), sstep(.15, .6, brow))
     # --- eyes: bright whites, a rich brown iris with a dark ring, pupil, a painted catchlight, a defined lash line
     for e in (eyeL, eyeR):
         dx = X - e[0]; dz = Z - e[2]; d = np.sqrt(dx * dx + dz * dz); near = sk & (d < .016) & (Y < -.06)
         white = near & (lum(S) > .45) & (d < .014)
         skin = mix(skin, hexc('#efe6dc'), white * .85)
-        ir = .0062
+        ir = .0071
         skin = mix(skin, hexc('#5a3520'), (near & (d < ir)) * 1.)
         skin = mix(skin, hexc('#24140c'), (near & (d < ir) & (d > ir * .78)) * .9)
         skin = mix(skin, hexc('#120b08'), (near & (d < ir * .45)) * 1.)
         hl = np.sqrt((dx + .0021) ** 2 + (dz - .0022) ** 2)
-        skin = mix(skin, hexc('#ffffff'), (near & (hl < .0013)) * 1.)
+        skin = mix(skin, hexc('#ffffff'), (near & (hl < .0017)) * 1.)
+        hl2 = np.sqrt((dx - .0024) ** 2 + (dz + .002) ** 2); skin = mix(skin, hexc('#f4ece6'), (near & (hl2 < .0008)) * .9)
         # lash line: the dark band just above the eye opening
         lash = sk & (np.abs(dx) < .016) & (dz > .003) & (dz < .0075 - (dx / .016) ** 2 * .003) & (Y < -.05) & (lum(S) < .45)
         skin = mix(skin, hexc('#1a110c'), lash * .8)
     # --- lips: an even, warm rose-brown
     redness = sstep(.03, .10, S[..., 0] - S[..., 1])
-    skin = mix(skin, hexc('#a5604f') * (.8 + .35 * lum(sm) / .5)[..., None], blur_masked((lips * redness).astype(np.float32), sk, 1.2) * .85)
+    skin = mix(skin, hexc('#a0604f'), sstep(.3, .6, blur_masked((lips * np.maximum(redness, .5)).astype(np.float32), sk, 1.2)) * .8)
     # the lip line
-    skin = mix(skin, hexc('#5a2e26'), (lips & (np.abs(Z - 1.6553) < .0009) & (np.abs(X) < .022)) * .7)
+    skin = mix(skin, hexc('#5a2e26'), (lips & (np.abs(Z - 1.6553) < .0008) & (np.abs(X) < .022)) * .7)
     # --- cheeks: a touch of warmth
     for sx in (-1, 1):
         d = np.sqrt(((X - sx * .047) / .022) ** 2 + ((Z - 1.705) / .017) ** 2)
         skin = mix(skin, hexc('#c98066'), (sstep(1, 0, d) * .06) * (face & (Y < -.05)))
     # the painted light: warm red in the creases (subsurface feel), a soft top light
+    skin = plane_light(M, sk & (Z > 1.5), skin, .14)
     skin = shade_paint(skin, M, sk, hexc('#7a3a2c'), top=.07, ao_k=.8)
-    # gentle colour variation
-    skin = skin * (1 + .025 * fbm3(P, 90, 1))[..., None]
     out[sk] = skin[sk]
     # ---------------- clothes (shirt, jeans, belt) ----------------
     cl = pid == 1
@@ -169,21 +199,26 @@ def paint_mm(M, head_scale=1.04):
     c = np.where(belt[..., None], mix(sm, hexc('#1b1a1e'), .4), c)
     c = shade_paint(c, M, cl & ~belt, hexc('#40507a'), top=.10, ao_k=.85, edge=.35)
     c = shade_paint(c, M, belt, hexc('#202028'), top=.15, ao_k=.6, edge=.8)
+    c = island_seams(M, cl, c, hexc('#2a3a58'), hexc('#f2efe6'))
     out[cl] = c[cl]
     # ---------------- shoes ----------------
     so = pid == 2
     sm = bilateral(np.where(so[..., None], S, 0), 7, .12, 3, 2)
     sm = shade_paint(sm, M, so, hexc('#303a60'), top=.1, ao_k=.8, edge=.5)
+    sm = island_seams(M, so, sm, hexc('#141a30'), hexc('#e8e6e0'), 1.2)
     out[so] = sm[so]
+    hr = pid == 3
+    out = paint_hair(M, hr, out, '#16100d', '#2a1f19', '#6d5a4c')
     return out
 
 # ======================================================================================================== Juju
-def paint_jj(M):
+def paint_jj(M, meta):
     P = M['pos'][..., :3]; N = M['nrm'][..., :3]; V = M['valid']; pid = M['pid']
     X, Y, Z = P[..., 0], P[..., 1], P[..., 2]
     out = np.zeros(P.shape, np.float32)
-    CX = .0037
-    EYE = {1: np.array([.0351, -.1111, 1.5269]), -1: np.array([-.0277, -.1111, 1.5269])}
+    lc = meta['lips']; CX = lc[0]; HJ = np.array(meta['head'])
+    EYE = {1: np.array(meta['eye1']), -1: np.array(meta['eye-1'])}
+    EZ = (EYE[1][2] + EYE[-1][2]) / 2
     var = fbm3(P, 70, 2)
     # ---------------- skin ----------------
     sk = pid == 0
@@ -191,21 +226,22 @@ def paint_jj(M):
     skin = skin * (1 + .02 * var)[..., None]
     # soft warmth on the cheeks, nose tip and ears (natural, not a blush spot)
     for sx in (-1, 1):
-        d = np.sqrt(((X - CX - sx * .042) / .025) ** 2 + ((Z - 1.495) / .02) ** 2)
-        skin = mix(skin, hexc('#e3a48f'), sstep(1, 0, d) * .12 * (sk & (Y < -.06)))
+        d = np.sqrt(((X - CX - sx * .042) / .025) ** 2 + ((Z - (EZ - .03)) / .02) ** 2)
+        skin = mix(skin, hexc('#e3a48f'), sstep(1, 0, d) * .07 * (sk & (Y < -.06)))
     # hairline / scalp under the hair: dark brown with a soft edge
-    C = np.array([.0037, -.030, 1.527]); r = P - C
+    C = HJ + np.array([0, -.028, .088]); r = P - C
     hair_cover = ((r[..., 2] > .062 + .01 * np.clip(-(r[..., 1] + .07) / .03, 0, 1)) | ((r[..., 1] > .0) & (r[..., 2] > -.09)))
     hc = blur_masked((hair_cover & sk).astype(np.float32), sk, 2.5)
-    skin = mix(skin, hexc('#3a2820'), sstep(.3, .8, hc) * sk)
+    skin = mix(skin, hexc('#2b1d17'), sstep(.25, .7, hc) * sk)
     # brows: a soft arch, dark brown, tapered
     for sx, e in EYE.items():
         u = (X - CX) * sx                      # 0 at the middle of the face, + outwards
         t = (u - .011) / (.054 - .011)
-        zc = 1.5435 + .0065 * np.sin(np.clip(t, 0, 1) * math.pi * .8) - .002 * np.clip(t - .8, 0, 1) * 5
+        zc = EZ + .0175 + .0065 * np.sin(np.clip(t, 0, 1) * math.pi * .8) - .002 * np.clip(t - .8, 0, 1) * 5
         th = .0034 * (1 - .5 * np.clip(t, 0, 1)) + .0008
-        b = sstep(1.25, .55, np.abs(Z - zc) / th) * sstep(-.05, .08, t) * sstep(1.08, .9, t) * (Y < -.07)
-        skin = mix(skin, mix(hexc('#3b2820'), hexc('#2a1c17'), np.clip(t, 0, 1)), b * .92 * sk)
+        b = sstep(1.15, .75, np.abs(Z - zc) / th) * sstep(-.05, .08, t) * sstep(1.08, .9, t) * (Y < -.07)
+        b = blur_masked((b * sk).astype(np.float32), sk, 1.6)
+        skin = mix(skin, mix(hexc('#3b2820'), hexc('#2a1c17'), np.clip(t, 0, 1)), sstep(.15, .7, b) * .92 * sk)
         # lids: lash line along the top of the eye opening with a small wing, soft warm shadow above
         dx = (X - e[0]) * sx; dz = Z - e[2]
         rr = np.sqrt((dx / .0158) ** 2 + ((dz - .0005) / .0072) ** 2)
@@ -217,13 +253,15 @@ def paint_jj(M):
         lower = sstep(1.25, 1.05, rr) * sstep(.95, 1.1, rr) * (dz < -.002)
         skin = mix(skin, hexc('#9b6d60'), lower * .35 * sk)
     # lips: natural red-rose, a fuller lower lip, a clean lip line
-    lx = (X - CX) / .0215; mz = 1.4590
-    upper = (Z >= mz) & (Z < mz + .0072 * np.sqrt(np.clip(1 - lx ** 2, 0, 1)) * (1 - .25 * np.exp(-(lx / .25) ** 2)))
-    lower = (Z < mz) & (Z > mz - .0088 * np.sqrt(np.clip(1 - (lx * .97) ** 2, 0, 1)))
-    lips = (upper | lower) & sk & (Y < -.11)
+    lw = (lc[4] - lc[3]) / 2 * .92; lx = (X - CX) / lw; mz = lc[1] + .47 * (lc[2] - lc[1])
+    uh = (lc[2] - mz) * .8; lh = (mz - lc[1]) * .85
+    upper = (Z >= mz) & (Z < mz + uh * np.sqrt(np.clip(1 - lx ** 2, 0, 1)) * (1 - .22 * np.exp(-(lx / .22) ** 2)))
+    lower = (Z < mz) & (Z > mz - lh * np.sqrt(np.clip(1 - (lx * .97) ** 2, 0, 1)))
+    lips = (upper | lower) & sk & (Y < lc[5] + .012)
     lm = blur_masked(lips.astype(np.float32), sk, 1.)
     skin = mix(skin, mix(hexc('#b4404c'), hexc('#c95a63'), (lower & (Z < mz - .003)) * .6), lm * .9)
-    skin = mix(skin, hexc('#6e2630'), (sk & (np.abs(Z - mz) < .0007) & (np.abs(lx) < .92) & (Y < -.11)) * .75)
+    skin = mix(skin, hexc('#6e2630'), (sk & (np.abs(Z - mz) < .0007) & (np.abs(lx) < .92) & (Y < lc[5] + .012)) * .75)
+    skin = plane_light(M, sk & (Z > HJ[2] - .05), skin, .12)
     skin = shade_paint(skin, M, sk, hexc('#b5675a'), top=.06, ao_k=.7)
     out[sk] = skin[sk]
     # ---------------- eyes ----------------
@@ -231,13 +269,15 @@ def paint_jj(M):
     e_ = np.broadcast_to(hexc('#ece5de'), P.shape).copy()
     for sx, e in EYE.items():
         d = np.sqrt((X - e[0]) ** 2 + (Z - e[2]) ** 2); m = ey & ((X - CX) * sx > 0) & (Y < e[1] + .009)
-        e_ = mix(e_, hexc('#5a3724'), (m & (d < .0062)) * 1.)
-        e_ = mix(e_, hexc('#7b4d30'), (m & (d < .0046) & (d > .0026)) * .6)
-        e_ = mix(e_, hexc('#1c110b'), (m & (d < .0062) & (d > .0050)) * .9)
-        e_ = mix(e_, hexc('#0c0806'), (m & (d < .0024)) * 1.)
-        hl = np.sqrt((X - e[0] + sx * .0018) ** 2 + (Z - e[2] - .0019) ** 2)
-        e_ = mix(e_, hexc('#ffffff'), (m & (hl < .0009)) * 1.)
-    e_ = e_ * (1 - .25 * np.clip((Z - 1.524) / .012, 0, 1))[..., None]   # the lid's shadow on the top of the eyeball
+        e_ = mix(e_, hexc('#5a3724'), (m & (d < .0068)) * 1.)
+        e_ = mix(e_, hexc('#8a5a36'), (m & (d < .0050) & (d > .0028)) * .6)
+        e_ = mix(e_, hexc('#1c110b'), (m & (d < .0068) & (d > .0055)) * .9)
+        e_ = mix(e_, hexc('#0c0806'), (m & (d < .0026)) * 1.)
+        hl = np.sqrt((X - e[0] + sx * .002) ** 2 + (Z - e[2] - .0021) ** 2)
+        e_ = mix(e_, hexc('#ffffff'), (m & (hl < .0013)) * 1.)
+        hl2 = np.sqrt((X - e[0] - sx * .0022) ** 2 + (Z - e[2] + .0022) ** 2)
+        e_ = mix(e_, hexc('#f6efe8'), (m & (hl2 < .0006)) * .9)
+    e_ = e_ * (1 - .3 * np.clip((Z - EZ + .002) / .012, 0, 1))[..., None]   # the lid's shadow on the top of the eyeball
     out[ey] = e_[ey]
     # ---------------- white long-sleeved top (fine rib knit) ----------------
     tp = pid == 2
@@ -248,22 +288,22 @@ def paint_jj(M):
         a2 = np.arctan2(Y, Z - 1.2); rib = np.where(armz, np.sin(a2 * 60 + X * 400), rib)
     c = np.broadcast_to(hexc('#f2eee6'), P.shape).copy() * (1 + .035 * rib + .015 * var)[..., None]
     # cuffs and the neckline trim: a slightly denser rib, a touch greyer
-    cuff = tp & (Z < 1.0) & (np.abs(X - CX) > .2)
+    cuff = tp & (Z < HJ[2] - .44) & (np.abs(X - CX) > .2)
     c = np.where(cuff[..., None], c * (1 + .03 * np.sin(ang * 200))[..., None] * hexc('#ebe7df') / hexc('#f2eee6'), c)
     c = shade_paint(c, M, tp, hexc('#8f93ad'), top=.08, ao_k=.8, edge=.25)
     out[tp] = c[tp]
     # ---------------- skirt + waistband (dark teal, matte cotton) ----------------
     st = pid == 3
     c = np.broadcast_to(hexc('#2b5055'), P.shape).copy() * (1 + .04 * var + .02 * fbm3(P, 400, 4))[..., None]
-    band = st & (Z > 1.06)
+    WA = meta.get('waist', 1.111); band = st & (Z > WA - .051)
     c = np.where(band[..., None], c * .88, c)
-    seam = st & ((np.abs(Z - 1.0705) < .0012) | (np.abs(Z - 1.1245) < .001))
+    seam = st & ((np.abs(Z - (WA - .0405)) < .0012) | (np.abs(Z - (WA + .0134)) < .001))
     c = mix(c, hexc('#5f8a8c'), seam * .6)
     hem = st & (Z < .21)
     c = np.where(hem[..., None], c * .9, c)
     stitch = st & (np.abs(Z - .19) < .0009) & (np.sin(np.arctan2(Y, X) * 260) > -.2)
     c = mix(c, hexc('#6f9a9a'), stitch * .55)
-    side = st & (np.abs(np.abs(np.arctan2(Y, X - CX)) - math.pi / 2) < .012) & (Z < 1.06)
+    side = st & (np.abs(np.abs(np.arctan2(Y, X - CX)) - math.pi / 2) < .012) & (Z < WA - .051)
     c = mix(c, hexc('#1c383c'), side * .5)
     c = shade_paint(c, M, st, hexc('#0f2430'), top=.12, ao_k=.85, edge=.6)
     out[st] = c[st]
@@ -277,11 +317,12 @@ def paint_jj(M):
     sh = np.clip(N[..., 2] * .5 - N[..., 1] * .5, 0, 1) ** 3
     c = mix(c, hexc('#9a7260'), sh * .35 * bt)
     out[bt] = c[bt]
+    out = paint_hair(M, pid == 5, out, '#1b120d', '#33221a', '#94725a', roots='#150e0a')
     return out
 
 def finish(out, M, path, size=1024, white_corner=True):
     o = dilate(out, M['valid'], 16)
-    if white_corner: o[:12, -12:] = 1.
+    if white_corner: o[:6, -6:] = np.maximum(o[:6, -6:], 0)
     im = Image.fromarray((np.clip(o, 0, 1) * 255 + .5).astype('uint8'))
     if im.size[0] != size: im = im.resize((size, size), Image.LANCZOS)
     im.save(path, quality=92)
@@ -289,5 +330,7 @@ def finish(out, M, path, size=1024, white_corner=True):
 
 if __name__ == '__main__':
     d, who = sys.argv[1], sys.argv[2]; M = load(d, who)
-    out = paint_mm(M) if who == 'mm' else paint_jj(M)
+    import json
+    meta = json.load(open(os.path.join(d, who + '_meta.json')))
+    out = paint_mm(M, 1.0, meta['dleg']) if who == 'mm' else paint_jj(M, meta)
     print(finish(out, M, os.path.join(sys.argv[3] if len(sys.argv) > 3 else d, who + '_atlas.png')))

@@ -30,10 +30,23 @@ if 'g' in PHASE:
         if k.startswith('hair'): hair_src = parts.setdefault('hairsrc', []).append(o); continue
         o.name = 'mmp_' + k; parts[k] = o
     body, look, shoes = parts['body'], parts['look_0'], parts['shoes_0']
+    # --- heroic build: legs 8% longer (rig rest changes; the game drives this rig from his clips), about 8 heads tall
+    DLEG = L.lengthen_legs(sc, arm, [body, look, shoes] + parts['hairsrc'], 1.08)
+    res['dleg'] = DLEG
+    import json; json.dump({'dleg': DLEG}, open(L.OUT + '/mm_meta.json', 'w'))
     # --- heroic proportions: head, hands and feet a little larger (vertices only; the skeleton is untouched)
     HEAD = J(arm, 'Head'); piv = Vector((0, HEAD.y + .005, HEAD.z - .045))
     for o in (body,):
-        L.scale_region(o, np.clip(L.weights(o, ['Head']), 0, 1), piv, 1.04)
+        L.scale_region(o, np.clip(L.weights(o, ['Head']), 0, 1), piv, 1.0)
+    # broader shoulders, a narrower waist (shirt, body and jeans together so they stay matched)
+    SP2 = J(arm, 'Spine2'); NKj = J(arm, 'Neck'); HPj = J(arm, 'Hips')
+    for o in (body, look):
+        co = L.verts(o); z = co[:, 2]
+        wS = np.clip((z - (SP2.z - .06)) / .1, 0, 1) * np.clip((NKj.z + .02 - z) / .05, 0, 1) * (np.abs(co[:, 0]) < .24)
+        co[:, 0] *= 1 + .05 * wS
+        wW = np.exp(-((z - (HPj.z + .1)) / .09) ** 2) * (np.abs(co[:, 0]) < .2)
+        co[:, 0] *= 1 - .06 * wW; co[:, 1] = HPj.y + (co[:, 1] - HPj.y) * (1 - .04 * wW)
+        L.set_verts(o, co)
     for S in ('Left', 'Right'):
         hb = [b.name for b in arm.data.bones if b.name.startswith(S + 'Hand')]
         for o in (body, look):
@@ -60,8 +73,19 @@ if 'g' in PHASE:
     bmesh.ops.delete(bm, geom=dead, context='FACES'); bm.to_mesh(body.data); bm.free(); body.data.update()
     res['body_faces_cut'] = len(dead)
     # --- lighter hands and shoes (they were the densest parts)
-    md = shoes.modifiers.new('dec', 'DECIMATE'); md.ratio = .7; md.use_symmetry = True; md.symmetry_axis = 'X'
+    md = look.modifiers.new('dec', 'DECIMATE'); md.ratio = .85; md.use_symmetry = True; md.symmetry_axis = 'X'
+    with bpy.context.temp_override(object=look, active_object=look): bpy.ops.object.modifier_apply(modifier='dec')
+    md = shoes.modifiers.new('dec', 'DECIMATE'); md.ratio = .6; md.use_symmetry = True; md.symmetry_axis = 'X'
     with bpy.context.temp_override(object=shoes, active_object=shoes): bpy.ops.object.modifier_apply(modifier='dec')
+    # --- simplify the face geometry a little: cleaner planes, no scan bumps (eyes, lids and lips kept)
+    Hd0 = J(arm, 'Head'); co = L.verts(body)
+    eyes = [Vector((.0404, -.0765, 1.7376 - 1.6406)) + Hd0, Vector((-.0343, -.0778, 1.7376 - 1.6406)) + Hd0]
+    bmf = bmesh.new(); bmf.from_mesh(body.data); bmf.verts.ensure_lookup_table()
+    sel = [v for v in bmf.verts if v.co.z > Hd0.z - .09 and not v.is_boundary and min((v.co - e).length for e in eyes) > .02]
+    for _ in range(2):
+        upd = {v: sum((e.other_vert(v).co for e in v.link_edges), Vector()) / len(v.link_edges) for v in sel}
+        for v, c_ in upd.items(): v.co = v.co * .7 + c_ * .3
+    bmf.to_mesh(body.data); bmf.free(); body.data.update()
     # --- beard relief: lift the skin where his (photo) beard is, so the goatee reads as a sculpted shape
     tex = L.base_image(body)
     W, H = tex.size; px = np.empty(W * H * 4, 'f'); tex.pixels.foreach_get(px); px = px.reshape(H, W, 4)
@@ -100,48 +124,49 @@ if 'g' in PHASE:
         loc, nrm, idx, d = hb.find_nearest(p)
         if d is not None and d < .022 and r.z > .035 and not (r.y < -.045 and r.z < .155) and not (r.y < .0 and abs(r.x) > .06 and r.z < .11): scalp.append(i)
     random.seed(7)
-    prims = []
     def thick(p):
         r = p - Hd; top = max(0., min(1., (r.z - .04) / .09)); front = max(0., min(1., (-r.y - .0) / .08))
-        return .003 + .017 * top * (.8 + .2 * front) + .004 * front
-    for i in scalp[::2]:
-        p = Vector(co[i]); n = Vector(no[i]); t = thick(p)
-        prims.append(L.ellipsoid(p + n * t * .3, (t * .7 + .004,) * 3, 8, 6))
-    # curls: farthest-point spread over the scalp
+        return .004 + .016 * top * (.8 + .2 * front) + .003 * front
+    # a smooth dark base that hugs the scalp (painted dark, the curls sit on it)
+    bm_ = bmesh.new(); bm_.from_mesh(body.data); bm_.verts.ensure_lookup_table()
+    ss = set(i for i in scalp if not ((Vector(co[i]) - Hd).y < -.045 and (Vector(co[i]) - Hd).z < .135))
+    bmesh.ops.delete(bm_, geom=[f for f in bm_.faces if not all(v.index in ss for v in f.verts)], context='FACES')
+    bmesh.ops.delete(bm_, geom=[v for v in bm_.verts if not v.link_faces], context='VERTS')
+    for dl in list(bm_.verts.layers.deform.values()): bm_.verts.layers.deform.remove(dl)
+    bm_.normal_update()
+    for v in bm_.verts: v.co = v.co + v.normal * thick(v.co) * .55
+    bm_.verts.index_update()
+    capV = [tuple(v.co) for v in bm_.verts]; capF = [tuple(v.index for v in f.verts) for f in bm_.faces]; bm_.free()
     pts = [Vector(co[i]) for i in scalp]; nrm = [Vector(no[i]) for i in scalp]
-    chosen = []; kd = KDTree(len(pts))
-    order = list(range(len(pts))); random.shuffle(order)
+    chosen = []; order = list(range(len(pts))); random.shuffle(order)
     for i in order:
         p = pts[i]
-        if all((p - pts[j]).length > .019 for j in chosen): chosen.append(i)
-    for i in chosen:
+        if all((p - pts[j]).length > .0195 for j in chosen): chosen.append(i)
+    V = list(capV); Fc = list(capF); AUX = [(.5, 0., .25)] * len(capV)
+    UVL = [((x[0] - Hd.x) * 3 + 2., (x[1] - Hd.y) * 3 + .5) for x in capV]   # a top-down projection: one island
+    for ci, i in enumerate(chosen):
         p = pts[i]; n = nrm[i]; t = thick(p); r = p - Hd
-        side = abs(r.x) > .07 and r.z < .06
-        a = (n + Vector((random.uniform(-.4, .4), random.uniform(-.4, .4), random.uniform(-.2, .4)))).normalized()
-        u = a.orthogonal().normalized(); w = a.cross(u)
-        rr = (.0080 if not side else .0045) * random.uniform(.85, 1.15); turns = random.uniform(1.1, 1.5); ph = random.uniform(0, math.tau)
-        c = p + n * (t * .78); hp = []
-        N = 12
+        side = abs(r.x) > .065 and r.z < .07
+        flow = Vector((0, 1, -.3)) - n * n.dot(Vector((0, 1, -.3)))
+        flow = flow.normalized() if flow.length > 1e-4 else n.orthogonal().normalized()
+        ax = (n * .55 + flow * .45 + Vector((random.uniform(-.3, .3), random.uniform(-.3, .3), random.uniform(-.2, .2)))).normalized()
+        u = ax.orthogonal().normalized(); w = ax.cross(u)
+        rr = (.0105 if not side else .0068) * random.uniform(.85, 1.15); turns = random.uniform(1.2, 1.6); ph = random.uniform(0, math.tau)
+        c = p + n * (t * .7 + .002); hp = []; N = 8
         for k in range(N + 1):
-            s = k / N; th = ph + s * turns * math.tau
-            hp.append(c + (u * math.cos(th) + w * math.sin(th)) * rr + a * (s - .5) * .010)
-        rad = [(.0056 if not side else .0034) * (1 - .35 * abs(k / N - .5) * 2) for k in range(N + 1)]
-        prims.append(L.tube(hp, rad, 6))
-    v, f = L.join(prims)
-    ho = L.raw(sc, 'mmp_hair_raw', v, f)
-    ho = L.remesh(ho, .0019, 0, 8000, 'mmp_hair')
+            q = k / N; th = ph + q * turns * math.tau
+            hp.append(c + (u * math.cos(th) + w * math.sin(th)) * rr * (1 - .3 * q) + ax * (q - .5) * .008)
+        rad = [(.0078 if not side else .0052) * (1 - .5 * (k / N) ** 1.5) for k in range(N + 1)]
+        sides_ = [ax] * len(hp)
+        v_, f_, uv_ = L.ribbon(hp, rad, rad, sides_, 5)
+        k0 = len(V); V += v_; Fc += [tuple(x + k0 for x in ff) for ff in f_]; UVL += uv_; tone = random.random()
+        AUX += [(tone, q[1], q[0]) for q in uv_]
+    ho = L.raw(sc, 'mmp_hair', V, Fc)
+    L.set_uv_from_verts(ho, 'UVMap', UVL)
+    ca = ho.data.color_attributes.new('aux', 'FLOAT_COLOR', 'POINT')
+    for i_, a_ in enumerate(AUX): ca.data[i_].color = (a_[0], a_[1], a_[2], 1.)
     res['curls'] = len(chosen); res['scalp'] = len(scalp)
     for o in hs: L.kill(o)
-    # aux colour for the painter: R = a random tone per curl, G = height above the scalp (0 root .. 1 tip), B = 1 (hair)
-    ck = KDTree(len(chosen))
-    for k, i in enumerate(chosen): ck.insert(pts[i], k)
-    ck.balance(); sk = KDTree(len(scalp))
-    for k, i in enumerate(scalp): sk.insert(Vector(co[i]), k)
-    sk.balance(); tone = [random.random() for _ in chosen]
-    ca = ho.data.color_attributes.new('aux', 'FLOAT_COLOR', 'POINT')
-    for v in ho.data.vertices:
-        p = v.co; _, k, _ = ck.find(p); q, j, d = sk.find(p); t = thick(q)
-        ca.data[v.index].color = (tone[k], min(1., d / (t * 1.3 + .004)), 1., 1.)
     ho.vertex_groups.new(name='Head').add(list(range(len(ho.data.vertices))), 1., 'REPLACE')
     L.bind(ho, arm)
     for p in ho.data.polygons: p.use_smooth = True
@@ -152,7 +177,6 @@ if 'j' in PHASE:
     arm = sc.objects['mmp_rig']; Hd = J(arm, 'Head'); Nk = J(arm, 'Neck')
     body = sc.objects['mmp_body']; look = sc.objects['mmp_look_0']; shoes = sc.objects['mmp_shoes_0']; hair = next(o for o in sc.objects if o.name.startswith('mmp_hair'))
     hair.name = 'mmp_hairm'
-    hair.data.uv_layers.new(name='UVMap')
     def srcmat(o, name):
         m = o.data.materials[0].copy(); m.name = name; nt = m.node_tree; N = nt.nodes
         img = L.base_image(o); t = N.new('ShaderNodeTexImage'); t.image = img; t.name = 'src'; u = N.new('ShaderNodeUVMap'); u.uv_map = 'UVMap'; nt.links.new(u.outputs[0], t.inputs[0])
@@ -170,9 +194,10 @@ if 'j' in PHASE:
             a = o.data.uv_layers.new(name='atlas')
         src = o.data.uv_layers['UVMap'].data; dst = o.data.uv_layers['atlas'].data
         for i in range(len(src)): dst[i].uv = src[i].uv
-    face = lambda c: 2.9 if (c.z > Hd.z - .07 and c.y < Hd.y - .02) else (1.5 if c.z > Nk.z else 1.)
+    face = lambda c: 3.6 if (c.z > Hd.z - .07 and c.y < Hd.y - .02) else (1.5 if c.z > Nk.z else 1.)
     L.normalize_density(body, 'atlas', lambda c: face(c) if c.z > Nk.z - .05 else (1.15 if abs(c.x) > .6 else .8))
     L.normalize_density(look, 'atlas', lambda c: .95)
+    L.normalize_density(hair, 'atlas', lambda c: .75, small=0)
     L.normalize_density(shoes, 'atlas', lambda c: .7)
     for ob in sc.objects: ob.select_set(False)
     for o in (body, look, shoes, hair): o.select_set(True)
@@ -180,12 +205,7 @@ if 'j' in PHASE:
     with bpy.context.temp_override(active_object=body, object=body, selected_objects=[body, look, shoes, hair], selected_editable_objects=[body, look, shoes, hair]):
         bpy.ops.object.join()
     body.name = 'mmp'
-    hm = [p.material_index == 3 for p in body.data.polygons]
-    L.pack(body, 'atlas', .003, select=[not h for h in hm])
-    uva = body.data.uv_layers['atlas'].data
-    for p in body.data.polygons:
-        if hm[p.index]:
-            for li in p.loop_indices: uva[li].uv = (.997, .997)   # the white corner: hair is coloured by vertex colours
+    L.pack(body, 'atlas', .003)
     body.data.uv_layers['UVMap'].active_render = True; body.data.uv_layers.active = body.data.uv_layers['atlas']
     res['joined'] = sum(len(p.vertices) - 2 for p in body.data.polygons); res['mats'] = [m.name for m in body.data.materials]
 if 'b' in PHASE:
@@ -216,7 +236,7 @@ if 'v' in PHASE:
     ca.data.foreach_set('color', col.ravel()); me.color_attributes.active_color = ca
     res['hair_verts'] = int(hv.sum())
 if 'P' in PHASE:
-    o = sc.objects['mmp']; img = globals().get('ATLAS', L.OUT + '/mm_atlas.png')
+    o = sc.objects['mmp']; L.white_hcol(o); img = globals().get('ATLAS', L.OUT + '/mm_atlas.png')
     m = L.atlas_material('mmp_preview', img)
     o.data.materials.clear(); o.data.materials.append(m)
     for p in o.data.polygons: p.material_index = 0

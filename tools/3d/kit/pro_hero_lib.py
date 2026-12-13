@@ -270,7 +270,7 @@ def bake_maps(sc, o, size, prefix, kinds=('col', 'pos', 'nrm', 'part', 'aux', 'a
         else:
             bpy.ops.object.bake(type='EMIT', margin=margin, use_clear=True)
         a = np.empty(size * size * 4, 'f'); img.pixels.foreach_get(a)
-        np.save(prefix + '_' + kind + '.npy', a.reshape(size, size, 4).astype(np.float16)); out[kind] = True
+        np.save(prefix + '_' + kind + '.npy', a.reshape(size, size, 4).astype(np.float32 if kind == 'pos' else np.float16)); out[kind] = True
         for m in me.materials:  # restore the surface link
             nt = m.node_tree; N = nt.nodes; outn = next(n for n in N if n.type == 'OUTPUT_MATERIAL' and n.is_active_output)
             prev = m.get('bk_prev', '')
@@ -338,3 +338,71 @@ def export_glb(sc, o, arm, path, img_path, draco=True):
     tris = sum(len(p.vertices) - 2 for p in me.polygons)
     kill(c); bpy.data.images.remove(img)
     return tris, os.path.getsize(path)
+
+# ---------------- heroic proportions: longer legs (the rig's rest changes; the game drives a copy of this rig) ----------------
+def lengthen_legs(sc, arm, meshes, k, pre=''):
+    """thighs and shins k times longer (not thicker), the hips raised so the feet stay on the ground; applied to the meshes
+    and made the new rest pose of arm. Returns the raise d (m)."""
+    B = arm.data.bones
+    up = B[pre + 'LeftUpLeg']; lg = B[pre + 'LeftLeg']; ft = B[pre + 'LeftFoot']
+    Lu = (lg.head_local - up.head_local).length; Ll = (ft.head_local - lg.head_local).length
+    W = lambda b: arm.matrix_world @ b.head_local
+    d = (k - 1) * (abs(W(lg).z - W(up).z) + abs(W(ft).z - W(lg).z))
+    for n in [b.name for b in B]:
+        if any(n == pre + s + p for s in ('Left', 'Right') for p in ('Leg', 'Foot')): B[n].inherit_scale = 'NONE'
+    for ob in bpy.context.view_layer.objects: ob.select_set(False)
+    arm.select_set(True); bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode='POSE')
+    for pb in arm.pose.bones: pb.matrix_basis = Matrix.Identity(4)
+    bpy.context.view_layer.update()
+    hp = arm.pose.bones[pre + 'Hips']; hp.rotation_mode = 'QUATERNION'
+    upv = arm.matrix_world.to_3x3().inverted() @ Vector((0, 0, d))
+    hp.location = (arm.data.bones[pre + 'Hips'].matrix_local.to_3x3().inverted() @ upv); bpy.context.view_layer.update()
+    for s in ('Left', 'Right'):
+        for p in ('UpLeg', 'Leg'):
+            arm.pose.bones[pre + s + p].scale = (1, k, 1)
+        bpy.context.view_layer.update()
+    bpy.ops.object.mode_set(mode='OBJECT')
+    for o in meshes:
+        for m in list(o.modifiers):
+            if m.type == 'ARMATURE':
+                with bpy.context.temp_override(object=o, active_object=o): bpy.ops.object.modifier_apply(modifier=m.name)
+    bpy.context.view_layer.objects.active = arm; arm.select_set(True)
+    bpy.ops.object.mode_set(mode='POSE'); bpy.ops.pose.armature_apply(selected=False); bpy.ops.object.mode_set(mode='OBJECT')
+    for pb in arm.pose.bones: pb.matrix_basis = Matrix.Identity(4)
+    for n in [b.name for b in arm.data.bones]: arm.data.bones[n].inherit_scale = 'FULL'
+    for o in meshes:
+        md = o.modifiers.new('arm', 'ARMATURE'); md.object = arm
+    return d
+
+def ribbon(pts, widths, thick, sides, seg=6):
+    """a flattened hair clump through pts: wide along sides[i] (the scalp/back tangent), thin across; rounded tip"""
+    n = len(pts); v = []; f = []; uvs = []
+    for i, p in enumerate(pts):
+        d = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized()
+        a = sides[i] - d * d.dot(sides[i]); a = a.normalized() if a.length > 1e-6 else d.orthogonal().normalized(); b = d.cross(a).normalized()
+        for k in range(seg):
+            t = math.tau * k / seg; c, s_ = math.cos(t), math.sin(t)
+            # a lens-shaped section with a soft ridge on the outside
+            v.append(tuple(p + a * c * widths[i] + b * s_ * thick[i] * (1.15 if s_ > 0 else .8))); uvs.append((k / seg, i / (n - 1)))
+    for i in range(n - 1):
+        for k in range(seg): a_ = i * seg + k; b_ = i * seg + (k + 1) % seg; f.append((a_, b_, b_ + seg, a_ + seg))
+    tip = len(v); v.append(tuple(pts[-1] + (pts[-1] - pts[-2]).normalized() * thick[-1])); uvs.append((.5, 1.))
+    for k in range(seg): f.append(((n - 1) * seg + k, (n - 1) * seg + (k + 1) % seg, tip))
+    root = len(v); v.append(tuple(pts[0])); uvs.append((.5, 0.))
+    for k in range(seg): f.append(((k + 1) % seg, k, root))
+    return v, f, uvs
+
+def set_uv_from_verts(o, name, uvs):
+    """per-vertex (u around, v along) -> loop UVs; faces that wrap round the tube get u+1 so islands don't smear"""
+    me = o.data; lay = me.uv_layers.get(name) or me.uv_layers.new(name=name)
+    for p in me.polygons:
+        us = [uvs[v][0] for v in p.vertices]; wrap = max(us) - min(us) > .5
+        for li, v in zip(p.loop_indices, p.vertices):
+            u, w = uvs[v]; lay.data[li].uv = ((u + 1. if (wrap and u < .5) else u), w)
+
+def white_hcol(o):
+    me = o.data; ca = me.color_attributes.get('hcol')
+    if ca is None:
+        ca = me.color_attributes.new('hcol', 'BYTE_COLOR', 'POINT'); ca.data.foreach_set('color', np.ones(len(ca.data) * 4, 'f'))
+    me.color_attributes.active_color = ca
