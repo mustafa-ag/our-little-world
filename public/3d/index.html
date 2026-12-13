@@ -7001,16 +7001,32 @@ function fnRoadTone(root){root.traverse(o=>{if(!o.isMesh)return;for(const m of(A
   const c=m.color,l=(c.r*.3+c.g*.59+c.b*.11);m.color.setRGB(.26+l*.15,.265+l*.15,.28+l*.15)}})}
 {const _lt=lookTick;lookTick=function(){_lt();if(typeof FNP!=='undefined'&&FNP.root&&!FNP.root.userData.fngRoad){FNP.root.userData.fngRoad=1;try{fnRoadTone(FNP.root)}catch(e){dbgNote('cartoon roads',e)}}}}
 
-// ---------- v20 heroes: cartoon Juju, Moomoo and Tiger (Menu → Look = Cartoon) ----------
-// models/juju_fn.glb (tools/3d/kit/style_juju_fn.py), models/moomoo_fn.glb (style_moomoo_fn.py), models/tiger_fn.glb
+// ---------- v20 heroes: Juju, Moomoo and Tiger in the Cartoon look (Menu → Look = Cartoon) ----------
+// Juju and Moomoo are the "pro" models (stylized-realistic, hand-painted atlas): models/juju_pro.glb (tools/3d/kit/
+// style_jujupro.py: a MakeHuman base fitted to her skeleton, her outfit and long wavy hair clumps) and models/moomoo_pro.glb
+// (style_moomoopro.py: his Avaturn avatar restyled, sculpted curls). Painted by tools/3d/kit/paint_heroes.py. One skinned
+// mesh each, a 1024 px painted atlas (map) times COLOR_0 (the hair is painted per vertex; everything else is white there).
+// (older cartoon versions: models/juju_fn.glb, moomoo_fn.glb, built by style_juju_fn.py / style_moomoo_fn.py; Tiger: models/tiger_fn.glb)
 // (style_tiger_fn.py). Juju and Moomoo are one skinned mesh each, authored on the game's own skeletons (her mixamo rig,
 // his Avaturn rig) in their bind poses, and bound here to the very bones the game animates: every clip, limb pose,
 // cutscene, hand-hold, carry and drive keeps working. The original meshes are only hidden (and shown again with
 // fnSet(false)). Tiger keeps anniv_kit's part names and pivots, so the anniversary code animates the new one; it is the
 // one character with a thin ink outline in this look.
-const FNH={url:{j:'models/juju_fn.glb',m:'models/moomoo_fn.glb',t:'models/tiger_fn.glb'},g:{},loading:{},wait:{},mat:null,tmat:null,ink:null,
+const FNH={url:{j:'models/juju_pro.glb',m:'models/moomoo_pro.glb',t:'models/tiger_fn.glb'},g:{},loading:{},wait:{},mat:null,tmat:null,ink:null,
  her:null,mm:null,on:false};
 function fnhMat(){if(!FNH.mat){FNH.mat=pkMat();FNH.mat.name='HeroKit'}return FNH.mat}
+// painted heroes: the atlas times the vertex colours, matte, with a soft warm rim light (fresnel) so they read against the world
+function fnhProMat(map){FNH.pmat=FNH.pmat||new Map();if(FNH.pmat.has(map))return FNH.pmat.get(map);
+ if(map){map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=4;map.needsUpdate=true}
+ const m=new THREE.MeshStandardMaterial({map,vertexColors:true,roughness:.66,metalness:0,envMapIntensity:.55});m.name='HeroPro';
+ m.onBeforeCompile=sh=>{sh.uniforms.uRim={value:new THREE.Color(1.,.93,.84)};sh.uniforms.uRimK=FNH.rimK||(FNH.rimK={value:.32});
+  sh.fragmentShader='uniform vec3 uRim;uniform float uRimK;\n'+sh.fragmentShader.replace('#include <lights_fragment_end>',
+  '#include <lights_fragment_end>\n{float fr=pow(1.-clamp(dot(normalize(normal),normalize(vViewPosition)),0.,1.),3.);reflectedLight.indirectDiffuse+=diffuseColor.rgb*.05;totalEmissiveRadiance+=uRim*fr*uRimK*diffuseColor.rgb*1.6;}')};
+ FNH.pmat.set(map,m);return m}
+function fnhPrepPro(g){const s=g.attributes.color,n=g.attributes.position.count;
+ if(s&&(s.itemSize===4||s.normalized)){const c=new Float32Array(n*3);for(let i=0;i<n;i++){c[i*3]=s.getX(i);c[i*3+1]=s.getY(i);c[i*3+2]=s.getZ(i)}g.setAttribute('color',new THREE.BufferAttribute(c,3))}
+ if(!s){const c=new Float32Array(n*3).fill(1);g.setAttribute('color',new THREE.BufferAttribute(c,3))}
+ g.userData.keep=1;return g}
 // the hero kit's colour data: COLOR_0 = colour, uv.y = roughness (uv.x is the colour slot, always "fixed" here)
 function fnhPrep(g){const uv=g.attributes.uv,n=g.attributes.position.count,a=new Float32Array(n*4);
  for(let i=0;i<n;i++){a[i*4]=uv?Math.max(.08,uv.getY(i)):.55;a[i*4+1]=0;a[i*4+2]=0;a[i*4+3]=0}
@@ -7022,14 +7038,14 @@ function fnhLoad(k,cb){if(FNH.g[k]){cb&&cb(FNH.g[k]);return}(FNH.wait[k]=FNH.wai
 // bind a cartoon body to the skeleton of an existing character (root = her, or Moomoo's inner scene)
 function fnhBind(root,gltf){let host=null;root.traverse(o=>{if(o.isSkinnedMesh&&!o.userData.fnHero&&!host)host=o});if(!host)return null;
  let src=null;gltf.scene.updateMatrixWorld(true);gltf.scene.traverse(o=>{if(o.isSkinnedMesh&&!src)src=o});if(!src)return null;
- const geo=fnhPrep(src.geometry.clone());
+ const pro=!!(src.material&&src.material.map);const geo=pro?fnhPrepPro(src.geometry.clone()):fnhPrep(src.geometry.clone());
  // the kit's mesh space is the host's (both exported from the same rig in its bind pose): no transform
  const names=host.skeleton.bones.map(b=>b.name),map=src.skeleton.bones.map(b=>names.indexOf(b.name)),si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight;
  const hips=Math.max(0,names.findIndex(n=>/Hips$/.test(n)));
  for(let i=0;i<si.count;i++){let t=0;const w=[0,0,0,0],j=[0,0,0,0];for(let k=0;k<4;k++){const m=map[si.getComponent(i,k)],x=sw.getComponent(i,k);if(m>=0&&x>0){j[k]=m;w[k]=x;t+=x}}
   if(t<=0){j[0]=hips;w[0]=1;t=1}for(let k=0;k<4;k++){si.setComponent(i,k,j[k]);sw.setComponent(i,k,w[k]/t)}}
  si.needsUpdate=sw.needsUpdate=true;geo.computeBoundingSphere();
- const m=new THREE.SkinnedMesh(geo,fnhMat());m.name='cartoon_hero';m.userData.fnHero=true;m.userData.keepGeo=true;m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;
+ const m=new THREE.SkinnedMesh(geo,pro?fnhProMat(src.material.map):fnhMat());m.name='cartoon_hero';m.userData.fnHero=true;m.userData.keepGeo=true;m.castShadow=true;m.receiveShadow=true;m.frustumCulled=false;
  host.parent.add(m);m.position.copy(host.position);m.quaternion.copy(host.quaternion);m.scale.copy(host.scale);m.updateMatrixWorld(true);
  m.skeleton=host.skeleton;m.bindMode=host.bindMode;m.bindMatrix.copy(host.bindMatrix);m.bindMatrixInverse.copy(host.bindMatrixInverse);m.visible=false;
  const orig=[];root.traverse(o=>{if(o.isMesh&&!o.userData.fnHero&&o!==m&&!o.userData.outline&&!o.userData.ink)orig.push(o)});
@@ -7042,6 +7058,7 @@ function fnhEnsure(){const on=!!FN.on;
   if(!FNH.mm&&FNH.g.m&&MM.ready&&MM.inner)FNH.mm=fnhBind(MM.inner,FNH.g.m)}
  if(FNH.her&&FNH.her.m.visible!==on)fnhShow(FNH.her,on);
  if(FNH.mm&&FNH.mm.m.visible!==on)fnhShow(FNH.mm,on);
+ if(FNH.rimK)FNH.rimK.value=(typeof night!=='undefined'&&night)?.12:.32;
  FNH.on=on;fnhTigerSwap()}
 {const _lt=lookTick;lookTick=function(){_lt();const t=performance.now();if(t-(FNH.t||0)>500||FNH.on!==!!FN.on){FNH.t=t;try{fnhEnsure()}catch(e){if(!FNH.err){FNH.err=1;dbgNote('cartoon heroes',e)}}}}}
 // ---- Tiger ----
