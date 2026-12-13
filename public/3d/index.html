@@ -7138,64 +7138,136 @@ fnPlace(MALL,{url:AS.aym||'models/mall_fn.glb',
 // mark what buildMall itself made (markers, people and mission things added later are never hidden)
 {const _bm=buildMall;buildMall=function(){const r=_bm.apply(this,arguments);for(const o of cityGroup.children)o.userData.ymOld=1;return r}}
 
-// ---------- v20 kitdev: LOOK TEST. One street of Silicon Oasis built from CC0 modular kits (Cartoon look only) ----------
-// The SO2 tower with its forecourt, the Saddle café and Binghatti Diamonds are rebuilt from the Quaternius Downtown City
-// MegaKit pieces and Stylized Nature MegaKit plants, with the kits' own textures (tools/3d/kit/style_kit_so2.py ->
-// models/so2_kit_test.glb, game coordinates, on the game's own footprints and heights, so collision is unchanged).
-// Everywhere else the existing cartoon model (models/dubai_oasis_fn.glb, neighbourhoods_v20.js) stays: we load it too
-// and drop its triangles inside the kit area. Switch at runtime: kitSet(false) = the plain cartoon model again.
-const KITS={on:!/[?&]kit=0/.test(location.search),orig:null,cart:null,mats:[]};
-const KIT_GLOW={kt_glassW:[0,1.1,0xffc27a],kt_sign:[1.3,2.8],kt_lobby:[.6,2.2]};
-// the kit area: oriented boxes in the SO2 / café frames ([x0,x1,z0,z1,y0,y1] local) and Diamonds' footprint (+1.2 m)
-function kitRegions(){const R=[];if(!CR)return R;
- const box=(o,b)=>{const c=Math.cos(o.rot),s=Math.sin(o.rot);R.push({o,c,s,b})};
- box(CR,[-19.6,19.6,-14.6,23.4,-2,80]);                // tower, forecourt, planters, canopy, ramp
- if(CR.cafe){box(CR.cafe,[-6.9,6.9,-4.9,4.45,-2,20]);  // the café itself (its deck, tables and parasols stay)
-  box(CR.cafe,[-6.7,6.7,4.4,7.3,2.6,20])}               // its awning and sign
- const bd=CITY&&CITY.buildings&&CITY.buildings.find(b=>b.n==='Binghatti Diamonds');
- if(bd){const r=bd.p[0];let cx=0,cz=0;for(const p of r){cx+=p[0];cz+=p[1]}cx/=r.length;cz/=r.length;
-  R.push({poly:r.map(p=>{const dx=p[0]-cx,dz=p[1]-cz,L=Math.hypot(dx,dz)||1;return[p[0]+dx/L*1.2,p[1]+dz/L*1.2]}),y1:80})}
- return R}
-function kitInside(R,x,y,z){for(const g of R){
-  if(g.poly){if(y>g.y1)continue;let ins=false;const P=g.poly;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],b=P[j];
-    if(((a[1]>z)!==(b[1]>z))&&(x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0]))ins=!ins}if(ins)return true;continue}
-  // world -> local of toWorld(o,lx,lz): lx = dx*c - dz*s, lz = dx*s + dz*c
-  const dx=x-g.o.x,dz=z-g.o.z,lx=dx*g.c-dz*g.s,lz=dx*g.s+dz*g.c,b=g.b;
-  if(lx>b[0]&&lx<b[1]&&lz>b[2]&&lz<b[3]&&y>b[4]&&y<b[5])return true}return false}
-// a copy of the cartoon model without the triangles in the kit area (geometry is copied: the cached one stays whole)
-function kitCut(src){const m=src.clone(true),R=kitRegions(),v=new THREE.Vector3(),w=new THREE.Vector3(),q=new THREE.Vector3();let cut=0;
- m.updateMatrixWorld(true);
- m.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;const g=o.geometry,pos=g.attributes.position;if(!pos)return;
-  const idx=g.index?g.index.array:null,n=idx?idx.length:pos.count,keep=[];
-  for(let i=0;i<n;i+=3){const a=idx?idx[i]:i,b=idx?idx[i+1]:i+1,c=idx?idx[i+2]:i+2;
-   v.fromBufferAttribute(pos,a);w.fromBufferAttribute(pos,b);q.fromBufferAttribute(pos,c);v.add(w).add(q).multiplyScalar(1/3).applyMatrix4(o.matrixWorld);
-   if(kitInside(R,v.x,v.y,v.z)){cut++;continue}keep.push(a,b,c)}
-  if(keep.length===n)return;const g2=g.clone();g2.setIndex(keep);o.geometry=g2;o.userData.kitCut=1});
- KITS.cutN=cut;return m}
-function kitNight(){for(const m of KITS.mats){const g=KIT_GLOW[m.name];if(!g)continue;if(g[2]!=null){m.emissive.set(g[2])}
-  m.emissiveIntensity=night?g[1]:g[0];if(m.name==='kt_glassW'){if(m.userData.kitC==null)m.userData.kitC=m.color.getHex();m.color.setHex(night?0x6a5a40:m.userData.kitC)}}}
-{const _sn=setNight;setNight=function(on){_sn(on);try{if(FNP.root&&KITS.mats.length&&FNP.reg[FNP.loc]===KITS.place)kitNight()}catch(e){dbgNote('kit night',e)}}}
+// ---------- v20 kitdev: ALL of Silicon Oasis built from CC0 modular kits (Look = Cartoon only) ----------
+// tools/3d/kit/style_kit_oasis.py -> models/oasis_kit.glb (game coordinates): every tower and block on its game
+// footprint/height (Quaternius Downtown City MegaKit window bays, shopfronts, cornices; own balconies and awnings),
+// the 118 villas (render walls, Medieval Village MegaKit windows, shutters, doors, own hip roofs in its round tiles, garden
+// walls), the SO2 tower + forecourt + canopy, the Saddle café and terrace, the bus shelter, the ground (sandy paving,
+// asphalt, grass, bevelled kerbs, markings) and Stylized Nature MegaKit trees / bushes / flowers; palms are ours, at the
+// game's own palm spots. Gameplay is untouched: blds, groundAt, the forecourt heights, missions, people and cars.
+// PHONE-FIRST:
+//  - the GLB holds one prototype mesh per (module, material) and the instance list (packed in the 'kit_inst' node's
+//    extras). We draw each (module, scheme, material) with ONE InstancedMesh.
+//  - LOD: every facade (edge x 4 floors), villa facade and 40 m cell is a group with a 3D box (and the facade's outward
+//    normal). A group's modules are drawn only when the camera is near the box, IN FRONT of the facade and the box is in
+//    view; otherwise only the baked shell is drawn (a prism 0.3 m behind the module wall mapped with the far facade
+//    atlas rendered from the same modules). Trees switch to a sparse-card version, small plants just stop.
+//    Phones / tablets / Graphics = Fast: 0.75 x the distances, no normal maps, the plain bay instead of the inset window.
+//  - one shared texture set (models/tex/kit/, <= 1024 px, built by tools/3d/kit/kit_tex.py) that every place can use:
+//    materials are built here from the spec table in the GLB extras (name -> texture / tint / roughness / ...).
+// kitSet(false) or ?kit=0: the plain cartoon model again.
+const KITS={on:!/[?&]kit=0/.test(location.search),orig:null,url:'models/oasis_kit.glb',root:null,info:null,mats:{},tex:{},
+ G:null,subs:[],cam:new THREE.Vector3(1e9,0,1e9),fwd:new THREE.Vector3(),dirty:true,frus:new THREE.Frustum(),pm:new THREE.Matrix4(),
+ night:-1,stats:null};
+const KIT_TEXDIR=()=>(typeof AS!=='undefined'&&AS.base||'')+'models/tex/kit/';
+function kitPhone(){return /[?&]kitphone=1/.test(location.search)||(typeof SKY!=='undefined'&&SKY.tier!=='desktop')||(typeof high!=='undefined'&&!high)}
+// ---- the shared texture set
+function kitTex(name,color){const k=name+(color?'':'#d');if(KITS.tex[k])return KITS.tex[k];
+ const png=/^(nk_(leaves|bushleaves|flowers|grass|plants|pine)|kp_frond)$/.test(name);
+ const t=new THREE.TextureLoader().load(KIT_TEXDIR()+name+(png?'.png':'.jpg'),undefined,undefined,e=>dbgNote('kit tex '+name,e));
+ t.flipY=false;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=color?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=kitPhone()?2:6;
+ if(name==='kt_far'||name==='kt_villa'){t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping}
+ return KITS.tex[k]=t}
+// ---- materials from the spec table (name -> {tex,nrm,tint,rgb,rough,metal,emit,clip,glass,nstr})
+const KIT_GLOW={kt_glass:[0xffc27a,0,1.25],kt_glassW:[0xffc27a,.15,1.4],kt_sign:[0xfff6e2,1.3,2.8],kt_lobby:[0xffd6a0,.6,2.2],kt_bulb:[0xffe2aa,.4,3.2]};
+function kitMat(name){if(KITS.mats[name])return KITS.mats[name];const S=(KITS.info&&KITS.info.mats[name])||{},ph=kitPhone();
+ const m=new THREE.MeshStandardMaterial({name,color:new THREE.Color(S.tint||S.rgb||'#ffffff'),roughness:S.rough!=null?S.rough:.7,metalness:S.metal||0});
+ if(S.tex)m.map=kitTex(S.tex,true);if(S.nrm&&!ph){m.normalMap=kitTex(S.nrm,false);const k=S.nstr!=null?S.nstr:1;m.normalScale.set(k,k)}
+ if(S.clip){m.alphaTest=.5;m.side=THREE.DoubleSide}
+ if(S.glass)m.envMapIntensity=1.7;
+ if(S.emit){m.emissive=new THREE.Color(S.rgb||'#ffffff');m.emissiveIntensity=S.emit}
+ const g=KIT_GLOW[name];if(g){m.emissive=new THREE.Color(g[0]);m.emissiveIntensity=g[1]}
+ // lit windows: only instances with aLit = 1 glow (the per-instance flag); everything else keeps its emissive
+ if(name==='kt_glass'){m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aLit;varying float vLit;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvLit=aLit;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vLit;')
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\ntotalEmissiveRadiance*=vLit;')};m.customProgramCacheKey=()=>'kitlit'}
+ m.userData.kit=1;return KITS.mats[name]=m}
+// role materials ('role_wall' ...) resolve per scheme
+const kitMatFor=(name,scheme)=>{if(/^role_/.test(name)){const S=KITS.info.schemes[scheme]||KITS.info.schemes[0];return kitMat(S[name.slice(5)]||'kt_plaster')}return kitMat(name)};
+function kitNight(){const n=night?1:0;if(n===KITS.night)return;KITS.night=n;for(const k in KIT_GLOW){const m=KITS.mats[k],g=KIT_GLOW[k];if(m)m.emissiveIntensity=g[1+n]}
+ const gl=KITS.mats.kt_glass;if(gl){if(gl.userData.c0==null)gl.userData.c0=gl.color.getHex();gl.color.setHex(n?0x8a7656:gl.userData.c0)}}
+// ---- the instance table
+function kitB64(s,T){const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new T(u.buffer)}
+function kitFloat(g){const o=new THREE.BufferGeometry();for(const k in g.attributes){const a=g.attributes[k],n=a.itemSize,f=new Float32Array(a.count*n);
+  for(let i=0;i<a.count;i++)for(let c=0;c<n;c++)f[i*n+c]=a.getComponent(i,c);o.setAttribute(k,new THREE.BufferAttribute(f,n))}if(g.index)o.setIndex(g.index);o.computeBoundingSphere();return o}
+// sub-set = one (proto, scheme): its matrices sorted by group, the groups' ranges, the lit flags, one InstancedMesh per part
+function kitBuildSubs(root){const I=KITS.info,ph=kitPhone(),protos={},subs=[];
+ root.traverse(o=>{if(!o.isMesh)return;const m=/^proto_(.+?)__(.+)$/.exec(o.name);if(!m)return;(protos[m[1]]=protos[m[1]]||[]).push({o,mat:o.material.name||m[2]})});
+ for(const k in protos)for(const p of protos[k]){p.o.parent&&p.o.parent.remove(p.o);p.geo=kitFloat(p.o.geometry)}
+ KITS.protos=protos;
+ const mk=(pn,recs)=>{// recs: [{M:Float32Array16, g, sc, lit}] sorted by group
+  const D=I.protos[pn]||{near:78};let use=pn;if(ph&&D.lo&&protos[D.lo])use=D.lo;if(!protos[use])return;
+  const bySc={};for(const r of recs)(bySc[r.sc]=bySc[r.sc]||[]).push(r);
+  for(const sc in bySc){const L=bySc[sc],n=L.length,M=new Float32Array(n*16),G=new Int32Array(n),lit=new Float32Array(n);let anyLit=false;
+   L.forEach((r,i)=>{M.set(r.M,i*16);G[i]=r.g;lit[i]=r.lit;if(r.lit)anyLit=true});
+   const ranges=[];for(let i=0;i<n;){let j=i;while(j<n&&G[j]===G[i])j++;ranges.push([G[i],i,j-i]);i=j}
+   const mkParts=name=>(protos[name]||[]).map(p=>{const mat=kitMatFor(p.mat,+sc);let geo=p.geo;
+     if(mat.name==='kt_glass'){geo=new THREE.BufferGeometry();for(const a in p.geo.attributes)geo.setAttribute(a,p.geo.attributes[a]);if(p.geo.index)geo.setIndex(p.geo.index);
+      geo.boundingSphere=p.geo.boundingSphere;geo.setAttribute('aLit',new THREE.InstancedBufferAttribute(new Float32Array(n),1))}
+     const im=new THREE.InstancedMesh(geo,mat,n);im.count=0;im.frustumCulled=false;im.castShadow=D.shadow!==false;im.receiveShadow=true;
+     im.userData.keepGeo=true;im.userData.kitOwn=1;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.name='kit_'+name+'_'+sc;root.add(im);return im});
+   subs.push({pn,D,sc:+sc,n,M,G,lit,ranges,anyLit,near:mkParts(use),far:D.far?mkParts(D.far):[]})}};
+ const qx=I.qx,qy=I.qy,T=new THREE.Matrix4(),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),pv=new THREE.Vector3(),sv=new THREE.Vector3();
+ for(const pn in I.inst){const P=I.inst[pn],Q=kitB64(P.q,Uint16Array),S=kitB64(P.s,Int16Array),recs=[];
+  for(let i=0;i<P.n;i++){pv.set(Q[i*3]/65535*2*qx-qx,Q[i*3+1]/65535*qy-5,Q[i*3+2]/65535*2*qx-qx);q.setFromAxisAngle(Y,S[i*7]/1e4);sv.set(S[i*7+1]/1e3,S[i*7+2]/1e3,S[i*7+3]/1e3);
+   T.compose(pv,q,sv);recs.push({M:T.elements.slice(),g:S[i*7+4],sc:S[i*7+5],lit:S[i*7+6]})}
+  mk(pn,recs)}
+ // palms: our own date palm at the game's palm spots (their solids stay the game's)
+ try{const pl=typeof nbGeoPlaces==='function'?nbGeoPlaces(MATS.palm.trunk):[];const recs=[];
+  for(const m of pl){const e=m.elements;if(e[13]>1)continue;const x=e[12],z=e[14];const g=kitCell(x,z);const s=new THREE.Vector3().setFromMatrixScale(m).x;
+   T.compose(new THREE.Vector3(x,0,z),q.setFromAxisAngle(Y,Math.atan2(e[8],e[10])),new THREE.Vector3(s,s*(.9+((x*7.1)%1+1)%1*.25),s));recs.push({M:T.elements.slice(),g,sc:0,lit:0})}
+  recs.sort((a,b)=>a.g-b.g);if(recs.length)mk('palm',recs);KITS.palmN=recs.length}catch(e){dbgNote('kit palms',e)}
+ KITS.subs=subs}
+function kitCell(x,z){const G=KITS.G,k=Math.floor(x/40)+','+Math.floor(z/40);KITS.cells=KITS.cells||{};if(KITS.cells[k]!=null)return KITS.cells[k];
+ const cx=Math.floor(x/40)*40,cz=Math.floor(z/40)*40;G.push([cx,cz,cx+40,cz+40,0,12,0,0]);KITS.gd=new Float32Array(G.length);KITS.gf=new Uint8Array(G.length);return KITS.cells[k]=G.length-1}
+// ---- LOD: which groups are near / in front / in view; then each InstancedMesh gets the matrices of its drawn groups
+const _kb=new THREE.Box3();
+function kitLayout(force){if(!KITS.subs.length)return;const c=camera.position;camera.getWorldDirection(KITS._f=KITS._f||new THREE.Vector3());
+ if(!force&&c.distanceTo(KITS.cam)<3&&KITS._f.dot(KITS.fwd)>.985)return;KITS.cam.copy(c);KITS.fwd.copy(KITS._f);
+ camera.updateMatrixWorld();KITS.pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);KITS.frus.setFromProjectionMatrix(KITS.pm);
+ const G=KITS.G,gd=KITS.gd,gf=KITS.gf;
+ for(let i=0;i<G.length;i++){const g=G[i],dx=Math.max(g[0]-c.x,0,c.x-g[2]),dy=Math.max(g[4]-c.y,0,c.y-g[5]),dz=Math.max(g[1]-c.z,0,c.z-g[3]);gd[i]=Math.hypot(dx,dy,dz);
+  let ok=1;if(g[6]||g[7]){if(g[6]*(c.x-(g[0]+g[2])/2)+g[7]*(c.z-(g[1]+g[3])/2)<-2)ok=0}
+  if(ok&&gd[i]>6){_kb.min.set(g[0]-4,g[4]-4,g[1]-4);_kb.max.set(g[2]+4,g[5]+12,g[3]+4);if(!KITS.frus.intersectsBox(_kb))ok=0}gf[i]=ok}
+ const k=kitPhone()?.75:1;let tris=0;
+ for(const S of KITS.subs){const Rn=S.D.near*k,Rf=(S.D.Rf||0)*k;let nN=0,nF=0;
+  const fill=(list,cnt0,which)=>{let cnt=0;for(const [g,a,n] of S.ranges){if(!gf[g])continue;const d=gd[g];const want=d<Rn?1:(S.far.length&&d<Rf?2:0);if(want!==which)continue;
+    for(const im of list){im.instanceMatrix.array.set(S.M.subarray(a*16,(a+n)*16),cnt*16);const al=im.geometry.attributes.aLit;if(al)al.array.set(S.lit.subarray(a,a+n),cnt)}cnt+=n}return cnt};
+  nN=fill(S.near,0,1);nF=S.far.length?fill(S.far,0,2):0;
+  for(const [list,n] of[[S.near,nN],[S.far,nF]])for(const im of list){im.count=n;im.instanceMatrix.clearUpdateRanges();im.instanceMatrix.addUpdateRange(0,n*16);im.instanceMatrix.needsUpdate=true;
+   const al=im.geometry.attributes.aLit;if(al){al.clearUpdateRanges();al.addUpdateRange(0,n);al.needsUpdate=true}
+   const ix=im.geometry.index;tris+=n*((ix?ix.count:im.geometry.attributes.position.count)/3)}}
+ KITS.instTris=tris}
+{const _lt=lookTick;lookTick=function(){_lt();if(!KITS.root)return;if(FNP.root!==KITS.root){KITS.root=null;KITS.subs=[];return}
+  try{kitLayout(false);kitNight()}catch(e){dbgNote('kit lod',e);KITS.subs=[]}}}
+// ---- what the kit town replaces: the cartoon/generic buildings and the crafted SO2 set (as the cartoon place did), the
+// game's palms (ours stand at their spots) and the game's drawn ground (land paving, road asphalt, grass, dashes, kerbs,
+// edge lines and zebras). Never: lights, people, cars, lamps, the pool, water, hearts, mission things.
+function kitHide(c){if(c.userData.kitOwn)return false;if(c.isLight)return false;
+ try{if(typeof nbPalm==='function'&&nbPalm(c))return true}catch(e){}
+ const gm=[MATS.paving,MATS.quay,MATS.asphalt,MATS.grass,MATS.dash,MATS.kerb,MATS.lineW];
+ if(c.isMesh){const ms=Array.isArray(c.material)?c.material:[c.material];if(ms.length&&ms.every(m=>gm.includes(m)))return true}
+ return KITS.orig&&KITS.orig.hide?KITS.orig.hide(c):false}
 // the painted-detail shader (lookpro) must not paint over the kits' own textures
-{const _c=lookproCat;lookproCat=function(n,d){if(/^(kt|nk)_/.test(n||''))return null;return _c(n,d)}}
-KITS.place={kit:1,url:'models/so2_kit_test.glb',
- hide(c){if(c.userData.kitOwn)return false;return KITS.orig&&KITS.orig.hide?KITS.orig.hide(c):false},
- put(m){KITS.mats=[];const seen=new Set();
-  m.traverse(o=>{if(!o.isMesh)return;o.userData.kitOwn=1;for(const x of[].concat(o.material)){if(seen.has(x))continue;seen.add(x);KITS.mats.push(x);
-    if(/^kt_glass/.test(x.name)){x.envMapIntensity=1.8}
-    if(/^nk_/.test(x.name)){x.side=THREE.DoubleSide;x.alphaTest=.5;o.castShadow=true}
-}});
-  kitNight();
-  // the rest of Silicon Oasis: the existing cartoon model with the kit area cut out
-  const url=KITS.orig&&KITS.orig.url,add=g=>{if(FNP.root!==m)return;const c=kitCut(g);c.traverse(o=>{o.userData.keepGeo=true;o.userData.kitOwn=1;if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
-   c.name='kit_cartoon_rest';m.add(c);KITS.cart=c;try{KITS.orig.put&&KITS.orig.put(c)}catch(e){dbgNote('kit cartoon put',e)}};
-  if(!url)return;if(FNP.cache[url])add(FNP.cache[url]);
-  else gl.load(url,g=>{FNP.cache[url]=g.scene;add(g.scene)},undefined,e=>dbgNote('kit cartoon',e))},
- undo(m){if(KITS.cart){KITS.cart.traverse(o=>{if(o.isMesh&&o.userData.kitCut)o.geometry.dispose()});KITS.cart=null}
-  try{KITS.orig&&KITS.orig.undo&&KITS.orig.undo(m)}catch(e){}KITS.mats=[]}};
+{const _c=lookproCat;lookproCat=function(n,d){if(/^(kt|nk|kp)_/.test(n||''))return null;return _c(n,d)}}
+KITS.place={kit:1,url:KITS.url,hide:kitHide,
+ put(m){KITS.root=m;KITS.night=-1;let ie=null;m.traverse(o=>{if(o.userData&&o.userData.kitinst)ie=o});
+  if(!ie){dbgNote('kit','no instance table');return}
+  if(!KITS.info){KITS.info=JSON.parse(ie.userData.kitinst)}KITS.G=KITS.info.groups.map(g=>g.slice());KITS.cells={};
+  KITS.gd=new Float32Array(KITS.G.length);KITS.gf=new Uint8Array(KITS.G.length);
+  kitBuildSubs(m);KITS.gd=new Float32Array(KITS.G.length);KITS.gf=new Uint8Array(KITS.G.length);
+  m.traverse(o=>{if(!o.isMesh||o.isInstancedMesh)return;o.userData.kitOwn=1;const n=o.material&&o.material.name||'';o.material=kitMat(n);
+   if(/^kt_(paving|asphalt|grass|paint|paintY|kerb)$/.test(n)){o.castShadow=false}o.frustumCulled=true});
+  m.traverse(o=>o.userData.kitOwn=1);
+  kitNight();kitLayout(true)},
+ undo(m){KITS.root=null;KITS.subs=[];KITS.cam.set(1e9,0,1e9)}};
 // take over Silicon Oasis' registration (neighbourhoods_v20.js registers after this file)
 {const _fp=fnPlace;fnPlace=function(loc,o){if(loc==='dubai_oasis'&&!o.kit){KITS.orig=o;_fp(loc,KITS.on?KITS.place:o);return}_fp(loc,o)}}
 function kitSet(on){KITS.on=!!on;if(!KITS.orig)return;FNP.reg.dubai_oasis=on?KITS.place:KITS.orig;if(LOC==='dubai_oasis'){try{fnPlaceApply()}catch(e){dbgNote('kit',e)}}}
-window.kitSet=kitSet;window.KITS=KITS;
+// numbers for testing: triangles of the instanced modules now, the draw calls / triangles of the last frame
+function kitStats(){const r=renderer.info.render;return{inst:KITS.instTris,subs:KITS.subs.length,calls:r.calls,tris:r.triangles,palms:KITS.palmN}}
+window.kitSet=kitSet;window.KITS=KITS;window.kitStats=kitStats;
 
 // ---------- v20 lookpro: the target look, step 1 (render pass) and step 2 (painted material library) ----------
 // Only with Look = Cartoon (FN.on) and only in the places listed in LP.where (proof: Silicon Oasis; '*' = everywhere).
