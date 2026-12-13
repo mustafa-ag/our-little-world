@@ -24,14 +24,14 @@ const LP_CAT={plaster:[0,2.6,1.05,0,1,.16,.08],brick:[1,1.2,1.2,0,1,.12,.08],sto
  slate:[4,1.6,1.2,1,0,.1,.06],wood:[5,1.4,1.2,0,.6,.16,.08],paving:[6,2.6,1.1,0,0,.06,0],asphalt:[7,4,.9,0,0,0,0],grass:[8,2.6,1.1,0,0,0,0],
  sand:[9,4,.9,0,0,0,0],metal:[10,1.6,.7,0,.3,.28,.06],fabric:[11,1.1,.8,0,0,.12,.1],foliage:[12,1.3,1.2,0,0,.05,.3],ceramic:[13,1.2,.6,0,0,.1,.04],
  cobble:[14,1.3,.85,0,0,.05,0],bark:[15,1,.9,0,0,.1,.1]};
-const LP_SKIP=/glass|lit\b|Lit$|glow|led\b|LED|lamp|bulb|sign|water|pool|sea\b|lake|flow|flower|^fl[A-Z]|skin|eye|lash|sky|cloud|lobby|fire|star|moon|beacon|screen|^win|cafeWarm|bloom|shopglass|mirror|dial|night/;
+const LP_SKIP=/glass|lit\b|Lit$|Lit[A-Z]|glow|led\b|Led|LED|lamp|bulb|sign|water|pool|sea\b|lake|flow|flower|^fl[A-Z]|skin|eye|lash|sky|cloud|lobby|fire|star|moon|beacon|screen|^win|cafeWarm|bloom|shopglass|mirror|dial|night/;
 const LP_RULES=[[/brick|stock|redb/i,'brick'],[/slate|shingle|lead/i,'slate'],[/roof|terra|tileR|^cr[A-C]/i,'rooftile'],
  [/sett|cobble/i,'cobble'],[/pave|paving|path|court|quay/i,'paving'],[/tile|ceramic|inlay|marble/i,'ceramic'],[/asphalt|road|track|tw_road/i,'asphalt'],
  [/grass|lawn|moss|park|privet|hill/i,'grass'],[/sand|soil|dirt|ground/i,'sand'],[/trunk|bark/i,'bark'],
  [/leaf|palm|boug|olive|fir\b|firL|oak$|foliage|hedge|bush|shrub|crown/i,'foliage'],
  [/stone|rock|goth|plinth|kerb|curb|sill|coping|concrete|portland|bunker|dish/i,'stone'],
  [/wood|plank|timber|oak|deck|door|shut|cab\b|rattan|crate/i,'wood'],
- [/steel|iron|metal|pole|chrome|gold|silver|^ac$|fridge|solar|tank|rail/i,'metal'],
+ [/steel|iron|metal|pole|chrome|gold|silver|burj|^ac$|fridge|solar|tank|rail/i,'metal'],
  [/awn|umb|canvas|curt|fabric|cloth|sofa|pil[A-Z]|rug|carpet|shade|flag|blanket|duvet|sheet|knit|towel|skirt|coat|cushion|pillow|foam/i,'fabric']];
 // name -> category (prefix like nb_/dtfn_/eo_f_ and Blender's .001 are ignored); dflt: what an unmatched cartoon-model material gets
 function lookproCat(name,dflt){if(!name)return dflt||null;const n=name.replace(/\.\d+$/,'').replace(/^[a-z0-9]+_/i,'').replace(/^f_/,'');
@@ -145,7 +145,7 @@ function lpCloudsBuild(){const N=22,P=[],UV=[],I=[];let sd=11;const R=()=>(sd=(s
   fragmentShader:`${SKY_GLSL}
 uniform sampler2D tC;uniform vec3 uLit;uniform vec3 uShade;uniform float uA;varying vec2 vUv;varying vec3 vD;
 void main(){vec4 t=texture2D(tC,vUv);if(t.a<.01)discard;vec3 d=normalize(vD);float s=max(dot(d,uSunDir),0.);
- vec3 c=mix(uShade,uLit,smoothstep(.25,.95,t.r));c+=uSunCol*pow(s,6.)*.25*(1.-uSkyP.x);
+ vec3 c=mix(uShade,uLit,smoothstep(.25,.95,t.r));c+=uSunCol*pow(s,6.)*.12*(1.-uSkyP.x);
  c=mix(c,skyCol(vec3(d.x,.02,d.z),1.),smoothstep(.12,.0,d.y)*.5);       // low clouds sink into the haze
  gl_FragColor=vec4(c,t.a*uA*smoothstep(.0,.03,d.y));
  #include <tonemapping_fragment>
@@ -164,7 +164,7 @@ function lpSky(){const U=SKYU,N=night?1:0;
   renderer.toneMappingExposure=.58;scene.environmentIntensity=.45;bloom.strength=.36;bloom.threshold=.88;bloom.radius=.5;
   if(SKY.grade){const g=SKY.grade.uniforms;g.uSat.value=1.2;g.uCon.value=1.07;g.uWarm.value.set(1.03,1.,.95);g.uCool.value.set(.96,.99,1.04);g.uVig.value=.1}}
  else{hemiL.intensity*=1.15;bloom.strength=.6;U.uFogQ.value.w=.12;U.uSkyP.value.w=.12}
- if(LP.clouds){const m=LP.clouds.material.uniforms;if(N){m.uLit.value.setRGB(.06,.07,.11);m.uShade.value.setRGB(.025,.03,.05);m.uA.value=.75}else{m.uLit.value.setRGB(1.05,1.,.95);m.uShade.value.setRGB(.6,.63,.82);m.uA.value=1}}
+ if(LP.clouds){const m=LP.clouds.material.uniforms;if(N){m.uLit.value.setRGB(.06,.07,.11);m.uShade.value.setRGB(.025,.03,.05);m.uA.value=.75}else{m.uLit.value.setRGB(1.12,1.12,1.14);m.uShade.value.setRGB(.62,.66,.86);m.uA.value=1}}
  if(FN.pass)FN.pass.uniforms.uAmt.value=.3}                                                             // our grade above does most of the work
 function lpGtao(on){if(!gtao)return;if(on){if(!LP.gtao0)LP.gtao0={en:gtao.enabled,bi:gtao.blendIntensity};gtao.updateGtaoMaterial({radius:1.6,distanceExponent:1.3,thickness:1.6,scale:1.25,samples:12});gtao.blendIntensity=1;gtao.enabled=true}
  else if(LP.gtao0){gtao.updateGtaoMaterial({radius:1.2,distanceExponent:1.5,thickness:1.5,scale:1.1,samples:16});gtao.blendIntensity=LP.gtao0.bi;gtao.enabled=LP.gtao0.en;LP.gtao0=null}}
