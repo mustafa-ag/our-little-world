@@ -6542,11 +6542,13 @@ const MH={glb:null,loading:false,front:null,lights:[]};
   if(typeof FN!=='undefined'&&FN.on){const old=cityGroup.children.slice();mhPut(old)}}}
 function mhPut(old){const put=g=>{if(LOC!==A2.HOUSE)return;for(const o of old)o.parent&&o.parent.remove(o);const b=g.clone(true);
    b.traverse(o=>{o.userData.keepGeo=true;if(o.isMesh){o.castShadow=!/sky|cloud|lamp|glass|view|bulb|lightstrip/.test(o.material&&o.material.name||'');o.receiveShadow=true}
+    // a soft clearcoat (glTF gives 0 = mirror-sharp, which put pin-point lamp dots on the cupboard doors)
+    if(o.isMesh&&o.material&&o.material.clearcoat>0)o.material.clearcoatRoughness=Math.max(o.material.clearcoatRoughness||0,.35);
     if(o.name==='mh_front'||o.name==='mhB_front')MH.front=o});cityGroup.add(b);
    // daylight from the big window and two warm lamps, in place of the old orange point light
    const win=new THREE.PointLight(0xdcecff,7,14,1.3);win.position.set(6.6,2.4,3);cityGroup.add(win);
    const lamp=new THREE.PointLight(0xffe2b0,5,10,1.5);lamp.position.set(-4,2.6,2.6);cityGroup.add(lamp);
-   const kit=new THREE.PointLight(0xfff0d8,4,9,1.5);kit.position.set(0,2.6,-2.6);cityGroup.add(kit);MH.lights=[win,lamp,kit]};
+   const kit=new THREE.PointLight(0xfff0d8,4,9,1.5);kit.position.set(0,2.2,-1.2);cityGroup.add(kit);MH.lights=[win,lamp,kit]};
  if(MH.glb){put(MH.glb);return}if(MH.loading)return;MH.loading=true;
  gl.load(AS.amh||'models/mamahouse_B.glb',g=>{MH.glb=g.scene;MH.loading=false;put(g.scene)},undefined,e=>{MH.loading=false;console.warn('cartoon house',e);dbgNote('cartoon house',e)})}
 // the front wall (with the door) steps aside when the camera is behind it, so it never blocks the view
