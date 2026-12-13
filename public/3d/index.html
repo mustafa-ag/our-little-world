@@ -7181,7 +7181,7 @@ KITS.place={kit:1,url:'models/so2_kit_test.glb',
  hide(c){if(c.userData.kitOwn)return false;return KITS.orig&&KITS.orig.hide?KITS.orig.hide(c):false},
  put(m){KITS.mats=[];const seen=new Set();
   m.traverse(o=>{if(!o.isMesh)return;o.userData.kitOwn=1;for(const x of[].concat(o.material)){if(seen.has(x))continue;seen.add(x);KITS.mats.push(x);
-    if(/^kt_glass/.test(x.name)){x.envMapIntensity=1.6;x.roughness=.06;x.metalness=.45}
+    if(/^kt_glass/.test(x.name)){x.envMapIntensity=1.8}
     if(/^nk_/.test(x.name)){x.side=THREE.DoubleSide;x.alphaTest=.5;o.castShadow=true}
 }});
   kitNight();

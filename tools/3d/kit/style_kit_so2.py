@@ -291,8 +291,8 @@ MAT = {
     'kt_tealp': dict(base='kt_plaster.jpg', normal='kt_concrete_n.jpg', tint=(40, 168, 172), rough=.45, nstr=.5),
     'kt_paving': dict(base='kt_paving.jpg', normal='kt_concrete_n.jpg', rough=.8, nstr=.6),
     'kt_orn': dict(base='kt_orn.jpg', normal='kt_orn_n.jpg', rough=.6),
-    'kt_glass': dict(rgb=(40, 66, 80), rough=.06, metal=.4),
-    'kt_glassW': dict(rgb=(46, 72, 84), rough=.06, metal=.4),
+    'kt_glass': dict(rgb=(78, 122, 140), rough=.05, metal=.5),
+    'kt_glassW': dict(rgb=(84, 126, 142), rough=.05, metal=.5),
     'kt_soil': dict(rgb=(92, 64, 44), rough=.95),
     'kt_awnA': dict(rgb=(28, 140, 140), rough=.7),
     'kt_awnB': dict(rgb=(246, 236, 214), rough=.7),
@@ -433,6 +433,7 @@ ring = [(-W2, -D2), (W2, -D2), (W2, D2), (-W2, D2)]
 E = edges_out(ring)
 S1 = scheme('kt_peachbrick', pale='kt_peachbrick', trim='kt_stone', green='kt_teal', metal='kt_metalw')
 front = [e for e in E if e[4][1] > .9][0]
+LOBBY = dict(S1, MI_Trim_MetalConcrete='kt_trimdark')
 # ground floor (0..3.5): lobby glass in the middle of the front, teal storefronts elsewhere, a door on each side
 for e in E:
     isf = e is front
@@ -441,8 +442,8 @@ for e in E:
         mid = (k + .5) / nb - .5
         if isf and abs(mid) * L < 10.6:
             if k in (nb // 2 - 1, nb // 2):
-                return [('DoorFrame_Metal_Single', 2, None)]
-            return [('Metal_FullWindow', 2, None)]
+                return [('DoorFrame_Metal_Single', 2, LOBBY)]
+            return [('Metal_FullWindow', 2, LOBBY)]
         if not isf and k == nb // 2:
             return [('DoorFrame_Trim', 2, None)]
         return [('Trim_FirstFloor_Window_001', 2, None)]
