@@ -7144,7 +7144,7 @@ fnPlace(MALL,{url:AS.aym||'models/mall_fn.glb',
 // models/so2_kit_test.glb, game coordinates, on the game's own footprints and heights, so collision is unchanged).
 // Everywhere else the existing cartoon model (models/dubai_oasis_fn.glb, neighbourhoods_v20.js) stays: we load it too
 // and drop its triangles inside the kit area. Switch at runtime: kitSet(false) = the plain cartoon model again.
-const KIT={on:!/[?&]kit=0/.test(location.search),orig:null,cart:null,mats:[]};
+const KITS={on:!/[?&]kit=0/.test(location.search),orig:null,cart:null,mats:[]};
 const KIT_GLOW={kt_glassW:[0,1.1,0xffc27a],kt_sign:[1.3,2.8],kt_lobby:[.6,2.2]};
 // the kit area: oriented boxes in the SO2 / café frames ([x0,x1,z0,z1,y0,y1] local) and Diamonds' footprint (+1.2 m)
 function kitRegions(){const R=[];if(!CR)return R;
@@ -7171,31 +7171,31 @@ function kitCut(src){const m=src.clone(true),R=kitRegions(),v=new THREE.Vector3(
    v.fromBufferAttribute(pos,a);w.fromBufferAttribute(pos,b);q.fromBufferAttribute(pos,c);v.add(w).add(q).multiplyScalar(1/3).applyMatrix4(o.matrixWorld);
    if(kitInside(R,v.x,v.y,v.z)){cut++;continue}keep.push(a,b,c)}
   if(keep.length===n)return;const g2=g.clone();g2.setIndex(keep);o.geometry=g2;o.userData.kitCut=1});
- KIT.cutN=cut;return m}
-function kitNight(){for(const m of KIT.mats){const g=KIT_GLOW[m.name];if(!g)continue;if(g[2]!=null){m.emissive.set(g[2])}
+ KITS.cutN=cut;return m}
+function kitNight(){for(const m of KITS.mats){const g=KIT_GLOW[m.name];if(!g)continue;if(g[2]!=null){m.emissive.set(g[2])}
   m.emissiveIntensity=night?g[1]:g[0];if(m.name==='kt_glassW'){if(m.userData.kitC==null)m.userData.kitC=m.color.getHex();m.color.setHex(night?0x6a5a40:m.userData.kitC)}}}
-{const _sn=setNight;setNight=function(on){_sn(on);try{if(FNP.root&&KIT.mats.length&&FNP.reg[FNP.loc]===KIT.place)kitNight()}catch(e){dbgNote('kit night',e)}}}
+{const _sn=setNight;setNight=function(on){_sn(on);try{if(FNP.root&&KITS.mats.length&&FNP.reg[FNP.loc]===KITS.place)kitNight()}catch(e){dbgNote('kit night',e)}}}
 // the painted-detail shader (lookpro) must not paint over the kits' own textures
 {const _c=lookproCat;lookproCat=function(n,d){if(/^(kt|nk)_/.test(n||''))return null;return _c(n,d)}}
-KIT.place={kit:1,url:'models/so2_kit_test.glb',
- hide(c){if(c.userData.kitOwn)return false;return KIT.orig&&KIT.orig.hide?KIT.orig.hide(c):false},
- put(m){KIT.mats=[];const seen=new Set();
-  m.traverse(o=>{if(!o.isMesh)return;o.userData.kitOwn=1;for(const x of[].concat(o.material)){if(seen.has(x))continue;seen.add(x);KIT.mats.push(x);
+KITS.place={kit:1,url:'models/so2_kit_test.glb',
+ hide(c){if(c.userData.kitOwn)return false;return KITS.orig&&KITS.orig.hide?KITS.orig.hide(c):false},
+ put(m){KITS.mats=[];const seen=new Set();
+  m.traverse(o=>{if(!o.isMesh)return;o.userData.kitOwn=1;for(const x of[].concat(o.material)){if(seen.has(x))continue;seen.add(x);KITS.mats.push(x);
     if(/^kt_glass/.test(x.name)){x.envMapIntensity=1.6;x.roughness=.06;x.metalness=.45}
     if(/^nk_/.test(x.name)){x.side=THREE.DoubleSide;x.alphaTest=.5;o.castShadow=true}
 }});
   kitNight();
   // the rest of Silicon Oasis: the existing cartoon model with the kit area cut out
-  const url=KIT.orig&&KIT.orig.url,add=g=>{if(FNP.root!==m)return;const c=kitCut(g);c.traverse(o=>{o.userData.keepGeo=true;o.userData.kitOwn=1;if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
-   c.name='kit_cartoon_rest';m.add(c);KIT.cart=c;try{KIT.orig.put&&KIT.orig.put(c)}catch(e){dbgNote('kit cartoon put',e)}};
+  const url=KITS.orig&&KITS.orig.url,add=g=>{if(FNP.root!==m)return;const c=kitCut(g);c.traverse(o=>{o.userData.keepGeo=true;o.userData.kitOwn=1;if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+   c.name='kit_cartoon_rest';m.add(c);KITS.cart=c;try{KITS.orig.put&&KITS.orig.put(c)}catch(e){dbgNote('kit cartoon put',e)}};
   if(!url)return;if(FNP.cache[url])add(FNP.cache[url]);
   else gl.load(url,g=>{FNP.cache[url]=g.scene;add(g.scene)},undefined,e=>dbgNote('kit cartoon',e))},
- undo(m){if(KIT.cart){KIT.cart.traverse(o=>{if(o.isMesh&&o.userData.kitCut)o.geometry.dispose()});KIT.cart=null}
-  try{KIT.orig&&KIT.orig.undo&&KIT.orig.undo(m)}catch(e){}KIT.mats=[]}};
+ undo(m){if(KITS.cart){KITS.cart.traverse(o=>{if(o.isMesh&&o.userData.kitCut)o.geometry.dispose()});KITS.cart=null}
+  try{KITS.orig&&KITS.orig.undo&&KITS.orig.undo(m)}catch(e){}KITS.mats=[]}};
 // take over Silicon Oasis' registration (neighbourhoods_v20.js registers after this file)
-{const _fp=fnPlace;fnPlace=function(loc,o){if(loc==='dubai_oasis'&&!o.kit){KIT.orig=o;_fp(loc,KIT.on?KIT.place:o);return}_fp(loc,o)}}
-function kitSet(on){KIT.on=!!on;if(!KIT.orig)return;FNP.reg.dubai_oasis=on?KIT.place:KIT.orig;if(LOC==='dubai_oasis'){try{fnPlaceApply()}catch(e){dbgNote('kit',e)}}}
-window.kitSet=kitSet;window.KIT=KIT;
+{const _fp=fnPlace;fnPlace=function(loc,o){if(loc==='dubai_oasis'&&!o.kit){KITS.orig=o;_fp(loc,KITS.on?KITS.place:o);return}_fp(loc,o)}}
+function kitSet(on){KITS.on=!!on;if(!KITS.orig)return;FNP.reg.dubai_oasis=on?KITS.place:KITS.orig;if(LOC==='dubai_oasis'){try{fnPlaceApply()}catch(e){dbgNote('kit',e)}}}
+window.kitSet=kitSet;window.KITS=KITS;
 
 // ---------- v20 lookpro: the target look, step 1 (render pass) and step 2 (painted material library) ----------
 // Only with Look = Cartoon (FN.on) and only in the places listed in LP.where (proof: Silicon Oasis; '*' = everywhere).
