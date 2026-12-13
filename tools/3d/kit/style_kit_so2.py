@@ -291,8 +291,8 @@ MAT = {
     'kt_tealp': dict(base='kt_plaster.jpg', normal='kt_concrete_n.jpg', tint=(40, 168, 172), rough=.45, nstr=.5),
     'kt_paving': dict(base='kt_paving.jpg', normal='kt_concrete_n.jpg', rough=.8, nstr=.6),
     'kt_orn': dict(base='kt_orn.jpg', normal='kt_orn_n.jpg', rough=.6),
-    'kt_glass': dict(rgb=(78, 122, 140), rough=.05, metal=.5),
-    'kt_glassW': dict(rgb=(84, 126, 142), rough=.05, metal=.5),
+    'kt_glass': dict(rgb=(110, 152, 170), rough=.08, metal=.15),
+    'kt_glassW': dict(rgb=(116, 156, 172), rough=.08, metal=.15),
     'kt_soil': dict(rgb=(92, 64, 44), rough=.95),
     'kt_awnA': dict(rgb=(28, 140, 140), rough=.7),
     'kt_awnB': dict(rgb=(246, 236, 214), rough=.7),
@@ -621,12 +621,51 @@ stat('diamonds')
 
 # ===== 5. street greenery between SO2 and the cafe (nature kit), bollards =====
 SP = C['spawn']
-for (lx, lz, kind, s) in ((-22, 17, 'CommonTree_1', .8), (22, 17, 'CommonTree_2', .8), (-22, 28, 'CommonTree_4', .7), (22, 28, 'CommonTree_3', .75)):
-    x, z = (CR['x'] + lx * cos(CR['rot']) + lz * sin(CR['rot']), CR['z'] - lx * sin(CR['rot']) + lz * cos(CR['rot']))
-    put(NK(kind), T(x, 0, z, hsh(lx, lz) * 6, s, s, s), NATURE)
+def _segd(px, pz, a, b):
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    L2 = dx * dx + dz * dz or 1
+    t = max(0, min(1, ((px - a[0]) * dx + (pz - a[1]) * dz) / L2))
+    return hypot(px - a[0] - dx * t, pz - a[1] - dz * t)
+
+
+def road_clear(x, z):
+    """metres from the nearest road edge (negative = on the road); footpaths count as roads too"""
+    d = 1e9
+    for rl in C['roadLines'] + [{'p': f, 'w': 2.5} for f in C.get('footLines', [])]:
+        Pp = rl['p'] if isinstance(rl, dict) else rl
+        w = rl.get('w', 2.5) if isinstance(rl, dict) else 2.5
+        for i in range(len(Pp) - 1):
+            d = min(d, _segd(x, z, Pp[i], Pp[i + 1]) - w / 2)
+    return d
+
+
+def in_bld(x, z, pad=3.0):
+    for b in C['buildings']:
+        r = b['p'][0]
+        xs = [p[0] for p in r]
+        zs = [p[1] for p in r]
+        if min(xs) - pad < x < max(xs) + pad and min(zs) - pad < z < max(zs) + pad:
+            return True
+    return False
+
+
+TREES = []
+kinds = ['CommonTree_3', 'CommonTree_5', 'CommonTree_4']
+for lz in (18, 24, 30, 36):
+    for lx in (-30, -24, -18, 18, 24, 30):
+        x, z = (CR['x'] + lx * cos(CR['rot']) + lz * sin(CR['rot']), CR['z'] - lx * sin(CR['rot']) + lz * cos(CR['rot']))
+        if road_clear(x, z) < 2.2 or hypot(x - CAFE['x'], z - CAFE['z']) < 12 or in_bld(x, z):
+            continue
+        if any(hypot(x - tx, z - tz) < 7 for tx, tz in TREES):
+            continue
+        TREES.append((x, z))
+for i, (x, z) in enumerate(TREES[:6]):
+    s = .75 + .1 * hsh(x, z)
+    put(NK(kinds[i % len(kinds)]), T(x, 0, z, hsh(z, x) * 6, s, s, s), NATURE)
     for q in range(4):
         a = q * pi / 2 + .4
         put(NK('Grass_Wispy_Short' if q % 2 else 'Grass_Common_Short'), T(x + cos(a) * 1.1, 0, z + sin(a) * 1.1, a, .7, .6, .7), NATURE)
+STATS['trees_at'] = len(TREES)
 for k in range(7):  # bollards along the forecourt front
     lx = -9 + k * 3
     put(K('Prop_Bollard'), MS @ T(lx, 0, D2 + 9.4, 0, 1.2, 1.0, 1.2), {'MI_Trim_MetalConcrete': 'kt_trimdark'})
