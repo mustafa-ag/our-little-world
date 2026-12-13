@@ -79,7 +79,7 @@ roughnessFactor=clamp(roughnessFactor*mix(.8,1.2,dot(lpD,vec3(.333))*2.-.5),.04,
 function lookproPaint(m,cat,o={}){if(!m||!(m.isMeshStandardMaterial)||LP.mats.has(m))return false;const k=LP_CAT[cat];if(!k)return false;
  const u={uLpM:{value:new THREE.Vector4(k[0],1/(o.size||k[1]),k[3],k[3]?(cat==='slate'?2:0):k[0])},uLpA:{value:new THREE.Vector4(o.str!=null?o.str:k[2],o.base!=null?o.base:k[4],o.edge!=null?o.edge:k[5],o.top!=null?o.top:k[6])}};
  const prev={obc:m.onBeforeCompile,key:m.customProgramCacheKey,had:Object.prototype.hasOwnProperty.call(m,'onBeforeCompile'),hadK:Object.prototype.hasOwnProperty.call(m,'customProgramCacheKey'),cat};
- LP.mats.set(m,prev);
+ prev.u=u;LP.mats.set(m,prev);
  m.onBeforeCompile=function(sh,r){if(prev.obc)prev.obc.call(this,sh,r);sh.uniforms.uLpTex=LP.U.uLpTex;sh.uniforms.uLpQ=LP.U.uLpQ;sh.uniforms.uLpM=u.uLpM;sh.uniforms.uLpA=u.uLpA;
   sh.vertexShader=sh.vertexShader.replace(LP_V[0],LP_V[1]).replace(LP_V[2],LP_V[3]);
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+LP_F_PARS).replace('#include <map_fragment>',LP_F_MAP).replace('#include <roughnessmap_fragment>',LP_F_ROUGH)};
@@ -160,12 +160,12 @@ function lpSky(){const U=SKYU,N=night?1:0;
   U.uSkyZen.value.setRGB(.06,.25,.86);U.uSkyHor.value.setRGB(.66,.72,1.);U.uSkyGlow.value.setRGB(1.05,.92,.9);U.uSunCol.value.setRGB(1.,.86,.66);
   U.uCloudLit.value.setRGB(1.08,1.05,1.02);U.uCloudShade.value.setRGB(.6,.64,.8);U.uSkyP.value.w=.2;           // only thin wisps in the dome: the cumulus are cards
   U.uFogQ.value.w=.16;scene.fog.color.setRGB(.66,.72,1.);scene.fog.density*=1.05;
-  sun.color.setRGB(1.,.9,.76);sun.intensity=3.4;hemiL.color.set(0xb4ccff);hemiL.groundColor.set(0xc9a27e);hemiL.intensity=1.35;
-  renderer.toneMappingExposure=.7;scene.environmentIntensity=.75;bloom.strength=.42;bloom.threshold=.8;bloom.radius=.5;
-  if(SKY.grade){const g=SKY.grade.uniforms;g.uSat.value=1.2;g.uCon.value=1.07;g.uWarm.value.set(1.03,1.,.95);g.uCool.value.set(.93,.98,1.07);g.uVig.value=.1}}
+  sun.color.setRGB(1.,.9,.76);sun.intensity=4;hemiL.color.set(0xe2e8ff);hemiL.groundColor.set(0xd0a882);hemiL.intensity=1.;
+  renderer.toneMappingExposure=.58;scene.environmentIntensity=.45;bloom.strength=.42;bloom.threshold=.8;bloom.radius=.5;
+  if(SKY.grade){const g=SKY.grade.uniforms;g.uSat.value=1.2;g.uCon.value=1.07;g.uWarm.value.set(1.03,1.,.95);g.uCool.value.set(.96,.99,1.04);g.uVig.value=.1}}
  else{hemiL.intensity*=1.15;bloom.strength=.6;U.uFogQ.value.w=.12;U.uSkyP.value.w=.12}
  if(LP.clouds){const m=LP.clouds.material.uniforms;if(N){m.uLit.value.setRGB(.06,.07,.11);m.uShade.value.setRGB(.025,.03,.05);m.uA.value=.75}else{m.uLit.value.setRGB(1.05,1.,.95);m.uShade.value.setRGB(.6,.63,.82);m.uA.value=1}}
- if(FN.pass)FN.pass.uniforms.uAmt.value=.6}                                                             // our grade above does most of the work
+ if(FN.pass)FN.pass.uniforms.uAmt.value=.3}                                                             // our grade above does most of the work
 function lpGtao(on){if(!gtao)return;if(on){if(!LP.gtao0)LP.gtao0={en:gtao.enabled,bi:gtao.blendIntensity};gtao.updateGtaoMaterial({radius:1.6,distanceExponent:1.3,thickness:1.6,scale:1.25,samples:12});gtao.blendIntensity=1;gtao.enabled=true}
  else if(LP.gtao0){gtao.updateGtaoMaterial({radius:1.2,distanceExponent:1.5,thickness:1.5,scale:1.1,samples:16});gtao.blendIntensity=LP.gtao0.bi;gtao.enabled=LP.gtao0.en;LP.gtao0=null}}
 function lpSet(on){if(on===LP.on)return;LP.on=on;
@@ -182,4 +182,6 @@ function lpSet(on){if(on===LP.on)return;LP.on=on;
 function lpBench(n=30){const gl_=renderer.getContext(),px=new Uint8Array(4);composer.render();gl_.readPixels(0,0,1,1,gl_.RGBA,gl_.UNSIGNED_BYTE,px);
  const t0=performance.now();for(let i=0;i<n;i++){composer.render();gl_.readPixels(0,0,1,1,gl_.RGBA,gl_.UNSIGNED_BYTE,px)}const ms=(performance.now()-t0)/n;
  renderer.info.autoReset=false;renderer.info.reset();renderer.render(scene,camera);const r={ms:+ms.toFixed(2),calls:renderer.info.render.calls,tris:renderer.info.render.triangles,programs:renderer.info.programs.length,lp:LP.on,q:LP.q,painted:LP.mats.size};renderer.info.autoReset=true;return r}
+// live tuning: LP.tune('plaster',{str:1.4,size:2,edge:.3,top:.1,base:1})
+LP.tune=function(cat,o){for(const [m,p] of LP.mats)if(p.cat===cat){const M=p.u.uLpM.value,A=p.u.uLpA.value;if(o.size)M.y=1/o.size;if(o.str!=null)A.x=o.str;if(o.base!=null)A.y=o.base;if(o.edge!=null)A.z=o.edge;if(o.top!=null)A.w=o.top}};
 window.lpBench=lpBench;window.LP=LP;
