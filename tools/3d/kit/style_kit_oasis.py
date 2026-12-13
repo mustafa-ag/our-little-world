@@ -140,6 +140,8 @@ class Bucket:
         return int(sum(len(i) for i in self.I))
 
 
+OBJS = []
+STATS = {}
 BAKE = {}       # material -> Bucket (game coords)
 PROTO = {}      # proto name -> {material -> Bucket} (module frame)
 INST = {}       # proto name -> list of (x,y,z,yaw,sx,sy,sz,grp,scheme,flag)
@@ -159,6 +161,40 @@ def _xf(parts, M, mapping):
         N2 = N @ NR.T
         N2 = N2 / np.maximum(np.linalg.norm(N2, axis=1, keepdims=True), 1e-9)
         yield m, P2, N2, UV, (I[:, ::-1] if flip else I)
+
+
+def mk_obj(name, b, matname, parent):
+    P = np.concatenate(b.P)
+    N = np.concatenate(b.N)
+    UV = np.concatenate(b.UV)
+    I = np.concatenate(b.I).astype(np.int64)
+    me = bpy.data.meshes.new('ko_' + name)
+    VB = np.stack([P[:, 0], -P[:, 2], P[:, 1]], 1)
+    me.vertices.add(len(VB))
+    me.vertices.foreach_set('co', VB.astype(np.float32).ravel())
+    me.loops.add(I.size)
+    me.loops.foreach_set('vertex_index', I.ravel().astype(np.int32))
+    me.polygons.add(len(I))
+    me.polygons.foreach_set('loop_start', (np.arange(len(I)) * 3).astype(np.int32))
+    me.polygons.foreach_set('loop_total', np.full(len(I), 3, np.int32))
+    uvl = me.uv_layers.new(name='UVMap')
+    LU = UV[I.ravel()]
+    uvl.data.foreach_set('uv', np.stack([LU[:, 0], 1 - LU[:, 1]], 1).astype(np.float32).ravel())
+    me.update(calc_edges=True)
+    me.validate(clean_customdata=False)
+    me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
+    LN = N[I.ravel()]
+    LNB = np.stack([LN[:, 0], -LN[:, 2], LN[:, 1]], 1)
+    try:
+        me.normals_split_custom_set([tuple(v) for v in LNB])
+    except Exception as ex:
+        STATS['normals_err'] = str(ex)
+    me.materials.append(get_mat(matname))
+    o = bpy.data.objects.new(name, me)
+    SC.collection.objects.link(o)
+    o.parent = parent
+    OBJS.append(o)
+    return o
 
 
 def bake(parts, M, mapping):
@@ -630,14 +666,61 @@ def sparse(parts, keep=3, grow=1.25):
     return out
 
 
-def trunk_lowpoly(parts):
-    return parts
+SKILLS = ROOT + '/tools/blender-skills/skills'
+
+
+def skill_decimate(parts, ratio):
+    """far-LOD geometry through the blender-skills make_lods tool (Decimate collapse): parts -> temp mesh -> LOD1 -> parts"""
+    import sys
+    sp = SKILLS + '/blender-game-optimization/scripts'
+    if not os.path.isdir(sp):
+        return parts
+    if sp not in sys.path:
+        sys.path.insert(0, sp)
+    import make_lods
+    out = []
+    for mn, P, N, UV, I in parts:
+        b = Bucket()
+        b.push(P, N, UV, I)
+        o = mk_obj('ko_dec_tmp', b, 'kt_plaster', None)
+        OBJS.remove(o)
+        try:
+            make_lods.run(objects=[o.name], mode='collapse', ratios=[ratio])
+            lod = bpy.data.objects.get(o.name + '_LOD1')
+            me = lod.data
+            me.calc_loop_triangles() if hasattr(me, 'calc_loop_triangles') else None
+            uvl = me.uv_layers.active.data
+            P2, N2, U2, I2 = [], [], [], []
+            for t in me.loop_triangles:
+                k = len(P2)
+                for li in t.loops:
+                    v = me.vertices[me.loops[li].vertex_index].co
+                    P2.append((v.x, v.z, -v.y))
+                    n = me.corner_normals[li].vector if hasattr(me, 'corner_normals') else me.loops[li].normal
+                    N2.append((n.x, n.z, -n.y))
+                    u = uvl[li].uv
+                    U2.append((u.x, 1 - u.y))
+                I2.append((k, k + 1, k + 2))
+            out.append((mn, np.array(P2, float), np.array(N2, float), np.array(U2, float), np.array(I2)))
+            bpy.data.objects.remove(lod, do_unlink=True)
+        except Exception as ex:
+            STATS['decimate_err'] = str(ex)[:200]
+            out.append((mn, P, N, UV, I))
+        bpy.data.objects.remove(o, do_unlink=True)
+    return out
+
+
+def tree_far(parts):
+    sp = sparse(parts, 6, 1.7)
+    bark = [p for p in sp if p[0] == 'Bark_NormalTree']
+    rest = [p for p in sp if p[0] != 'Bark_NormalTree']
+    return skill_decimate(bark, .2) + rest
 
 
 for k in ('CommonTree_3', 'CommonTree_4', 'CommonTree_5'):
     nm = 'tree' + k[-1]
-    P_kit(nm + 'f', sparse(NK(k), 6, 1.7), NATURE, near=200)
-    P_kit(nm, NK(k), NATURE, near=42, far=nm + 'f', Rf=140)
+    P_kit(nm + 'f', tree_far(NK(k)), NATURE, near=200)
+    P_kit(nm, NK(k), NATURE, near=34, far=nm + 'f', Rf=150)
 P_kit('bush', NK('Bush_Common'), NATURE, near=55, shadow=False)
 P_kit('bushf', NK('Bush_Common_Flowers'), NATURE, near=55, shadow=False)
 P_kit('flowers', NK('Flower_3_Group'), NATURE, near=40, shadow=False)
@@ -648,22 +731,21 @@ P_kit('fern', NK('Fern_1'), NATURE, near=40, shadow=False)
 
 
 # date palm (own): tapered trunk with leaf-base texture, 12 arched fronds (alpha cards), a few dates
-def palm_parts(H=7.0):
+def palm_parts(H=7.0, nf=12, segs=6, tseg=7, rings=8):
     out = []
     prof = []
-    for i in range(9):
-        t = i / 8
+    for i in range(rings + 1):
+        t = i / rings
         prof.append((.24 - .07 * t + .03 * (1 - t) ** 6, H * t))
-    out += lathe_parts('kp_trunk', prof, seg=7, tile=1.0)
-    out += lathe_parts('kp_trunk', [(.17, H - .02), (.28, H + .15), (.2, H + .45), (0, H + .55)], seg=7, tile=.6)
+    out += lathe_parts('kp_trunk', prof, seg=tseg, tile=1.0)
+    out += lathe_parts('kp_trunk', [(.17, H - .02), (.28, H + .15), (.2, H + .45), (0, H + .55)], seg=tseg, tile=.6)
     P, N, UV, I = [], [], [], []
-    for k in range(12):
-        a = k / 12 * 2 * pi + (.25 if k % 2 else 0)
+    for k in range(nf):
+        a = k / nf * 2 * pi + (.25 if k % 2 else 0)
         L = 3.4 if k % 2 else 3.0
         lift = .55 if k % 2 else .25
         da = np.array([cos(a), 0, sin(a)])
         side = np.array([-sin(a), 0, cos(a)])
-        segs = 6
         base = len(P)
         for s in range(segs + 1):
             t = s / segs
@@ -686,7 +768,8 @@ def palm_parts(H=7.0):
     return out
 
 
-P_parts('palm', palm_parts(), near=400)
+P_parts('palmf', palm_parts(nf=8, segs=3, tseg=5, rings=3), near=400)
+P_parts('palm', palm_parts(), near=70, far='palmf', Rf=400)
 
 # ---------------- the place ----------------
 D = json.load(open(os.path.join(KITD, 'nb_dump', 'dubai_oasis.json')))
@@ -1479,7 +1562,7 @@ def flat(mat, polys, y, tile):
 
 # paving over all the land (the game's land is one square), cut into 4 tiles for culling
 flat('kt_paving', [[[(-HF, -HF), (0, -HF), (0, 0), (-HF, 0)]], [[(0, -HF), (HF, -HF), (HF, 0), (0, 0)]],
-                   [[(-HF, 0), (0, 0), (0, HF), (-HF, HF)]], [[(0, 0), (HF, 0), (HF, HF), (0, HF)]]], 0.0, 2.8)
+                   [[(-HF, 0), (0, 0), (0, HF), (-HF, HF)]], [[(0, 0), (HF, 0), (HF, HF), (0, HF)]]], 0.0, 4.6)
 flat('kt_asphalt', C['roads'], .02, 7.0)
 flat('kt_grass', C['grass'], .035, 5.0)
 # kerbs: a bevelled stone kerb along every road outline (pavement side), not along the map border
@@ -1642,46 +1725,39 @@ stat('greenery')
 # ---------------- meshes ----------------
 root = bpy.data.objects.new('kit_oasis', None)
 SC.collection.objects.link(root)
-OBJS = []
 
 
-def mk_obj(name, b, matname, parent):
+CH = 2 * HF / 3
+
+
+def chunked(b):
+    """split a bucket's triangles into a 3 x 3 grid by triangle centre"""
     P = np.concatenate(b.P)
     N = np.concatenate(b.N)
     UV = np.concatenate(b.UV)
-    I = np.concatenate(b.I).astype(np.int64)
-    me = bpy.data.meshes.new('ko_' + name)
-    VB = np.stack([P[:, 0], -P[:, 2], P[:, 1]], 1)
-    me.vertices.add(len(VB))
-    me.vertices.foreach_set('co', VB.astype(np.float32).ravel())
-    me.loops.add(I.size)
-    me.loops.foreach_set('vertex_index', I.ravel().astype(np.int32))
-    me.polygons.add(len(I))
-    me.polygons.foreach_set('loop_start', (np.arange(len(I)) * 3).astype(np.int32))
-    me.polygons.foreach_set('loop_total', np.full(len(I), 3, np.int32))
-    uvl = me.uv_layers.new(name='UVMap')
-    LU = UV[I.ravel()]
-    uvl.data.foreach_set('uv', np.stack([LU[:, 0], 1 - LU[:, 1]], 1).astype(np.float32).ravel())
-    me.update(calc_edges=True)
-    me.validate(clean_customdata=False)
-    me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
-    LN = N[I.ravel()]
-    LNB = np.stack([LN[:, 0], -LN[:, 2], LN[:, 1]], 1)
-    try:
-        me.normals_split_custom_set([tuple(v) for v in LNB])
-    except Exception as ex:
-        STATS['normals_err'] = str(ex)
-    me.materials.append(get_mat(matname))
-    o = bpy.data.objects.new(name, me)
-    SC.collection.objects.link(o)
-    o.parent = parent
-    OBJS.append(o)
-    return o
+    I = np.concatenate(b.I)
+    c = P[I].mean(1)
+    gx = np.clip(((c[:, 0] + HF) // CH).astype(int), 0, 2)
+    gz = np.clip(((c[:, 2] + HF) // CH).astype(int), 0, 2)
+    out = []
+    for k in range(9):
+        sel = I[(gx + 3 * gz) == k]
+        if not len(sel):
+            continue
+        u, inv = np.unique(sel.ravel(), return_inverse=True)
+        nb = Bucket()
+        nb.push(P[u], N[u], UV[u], inv.reshape(-1, 3))
+        out.append((k, nb))
+    return out
 
 
 for m, b in BAKE.items():
-    mk_obj('bake_' + m, b, m, root)
-used = set(INST.keys()) | {'palm'}  # palms: placed by the game at its own palm spots
+    if b.tris() > 3000:
+        for k, nb in chunked(b):
+            mk_obj('bake_%s__c%d' % (m, k), nb, m, root)
+    else:
+        mk_obj('bake_' + m, b, m, root)
+used = set(INST.keys()) | {'palm', 'palmf'}  # palms: placed by the game at its own palm spots
 for pn in list(PDEF):
     if PDEF[pn]['far'] and pn in used:
         used.add(PDEF[pn]['far'])
