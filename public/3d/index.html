@@ -7039,6 +7039,8 @@ function fnhLoad(k,cb){if(FNH.g[k]){cb&&cb(FNH.g[k]);return}(FNH.wait[k]=FNH.wai
 function fnhBind(root,gltf){let host=null;root.traverse(o=>{if(o.isSkinnedMesh&&!o.userData.fnHero&&!host)host=o});if(!host)return null;
  let src=null;gltf.scene.updateMatrixWorld(true);gltf.scene.traverse(o=>{if(o.isSkinnedMesh&&!src)src=o});if(!src)return null;
  const pro=!!(src.material&&src.material.map);const geo=pro?fnhPrepPro(src.geometry.clone()):fnhPrep(src.geometry.clone());
+ // safety: a kit exported with Blender (z-up) vertices under the y-up rig node is turned into the host's mesh space
+ if(pro){geo.computeBoundingBox();const b=geo.boundingBox;if(b.max.z-b.min.z>1.&&b.max.y-b.min.y<1.)geo.applyMatrix4(new THREE.Matrix4().makeRotationX(-Math.PI/2))}
  // the kit's mesh space is the host's (both exported from the same rig in its bind pose): no transform
  const names=host.skeleton.bones.map(b=>b.name),map=src.skeleton.bones.map(b=>names.indexOf(b.name)),si=geo.attributes.skinIndex,sw=geo.attributes.skinWeight;
  const hips=Math.max(0,names.findIndex(n=>/Hips$/.test(n)));

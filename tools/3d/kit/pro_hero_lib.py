@@ -320,7 +320,8 @@ def export_glb(sc, o, arm, path, img_path, draco=True):
     img = bpy.data.images.load(img_path, check_existing=False); img.name = os.path.basename(path).replace('.glb', ''); t.image = img
     nt.links.new(t.outputs[0], b.inputs['Base Color']); nt.links.new(b.outputs[0], out.inputs[0]); b.inputs['Roughness'].default_value = .6
     me.materials.clear(); me.materials.append(m)
-    c.parent = arm; 
+    mw = c.matrix_world.copy(); c.parent = None; me.transform(mw); c.matrix_world = Matrix.Identity(4)   # vertices in world space, no node transform
+    c.parent = arm; c.matrix_parent_inverse = arm.matrix_world.inverted()
     if not any(md.type == 'ARMATURE' for md in c.modifiers):
         md = c.modifiers.new('arm', 'ARMATURE'); md.object = arm
     for ob in bpy.context.view_layer.objects: ob.select_set(False)

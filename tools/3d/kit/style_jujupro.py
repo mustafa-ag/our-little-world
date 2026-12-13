@@ -153,6 +153,7 @@ def shell(name, src, vmask, off, smooth=2, offs=None):
     oi = [v.index for v in bmb.verts]
     bmesh.ops.delete(bmb, geom=[v for v in bmb.verts if not v.link_faces], context='VERTS'); bmb.verts.ensure_lookup_table()
     # remember the source vertex of every shell vertex (for weights): via a float layer
+    for dl in list(bmb.verts.layers.deform.values()): bmb.verts.layers.deform.remove(dl)   # no stale weights (they index the body's groups)
     nm = bpy.data.meshes.new(name); bmb.to_mesh(nm); bmb.free()
     o = bpy.data.objects.new(name, nm); sc.collection.objects.link(o)
     # smooth the shell a little (no body detail under cloth), then push out
