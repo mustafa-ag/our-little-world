@@ -92,11 +92,29 @@ def norm(img, mean=.5):
 
 
 # ---------------------------------------------------------------- the 16 painted tiles
+def dabs(n, seed, L0, L1, amp, width=.35):
+    """soft painted brush dabs: short elongated strokes at random angles (tile-wrapped)"""
+    rr = np.random.default_rng(seed); out = np.zeros((S, S), np.float32)
+    for k in range(n):
+        cx, cy = rr.random(2); a = rr.random() * np.pi; L = L0 + (L1 - L0) * rr.random(); W = L * width
+        r = int((L + 2 / S) * S) + 2; ix, iy = int(cx * S), int(cy * S)
+        ys = (np.arange(iy - r, iy + r) % S); xs = (np.arange(ix - r, ix + r) % S)
+        gy, gx = np.meshgrid((np.arange(iy - r, iy + r) / S - cy), (np.arange(ix - r, ix + r) / S - cx), indexing='ij')
+        ca, sa = np.cos(a), np.sin(a); p_ = gx * ca + gy * sa; q_ = -gx * sa + gy * ca
+        d = (p_ / L) ** 2 + (q_ / W) ** 2
+        w = np.clip(1 - d, 0, 1) ** 1.5 * amp * (rr.random() * 2 - 1)
+        out[np.ix_(ys, xs)] += w
+    return out
+
+
 def t_plaster():
-    v = .5 + .07 * fbm(60, 4, 1) + .025 * pnoise(3, 2, (6, 1)) + .02 * pnoise(1.2, 3)
-    v += .05 * smooth(.6, 1.6, pnoise(20, 4)) * .6           # soft patches (lighter repaint)
-    v -= .05 * smooth(1.8, 2.6, pnoise(6, 5))                 # a few small darker smudges
-    return hue_var(rgb(v), .015, 6)
+    # painted render: soft blotchy repaint patches + short soft brush dabs + fine speckle
+    v = .5 + .08 * fbm(40, 4, 1)
+    v += .05 * (smooth(.3, 1.2, pnoise(16, 4)) - .5)
+    v += dabs(700, 8, .03, .08, .07)
+    v += .015 * pnoise(1, 3)
+    v -= .05 * smooth(1.9, 2.6, pnoise(5, 5))
+    return hue_var(rgb(v), .02, 6)
 
 
 def t_brick():

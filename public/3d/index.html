@@ -7160,9 +7160,9 @@ function lpWanted(){return typeof FN!=='undefined'&&FN.on&&(LP.where.includes('*
 function lpQuality(){return SKY.tier==='desktop'&&high?'high':'low'}
 
 // ---- painted material categories: [atlas layer, metres per tile, detail strength, mapping (0 triplanar, 1 slope), base darkening, edge light, top light]
-const LP_CAT={plaster:[0,3.2,.6,0,1,.16,.08],brick:[1,1.2,.95,0,1,.12,.08],stone:[2,2.4,.85,0,1,.16,.08],rooftile:[3,1.7,1,1,0,.12,.06],
- slate:[4,1.6,.9,1,0,.1,.06],wood:[5,1.4,.85,0,.6,.16,.08],paving:[6,2.6,.75,0,0,.06,0],asphalt:[7,4,.7,0,0,0,0],grass:[8,2.6,.85,0,0,0,0],
- sand:[9,4,.7,0,0,0,0],metal:[10,1.6,.5,0,.3,.28,.06],fabric:[11,1.1,.6,0,0,.12,.1],foliage:[12,1.3,1,0,0,.05,.3],ceramic:[13,1.2,.6,0,0,.1,.04],
+const LP_CAT={plaster:[0,2.6,1.5,0,1,.16,.08],brick:[1,1.2,1.2,0,1,.12,.08],stone:[2,2.4,1.2,0,1,.16,.08],rooftile:[3,1.7,1.3,1,0,.12,.06],
+ slate:[4,1.6,1.2,1,0,.1,.06],wood:[5,1.4,1.2,0,.6,.16,.08],paving:[6,2.6,1.1,0,0,.06,0],asphalt:[7,4,.9,0,0,0,0],grass:[8,2.6,1.1,0,0,0,0],
+ sand:[9,4,.9,0,0,0,0],metal:[10,1.6,.7,0,.3,.28,.06],fabric:[11,1.1,.8,0,0,.12,.1],foliage:[12,1.3,1.2,0,0,.05,.3],ceramic:[13,1.2,.6,0,0,.1,.04],
  cobble:[14,1.3,.85,0,0,.05,0],bark:[15,1,.9,0,0,.1,.1]};
 const LP_SKIP=/glass|lit\b|Lit$|glow|led\b|LED|lamp|bulb|sign|water|pool|sea\b|lake|flow|flower|^fl[A-Z]|skin|eye|lash|sky|cloud|lobby|fire|star|moon|beacon|screen|^win|cafeWarm|bloom|shopglass|mirror|dial|night/;
 const LP_RULES=[[/brick|stock|redb/i,'brick'],[/slate|shingle|lead/i,'slate'],[/roof|terra|tileR|^cr[A-C]/i,'rooftile'],
@@ -7262,17 +7262,17 @@ function lpCloudTex(){const W=1024,H=512,c=document.createElement('canvas');c.wi
   puffs.sort((a,b)=>b[1]-a[1]);// lower puffs first, upper ones painted over them
   x.save();x.beginPath();x.rect(ox,oy,cw,ch);x.clip();
   for(const [px,py,r] of puffs){const g=x.createRadialGradient(px-r*.25,py-r*.45,r*.1,px,py,r*1.02);
-   g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.55,'rgba(236,236,236,1)');g.addColorStop(.85,'rgba(150,150,150,1)');g.addColorStop(1,'rgba(120,120,120,1)');
+   g.addColorStop(0,'rgb(255,255,255)');g.addColorStop(.5,'rgb(240,240,240)');g.addColorStop(.8,'rgb(190,190,190)');g.addColorStop(1,'rgb(165,165,165)');
    x.fillStyle=g;x.beginPath();x.arc(px,py,r,0,7);x.fill()}
   // flat, shaded underside
   x.globalCompositeOperation='destination-out';x.fillStyle='#000';x.fillRect(ox,base,cw,ch);x.globalCompositeOperation='source-atop';
   const gb=x.createLinearGradient(0,base-ch*.3,0,base);gb.addColorStop(0,'rgba(90,90,90,0)');gb.addColorStop(1,'rgba(90,90,90,.75)');x.fillStyle=gb;x.fillRect(ox,oy,cw,ch);
   x.restore();x.globalCompositeOperation='source-over'}
  // soften the silhouette a touch
- const c2=document.createElement('canvas');c2.width=W;c2.height=H;const y=c2.getContext('2d');y.filter='blur(1.5px)';y.drawImage(c,0,0);
+ const c2=document.createElement('canvas');c2.width=W;c2.height=H;const y=c2.getContext('2d');y.filter='blur(.6px)';y.drawImage(c,0,0);
  const t=new THREE.CanvasTexture(c2);t.colorSpace=THREE.NoColorSpace;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;return t}
 function lpCloudsBuild(){const N=22,P=[],UV=[],I=[];let sd=11;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;const D=3200;
- for(let i=0;i<N;i++){const az=i/N*Math.PI*2+(R()-.5)*.22,el=THREE.MathUtils.degToRad(3+R()*R()*24),w=D*(.28+.3*R())*(1-el*.6),h=w*.5,k=Math.floor(R()*4);
+ for(let i=0;i<N;i++){const az=i/N*Math.PI*2+(R()-.5)*.22,el=THREE.MathUtils.degToRad(6+R()*26),w=D*(.34+.34*R())*(1-el*.5),h=w*.5,k=Math.floor(R()*4);
   const d=new THREE.Vector3(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az)),c=d.clone().multiplyScalar(D);
   const r=new THREE.Vector3(Math.cos(az),0,-Math.sin(az)),up=new THREE.Vector3().crossVectors(d,r).normalize().negate();if(up.y<0)up.negate();
   const b=P.length/3;for(const [sx,sy] of[[-1,-.2],[1,-.2],[1,.8],[-1,.8]]){P.push(c.x+r.x*sx*w/2+up.x*sy*h,c.y+r.y*sx*w/2+up.y*sy*h,c.z+r.z*sx*w/2+up.z*sy*h)}
@@ -7297,11 +7297,11 @@ void main(){vec4 t=texture2D(tC,vUv);if(t.a<.01)discard;vec3 d=normalize(vD);flo
 function lpSky(){const U=SKYU,N=night?1:0;
  if(!N){// a higher sun (same direction), deep-blue zenith, pale blue-lilac horizon = the haze colour
   const el=THREE.MathUtils.degToRad(40),a=Math.hypot(SKY.sun.x,SKY.sun.z)||1;SKY.sun.set(SKY.sun.x/a*Math.cos(el),Math.sin(el),SKY.sun.z/a*Math.cos(el)).normalize();U.uSunDir.value.copy(SKY.sun);sunDir.copy(SKY.sun);
-  U.uSkyZen.value.setRGB(.06,.25,.86);U.uSkyHor.value.setRGB(.66,.72,1.);U.uSkyGlow.value.setRGB(1.05,.92,.9);U.uSunCol.value.setRGB(1.,.86,.66);
+  U.uSkyZen.value.setRGB(.03,.26,1.25);U.uSkyHor.value.setRGB(.7,.8,1.12);U.uSkyGlow.value.setRGB(1.05,.92,.9);U.uSunCol.value.setRGB(1.,.86,.66);
   U.uCloudLit.value.setRGB(1.08,1.05,1.02);U.uCloudShade.value.setRGB(.6,.64,.8);U.uSkyP.value.w=.2;           // only thin wisps in the dome: the cumulus are cards
   U.uFogQ.value.w=.16;scene.fog.color.setRGB(.66,.72,1.);scene.fog.density*=1.05;
   sun.color.setRGB(1.,.9,.76);sun.intensity=4;hemiL.color.set(0xe2e8ff);hemiL.groundColor.set(0xd0a882);hemiL.intensity=1.;
-  renderer.toneMappingExposure=.58;scene.environmentIntensity=.45;bloom.strength=.42;bloom.threshold=.8;bloom.radius=.5;
+  renderer.toneMappingExposure=.58;scene.environmentIntensity=.45;bloom.strength=.36;bloom.threshold=.88;bloom.radius=.5;
   if(SKY.grade){const g=SKY.grade.uniforms;g.uSat.value=1.2;g.uCon.value=1.07;g.uWarm.value.set(1.03,1.,.95);g.uCool.value.set(.96,.99,1.04);g.uVig.value=.1}}
  else{hemiL.intensity*=1.15;bloom.strength=.6;U.uFogQ.value.w=.12;U.uSkyP.value.w=.12}
  if(LP.clouds){const m=LP.clouds.material.uniforms;if(N){m.uLit.value.setRGB(.06,.07,.11);m.uShade.value.setRGB(.025,.03,.05);m.uA.value=.75}else{m.uLit.value.setRGB(1.05,1.,.95);m.uShade.value.setRGB(.6,.63,.82);m.uA.value=1}}
@@ -7312,7 +7312,7 @@ function lpSet(on){if(on===LP.on)return;LP.on=on;
  if(on){LP.q=lpQuality();LP.U.uLpQ.value=LP.q==='high'?1:0;lpTexLoad();if(!LP.clouds)LP.clouds=lpCloudsBuild();scene.add(LP.clouds);lpGtao(LP.q==='high');LP.scanN=-1}
  else{if(LP.clouds)scene.remove(LP.clouds);lpGtao(false);for(const m of[...LP.mats.keys()])lookproUnpaint(m);if(FN.pass)FN.pass.uniforms.uAmt.value=1}
  SKY.envKey='';skyApply()}
-{const _sa=skyApply;skyApply=function(){_sa();try{if(LP.on){lpSky();SKY.envKey='';skyEnv();LP.env=true}else if(LP.env){LP.env=false;SKY.envKey='';skyEnv()}}catch(e){dbgNote('lookpro sky',e)}}}
+{const _sa=skyApply;skyApply=function(){_sa();try{if(LP.on){lpSky();const z=SKYU.uSkyZen.value.clone();if(!night)SKYU.uSkyZen.value.setRGB(.42,.5,.66);SKY.envKey='';skyEnv();SKYU.uSkyZen.value.copy(z);LP.env=true}else if(LP.env){LP.env=false;SKY.envKey='';skyEnv()}}catch(e){dbgNote('lookpro sky',e)}}}
 {const _lt=lookTick;lookTick=function(){_lt();try{const w=lpWanted();if(w!==LP.on)lpSet(w);
   if(LP.rimU)LP.rimU.uRimSunV.value.copy(sunDir).transformDirection(camera.matrixWorldInverse),LP.rimU.uRimDay.value=night?0:1;
   if(!LP.on)return;if(LP.clouds){LP.clouds.position.copy(camera.position);LP.clouds.rotation.y=performance.now()*2e-6}
