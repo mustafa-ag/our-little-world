@@ -7569,7 +7569,7 @@ function fnkOrigGeo(o){return o&&o.userData&&o.userData.fn0?o.userData.fn0.g:o&&
 // ---------- v20 phone: less to draw when Graphics = Fast (Look = Cartoon only; High, Bright and Realistic untouched) ----------
 // Everything here is shared by all places and only changes what is drawn, never what exists (collision, missions, paths):
 //  1. cars: light copies (models/kit_cars_lite_fn.glb, built by kit/cars_B/build_lite*.py) for traffic and parked cars, three
-//     levels. Juju's own car (mkCarV16) keeps the full model.
+//     levels. A car changes to the full-size model again as soon as Fast or the Cartoon look is off. Juju's own car (mkCarV16) keeps the full model.
 //  2. instanced sets: nothing is drawn outside the camera's own view (the v17 rule kept about 150 degrees; a phone held
 //     upright sees about 30). Within PH.keep metres everything stays, for shadows. Also covers the props of the places' models.
 //  3. trees and lamps get one more far copy; the far tree trunk uses the light trunk that people_v20.js skips.
@@ -7577,7 +7577,7 @@ function fnkOrigGeo(o){return o&&o.userData&&o.userData.fn0?o.userData.fn0.g:o&&
 //  5. people out of view are skipped.
 // phTick() runs right before every composer.render(), so camera cuts and test shots are always right.
 const PH={url:'models/kit_cars_lite_fn.glb',g:null,loading:false,on:false,keep:32,q0:null,cone:null,cam:new THREE.Vector3(1e9,0,0),f:new THREE.Vector3(),last:[9,9,9,0],
- root:null,rootT:0,ims:[],scan:0,kerb:null,cars:[15,48,1e9],trf:[15,48],spheres:new Set(),err:0};
+ root:null,rootT:0,sh:[0,0,0],ims:[],scan:0,kerb:null,cars:[15,48,1e9],trf:[15,48],spheres:new Set(),err:0};
 function phWant(){return !high&&typeof FN!=='undefined'&&FN.on&&FNK.on&&!!FNK.rules&&!!PH.g}
 function phLoad(){if(PH.g||PH.loading)return;PH.loading=true;gl.load(PH.url,s=>{try{const G={};s.scene.updateMatrixWorld(true);
   s.scene.traverse(o=>{if(!o.isMesh)return;const g=o.geometry;g.applyMatrix4(o.matrixWorld);
@@ -7591,6 +7591,9 @@ function phCone(){const c=camera,f=c.getWorldDirection(PH.f),fl=Math.hypot(f.x,f
  const tv=Math.tan(c.fov*Math.PI/360)/(c.zoom||1),pit=Math.atan2(Math.abs(f.y),fl)+Math.atan(tv);if(pit>1.35)return null;
  const a=Math.atan(tv*c.aspect/Math.cos(pit))+.14;if(a>1.45)return null;return{x:f.x/fl,z:f.z/fl,c:Math.cos(a),s:Math.sin(a)}}
 const phIn=(K,dx,dz,r)=>!K||Math.abs(dx*K.z-dz*K.x)*K.c-(dx*K.x+dz*K.z)*K.s<r;
+// something out of view whose shadow falls into view (low sun, tall palms): h = its height; the sun's shadow map reaches 60 m
+function phShade(K,dx,dz,r,h){const k=PH.sh[2]*h;for(let t=1;t<4;t++)if(phIn(K,dx+PH.sh[0]*k*t/3,dz+PH.sh[1]*k*t/3,r))return true;return false}
+function phSun(){let x=0,z=0,l=0;try{const s=sunDir;l=Math.hypot(s.x,s.z);if(l>.01){x=-s.x/l;z=-s.z/l}l=Math.min(6,l/Math.max(.05,s.y))}catch(e){}PH.sh=[x,z,l]}
 // ---- the shared LOD sets (parked cars, palms, trees, lamps, benches...) ----
 function phSet(S){const P=S.ph={g:S.lv.map(m=>m.geometry),d:S.dists.map(d=>d*.72),x:null},g0=S.im.geometry,F=FNK.g;
  for(const t in PH.g.T){const T=KC.T[t],L=PH.g.T[t];if(!T)continue;const k=g0===T.paint[0]?'paint':g0===T.full[0]?'full':null;
@@ -7608,10 +7611,10 @@ function phLods(){const c=camera.position,K=PH.cone;LODM.sets=LODM.sets.filter(S
  for(const S of LODM.sets){if(!S.ph)phSet(S);if(!S.im.visible)continue;
   // Downtown hides old kit lamps and palms standing on its own (one mesh at a time): hide the other levels with them
   if(S.lv.some(m=>m.userData.dtbDup===true)&&!S.lv.some(m=>m.userData.dtbDup===false)&&DTB.root){if(S.ph.x)S.ph.x.visible=false;for(const m of S.lv)if(m.count){m.count=0;S.cur.fill(-2)}continue}
-  if(S.ph.x)S.ph.x.visible=true;const M=S.M,n=S.n,cur=S.cur,P=S.ph,D=P.d,lv=P.x?[...S.lv,P.x]:S.lv,nl=lv.length,rr=S.r*1.15+.5,kp=wide?Math.max(PH.keep,S.vd):PH.keep;let ch=false;
+  if(S.ph.x)S.ph.x.visible=true;const M=S.M,n=S.n,cur=S.cur,P=S.ph,D=P.d,lv=P.x?[...S.lv,P.x]:S.lv,nl=lv.length,rr=S.r*1.15+.5,hh=Math.min(15,S.r),cs=S.im.castShadow,kp=wide?Math.max(PH.keep,S.vd):PH.keep;let ch=false;
   for(let i=0;i<n;i++){const dx=M[i*16+12]-c.x,dz=M[i*16+14]-c.z,dy=(M[i*16+13]-c.y)*.5,d=Math.sqrt(dx*dx+dz*dz+dy*dy);let L=-1;
    for(let k=0;k<nl;k++)if(d<D[k]*(cur[i]===k?1.1:1)){L=k;break}
-   if(L>=0&&d>kp&&(wide?K&&dx*K.x+dz*K.z<d*.22-S.r*1.6:!phIn(K,dx,dz,rr)))L=-1;
+   if(L>=0&&d>kp&&(wide?K&&dx*K.x+dz*K.z<d*.22-S.r*1.6:!phIn(K,dx,dz,rr)&&!(cs&&d<95&&phShade(K,dx,dz,rr,hh))))L=-1;
    if(L!==cur[i]){cur[i]=L;ch=true}}
   if(!ch)continue;
   for(let k=0;k<nl;k++){const a=lv[k].instanceMatrix.array,ca=S.C&&lv[k].instanceColor?lv[k].instanceColor.array:null;let m=0;
@@ -7626,14 +7629,14 @@ function phScan(){const t=performance.now();if(FNP.root===PH.root&&t-PH.scan<150
  if(PH.root)PH.root.traverse(o=>add(o,false));
  for(const o of cityGroup.children)if(o.isInstancedMesh&&mats.has(o.material)&&o.instanceMatrix.usage===THREE.StaticDrawUsage)add(o,true)}
 function phSnap(r){const im=r.im,n=r.n=im.count,g=im.geometry;r.M=new Float32Array(im.instanceMatrix.array.subarray(0,n*16));r.C=im.instanceColor?new Float32Array(im.instanceColor.array.subarray(0,n*3)):null;
- if(!g.boundingSphere)g.computeBoundingSphere();im.updateWorldMatrix(true,false);const e=im.matrixWorld.elements,b=g.boundingSphere,W=r.W=new Float32Array(n*3),_m=new THREE.Matrix4(),_v=new THREE.Vector3();r.cur=new Uint8Array(n).fill(1);
- for(let i=0;i<n;i++){_m.fromArray(r.M,i*16).premultiply(im.matrixWorld);_v.copy(b.center).applyMatrix4(_m);W[i*3]=_v.x;W[i*3+1]=_v.z;W[i*3+2]=b.radius*_m.getMaxScaleOnAxis()}}
+ if(!g.boundingSphere)g.computeBoundingSphere();im.updateWorldMatrix(true,false);const e=im.matrixWorld.elements,b=g.boundingSphere,W=r.W=new Float32Array(n*4),_m=new THREE.Matrix4(),_v=new THREE.Vector3();r.cur=new Uint8Array(n).fill(1);
+ for(let i=0;i<n;i++){_m.fromArray(r.M,i*16).premultiply(im.matrixWorld);_v.copy(b.center).applyMatrix4(_m);W[i*4]=_v.x;W[i*4+1]=_v.z;W[i*4+2]=b.radius*_m.getMaxScaleOnAxis();W[i*4+3]=Math.min(20,Math.max(0,_v.y)+W[i*4+2])}}
 function phInst(moved){const c=camera.position,K=PH.cone;
  for(const r of PH.ims){const im=r.im;if(r.off||!im.visible||!im.parent)continue;const fresh=im.instanceMatrix.version!==r.v||im.count!==r.c;
   if(fresh){if(r.v>=0&&++r.busy>30){r.off=true;im.userData.phSkip=1;continue}// something animates it every frame: leave it alone
    phSnap(r)}else{r.busy=0;if(!moved)continue}
   let ch=false;const W=r.W,cur=r.cur,n=r.n;
-  for(let i=0;i<n;i++){const dx=W[i*3]-c.x,dz=W[i*3+1]-c.z,rr=W[i*3+2],d=Math.sqrt(dx*dx+dz*dz),v=(d<PH.keep+rr||phIn(K,dx,dz,rr+.5))&&d<rr*700?1:0;if(v!==cur[i]){cur[i]=v;ch=true}}
+  for(let i=0;i<n;i++){const dx=W[i*4]-c.x,dz=W[i*4+1]-c.z,rr=W[i*4+2],d=Math.sqrt(dx*dx+dz*dz),v=(d<PH.keep+rr||phIn(K,dx,dz,rr+.5)||im.castShadow&&d<95&&phShade(K,dx,dz,rr+.5,W[i*4+3]))&&d<rr*700?1:0;if(v!==cur[i]){cur[i]=v;ch=true}}
   if(ch){const a=im.instanceMatrix.array,ca=r.C?im.instanceColor.array:null;let m=0;for(let i=0;i<n;i++)if(cur[i]){a.set(r.M.subarray(i*16,i*16+16),m*16);if(ca)ca.set(r.C.subarray(i*3,i*3+3),m*3);m++}
    im.count=m;im.instanceMatrix.needsUpdate=true;if(ca)im.instanceColor.needsUpdate=true}
   r.v=im.instanceMatrix.version;r.c=im.count}}
@@ -7675,14 +7678,15 @@ function phCarsOff(){const P=CARV.pool;if(!P||!P.byType)return;for(const t in P.
   phCone0();try{phCars(P)}catch(e){dbgNote('phone traffic',e);PH.err=2}}}
 function phCone0(){camera.updateMatrixWorld();PH.cone=phCone()}
 // ---- people: a sphere round each one, so the ones out of view are skipped ----
-function phPeople(){for(const g of PPL.list){const u=g.userData.ppl;if(!u)continue;for(const m of[u.mesh,u.m1]){if(!m||PH.spheres.has(m)||!m.isSkinnedMesh)continue;PH.spheres.add(m);m.updateWorldMatrix(true,false);
+function phPeople(){if(PH.pc!==cityGroup){PH.pc=cityGroup;for(const m of PH.spheres)if(!m.parent||!PPL.list.some(g=>g.userData.ppl&&(g.userData.ppl.mesh===m||g.userData.ppl.m1===m)))PH.spheres.delete(m)}
+ for(const g of PPL.list){const u=g.userData.ppl;if(!u)continue;for(const m of[u.mesh,u.m1]){if(!m||PH.spheres.has(m)||!m.isSkinnedMesh)continue;PH.spheres.add(m);m.updateWorldMatrix(true,false);
    const s=m.matrixWorld.getMaxScaleOnAxis()||1,v=new THREE.Vector3().setFromMatrixPosition(g.matrixWorld);v.y+=1;m.userData.phBS=m.boundingSphere;m.boundingSphere=new THREE.Sphere(m.worldToLocal(v),3.2/s);m.frustumCulled=true}}}
 function phPeopleOff(){for(const m of PH.spheres){m.frustumCulled=false;m.boundingSphere=m.userData.phBS||null}PH.spheres.clear()}
 // ---- on, off, every frame ----
 function phOff(){if(!PH.on)return;PH.on=false;for(const S of LODM.sets)phUnset(S);phInstOff();phKerbOff();phCarsOff();phPeopleOff();if(PH.q0!=null){LODM.q=PH.q0;PH.q0=null}lodUpdate(true)}
 function phOn(){PH.on=true;PH.q0=LODM.q;LODM.q=Math.min(LODM.q,.72);PH.last[3]=0}
 function phTick(){if(PH.err>1)return;if(!phWant()){if(PH.on)phOff();if(!high&&typeof FN!=='undefined'&&FN.on&&FNK.on&&FNK.rules)phLoad();return}
- if(!PH.on)phOn();phCone0();const c=camera.position,f=PH.f,l=PH.last,moved=!l[3]||Math.abs(c.x-PH.cam.x)+Math.abs(c.z-PH.cam.z)>1||Math.abs(c.y-PH.cam.y)>1.5||Math.abs(f.x-l[0])+Math.abs(f.y-l[1])+Math.abs(f.z-l[2])>.06||l[3]!==camera.fov*camera.aspect||l[4]!==LODM.sets.length||l[5]!==cityGroup;
+ if(!PH.on)phOn();phCone0();phSun();const c=camera.position,f=PH.f,l=PH.last,moved=!l[3]||Math.abs(c.x-PH.cam.x)+Math.abs(c.z-PH.cam.z)>1||Math.abs(c.y-PH.cam.y)>1.5||Math.abs(f.x-l[0])+Math.abs(f.y-l[1])+Math.abs(f.z-l[2])>.06||l[3]!==camera.fov*camera.aspect||l[4]!==LODM.sets.length||l[5]!==cityGroup;
  phScan();phInst(moved);if(!moved&&performance.now()-l[6]<500)return;PH.cam.copy(c);PH.last=[f.x,f.y,f.z,camera.fov*camera.aspect,LODM.sets.length,cityGroup,performance.now()];phLods();phKerbDraw();phPeople()}
 {const _lu=lodUpdate;lodUpdate=function(force){if(!PH.on)return _lu(force)}}
 {const _r=composer.render;composer.render=function(){try{phTick()}catch(e){PH.err=2;try{phOff()}catch(_){}dbgNote('phone',e)}return _r.apply(composer,arguments)}}
