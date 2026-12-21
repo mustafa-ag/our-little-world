@@ -7552,6 +7552,218 @@ fnPlace('abudhabi_noya',{url:'models/abudhabi_noya_fn.glb',
  hide(c){const t=c.userData.nbT;if(c.isLight||nbPalm(c)||nbIsLamp(c))return false;return t==='after_oldPost'||t==='roofDetail'},
  put(m){nbClear();nbPut(m)},undo(m){nbClear()}});
 
+// ---------- v21: Dubai Silicon Oasis, style B (21 Dec 2026) ----------
+// With Look = Cartoon, dubai_oasis loads models/oasis_B.glb (Blender scene oasis_B, kit/oasis_B/p*.py, exported by
+// p9_export.py) instead of dubai_oasis_fn.glb. Must load after neighbourhoods_v20.js (it re-registers the place) and
+// after dtb_v20.js (uses dtbParts, dtbLawn, DTB_GLOW). In the GLB, in GAME coordinates:
+//   osB_static_cNN    ground, SO2 with its lobby, the Saddle cafe, every building, in map squares, one primitive per material
+//   P_<kind>_<lod>    prop prototypes; spots in the extras of node osB_inst {kind:{d:[lod distances],s:[[x,y,z,a,sx,sy,sz]]}}
+// Hidden while it is in: everything the game's own build steps made for this place (nbT below) except lights.
+// Kept: parked cars, traffic, people, hearts, mission things. Palms stand on the game's own 0.7 m solids, so collision is
+// unchanged there; the flower beds and benches (new) get solids, removed again when the look changes.
+// Sun: from the east while it is in, so the front of SO2 is lit in the start view and the opening shot.
+const OSB={root:null,kinds:{},mats:[],night:-1,cam:new THREE.Vector3(1e9,0,1e9),dir:new THREE.Vector3(),az:[.93,-.36],el:36};
+const OSB_T={after_start:1,after_oldPost:1,roofDetail:1,after_roofDetail:1,placeSO2:1,streetV15:1,groundV16:1};
+const OSB_GLOW=Object.assign({},typeof DTB_GLOW!=='undefined'?DTB_GLOW:{},{osB_shops:[.10,.85],osB_villa0:[0,1.15],osB_villa1:[0,1.15],osB_villa2:[0,1.15],osB_sign:[.35,1.25],
+ dtB_shopfront:[.06,.62],dtB_shopwin:[.06,.62],dtB_towerglass:[0,.95],dtB_lobby:[.22,1.0],dtB_led:[.6,3],dtB_lampglow:[.3,3.2],osB_windowlit:[0,1.3]});
+const OSB_NIGHTDIM={dtB_towerglass:.35,osB_window:.5,dtB_shopwin:.6};
+const OSB_FAR={lamp:230,bush:210,bushf:210,ring:230,balc:170,table:90,tableb:90,chair:70,bin:120,bench:140,pot:120,potbase:120};
+// The plaza floor (dtB_promenade): slab tones, a grid of dark bands with small teal diamonds, a cream walk to SO2's door,
+// a star rosette where Juju starts, a frame round the cafe deck. Drawn in the shader from the ground position, so no triangles.
+const OSB_PZ={c:[-67.092,-40.517,.78729],cafe:[-60.636,8.261,-3.01]};
+function osbPlaza(mt){const L=a=>`vec2(${Math.cos(a).toFixed(6)},${Math.sin(a).toFixed(6)})`,v=a=>`vec2(${a[0].toFixed(3)},${a[1].toFixed(3)})`;
+ mt.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vOsP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOsP=(modelMatrix*vec4(transformed,1.)).xyz;');
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vOsP;
+float osH(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+float osN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(osH(i),osH(i+vec2(1,0)),f.x),mix(osH(i+vec2(0,1)),osH(i+vec2(1,1)),f.x),f.y);}
+vec2 osL(vec2 p,vec2 o,vec2 a){p-=o;return vec2(p.x*a.x-p.y*a.y,p.x*a.y+p.y*a.x);}
+float osB(float d,float w,float e){return 1.-smoothstep(w-e,w+e,abs(d));}// a line of half width w`).replace('#include <map_fragment>',`#include <map_fragment>
+if(vOsP.y<.1){vec2 q=osL(vOsP.xz,${v(OSB_PZ.c)},${L(OSB_PZ.c[2])}),k=osL(vOsP.xz,${v(OSB_PZ.cafe)},${L(OSB_PZ.cafe[2])});float e=max(length(fwidth(vOsP.xz))*.7,.006);
+ vec3 c=diffuseColor.rgb*(.80+.34*osN(q/7.))*(.93+.14*osH(floor(q/1.5)));
+ vec3 dk=vec3(.215,.125,.075),tl=vec3(.05,.17,.165),cr=vec3(.60,.49,.34),tc=vec3(.36,.155,.075);float far=1.-smoothstep(.25,1.2,e);
+ vec2 g=mod(q+vec2(3.,.4),6.)-3.;float ln=max(osB(g.x,.17,e),osB(g.y,.17,e))*far;c=mix(c,dk*1.5,ln*.85);
+ float dm=1.-smoothstep(.62-e,.62+e,abs(g.x)+abs(g.y));float d2=1.-smoothstep(.40-e,.40+e,abs(g.x)+abs(g.y));c=mix(c,dk,dm*far);c=mix(c,tl,d2*far);
+ float wk=(1.-smoothstep(2.6-e,2.6+e,abs(q.x)))*step(29.,q.y)*(1.-smoothstep(53.,53.1,q.y));vec2 h=mod(q,vec2(1.3,.65));float jt=max(osB(h.x-.65,.012,e),osB(h.y-.325,.012,e))*(1.-smoothstep(.01,.06,e));
+ c=mix(c,cr*(.86+.24*osH(floor(q/vec2(1.3,.65))))*(1.-.35*jt),wk);c=mix(c,dk,osB(abs(q.x)-2.75,.15,e)*step(29.,q.y)*step(q.y,53.1)*far);
+ vec2 r=q-vec2(0.,33.6);float R=length(r);if(R<4.4){vec2 a=abs(r),b=abs(vec2(r.x+r.y,r.x-r.y)*.70711);float s1=min(max(a.x,a.y),max(b.x,b.y));// two squares = an eight point star
+  c=mix(c,dk,1.-smoothstep(4.2-e,4.2+e,R));c=mix(c,cr*(.92+.16*osH(floor(vec2(atan(r.y,r.x)*3.82,R*1.6)))),1.-smoothstep(3.95-e,3.95+e,R));
+  c=mix(c,dk,1.-smoothstep(2.72-e,2.72+e,s1));c=mix(c,tl,1.-smoothstep(2.60-e,2.60+e,s1));c=mix(c,cr,1.-smoothstep(1.94-e,1.94+e,s1));c=mix(c,tc,1.-smoothstep(1.80-e,1.80+e,s1));c=mix(c,cr,1.-smoothstep(1.02-e,1.02+e,s1));c=mix(c,tl,1.-smoothstep(.62-e,.62+e,R));
+  vec2 t=mod(r,.42);float tj=max(osB(t.x-.21,.008,e),osB(t.y-.21,.008,e))*(1.-smoothstep(.008,.05,e));// laid from 42 cm stones
+  if(R<4.2)c*=(.74+.46*osH(floor(r/.42)+7.))*(.88+.24*osN(r*9.))*(1.-.4*tj);}
+ vec2 bx=abs(k-vec2(0.,8.1))-vec2(5.84,4.04);float cd=length(max(bx,0.))+min(max(bx.x,bx.y),0.);
+ c=mix(c,cr*(.88+.2*osH(floor(k/.8))),1.-smoothstep(1.35-e,1.35+e,cd));c=mix(c,dk,osB(cd-1.35,.13,e));c=mix(c,tl,osB(cd-.30,.12,e));
+ diffuseColor.rgb=c;}`)};
+ mt.customProgramCacheKey=()=>'osbPlaza';mt.needsUpdate=true}
+// the cafe's point light sat 30 cm under the awning and burned a spot into it: lower and further out while the B cafe is in
+function osbCafeLight(on){if(!on){const L=OSB.cl;if(L){L.l.position.copy(L.p);OSB.cl=null}return}
+ if(OSB.cl)return;const [x,z]=toWorld({x:OSB_PZ.cafe[0],z:OSB_PZ.cafe[1],rot:OSB_PZ.cafe[2]},0,8);const l=cityGroup.children.find(c=>c.isPointLight&&Math.hypot(c.position.x-x,c.position.z-z)<3.5);
+ if(l){OSB.cl={l,p:l.position.clone()};l.position.set(x,2.2,z)}}
+function osbHide(c){if(c.isLight)return false;return !!OSB_T[c.userData.nbT]}
+function osbPut(m){OSB.root=m;OSB.kinds={};OSB.mats=[];const seen=new Set(),protos={};let ins={};
+ m.traverse(o=>{if(o.userData&&o.userData.inst)try{ins=JSON.parse(o.userData.inst)}catch(e){dbgNote('oasis B',e)}});
+ for(const o of m.children.slice()){const p=/^P_([a-z]+)_(\d)$/.exec(o.name);if(p){(protos[p[1]]=protos[p[1]]||[])[+p[2]]=o;m.remove(o)}}
+ const add=mt=>{if(!seen.has(mt)){seen.add(mt);OSB.mats.push(mt)}};
+ m.traverse(o=>{if(!o.isMesh)return;add(o.material);const mt=o.material;
+  if(mt.transparent||/paving|promenade|asphalt|lawn|roadpaint|kerb|marble|deck|desert|sand|led|sign|lobby|rug|litpanel|soil/.test(mt.name))o.castShadow=false});
+ for(const k in protos)for(const p of protos[k])if(p)for(const c of dtbParts(p))add(c.material);
+ for(const mt of OSB.mats){const n=mt.name;
+  if(mt.color&&!mt.userData.dtbTone){mt.userData.dtbTone=1;const c=mt.color,l=Math.max(.2126*c.r+.7152*c.g+.0722*c.b,1e-3);
+   c.multiplyScalar(mt.metalness>.5?1:mt.vertexColors?.85:mt.map?.72:Math.min(1,.5/l))}
+  if(mt.clearcoat>0)mt.clearcoatRoughness=Math.max(mt.clearcoatRoughness||0,.35);
+  if(mt.transparent)mt.depthWrite=false;
+  if(/awning|forest/.test(n)){mt.roughness=.95;mt.envMapIntensity=.4}// the cafe's own light burned a hot spot into the awning
+  if(/glass|window|shopwin/.test(n))mt.envMapIntensity=.8;
+  if(mt.emissiveMap)mt.emissive.setRGB(1,1,1);else if(n==='osB_windowlit')mt.emissive.setRGB(1,.72,.38);
+  const nk=(typeof DTB_NIGHTK!=='undefined'?DTB_NIGHTK:{})[n];if(nk&&mt.emissiveMap){const t=mt.emissiveMap;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/nk,1/nk);t.needsUpdate=true}
+  if(n==='dtB_lawn')dtbLawn(mt);
+  if(n==='dtB_promenade')osbPlaza(mt);
+  if(n==='dtB_asphalt'){mt.roughness=1;mt.envMapIntensity=.25}// one grey from every side: no sky blue, no sun sheen
+  if(n==='osB_flat')mt.roughness=.85;
+  const g=OSB_GLOW[n];if(g)mt.emissiveIntensity=g[0]}
+ const q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0);
+ for(const k in ins){const P=protos[k];if(!P)continue;const S=ins[k].s,K={d:ins[k].d,far:OSB_FAR[k]||1e9,M:[],x:[],y:[],z:[],ims:[],r:k==='palm'?9:k==='lamp'?6:2};
+  for(const s of S){K.M.push(new THREE.Matrix4().compose(new THREE.Vector3(s[0],s[1],s[2]),q.setFromAxisAngle(Y,s[3]),new THREE.Vector3(s[4],s[5],s[6])));K.x.push(s[0]);K.y.push(s[1]);K.z.push(s[2])}
+  for(let l=0;l<P.length;l++){const parts=P[l]?dtbParts(P[l]):[];K.ims[l]=parts.map(c=>{c.updateWorldMatrix(true,false);const g=c.geometry.clone();g.applyMatrix4(c.matrixWorld);
+    const im=new THREE.InstancedMesh(g,c.material,S.length);im.count=0;im.frustumCulled=false;im.castShadow=l<2&&!c.material.transparent;im.receiveShadow=true;
+    im.userData.keepGeo=true;im.userData.phSkip=1;/*culled here, phone_v20 leaves it alone*/im.name='osB_'+k+'_'+l;m.add(im);return im})}
+  OSB.kinds[k]=K}
+ osbSolids(ins,true);osbCafeLight(true);OSB.night=-1;OSB.cam.set(1e9,0,1e9);osbTick();try{skyApply()}catch(e){}}
+// per-instance LOD, distance and view cull from the camera; refreshed when it has moved 1.5 m or turned ~3 degrees.
+// The view test is widened by 8 m plus the prop's size, so nothing pops at the edges and near shadows stay.
+const osbF=new THREE.Frustum(),osbPM=new THREE.Matrix4(),osbS=new THREE.Sphere(),osbD=new THREE.Vector3();
+function osbLod(){const c=camera.position;camera.getWorldDirection(osbD);
+ const hq=high?1.7:1,fa=camera.fov*camera.aspect;if(c.distanceToSquared(OSB.cam)<2.2&&osbD.dot(OSB.dir)>.9986&&hq===OSB.hq&&fa===OSB.fa)return;OSB.hq=hq;OSB.fa=fa;OSB.cam.copy(c);OSB.dir.copy(osbD);
+ camera.updateMatrixWorld();osbF.setFromProjectionMatrix(osbPM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+ for(const k in OSB.kinds){const K=OSB.kinds[k],n=K.ims.map(()=>0);
+  for(let i=0;i<K.M.length;i++){const d=Math.hypot(K.x[i]-c.x,K.z[i]-c.z);if(d>K.far*hq)continue;
+   if(d>16){osbS.center.set(K.x[i],K.y[i]+K.r*.5,K.z[i]);osbS.radius=K.r+8;if(!osbF.intersectsSphere(osbS))continue}
+   let l=0;while(l<K.d.length&&d>=K.d[l]*hq)l++;l=Math.min(l,K.ims.length-1);
+   for(const im of K.ims[l])im.setMatrixAt(n[l],K.M[i]);n[l]++}
+  K.ims.forEach((L,l)=>{for(const im of L){im.count=n[l];im.visible=n[l]>0;im.instanceMatrix.needsUpdate=true}})}}
+function osbSolids(ins,on){for(let i=blds.length-1;i>=0;i--)if(blds[i].osb)blds.splice(i,1);if(!on)return;
+ for(const [k,r,h] of [['bedbase',1.5,.6],['bench',.6,.9],['planter',.85,1.3]])for(const s of (ins[k]&&ins[k].s)||[]){const p=[];for(let i=0;i<8;i++){const a=i/8*Math.PI*2;p.push([s[0]+Math.cos(a)*r,s[2]+Math.sin(a)*r])}
+  blds.push({r:p,bb:[s[0]-r,s[2]-r,s[0]+r,s[2]+r],h,osb:1})}}
+function osbTick(){if(!OSB.root||FNP.root!==OSB.root)return;
+ if(!((OSB.f=(OSB.f||0)+1)%45))for(const c of cityGroup.children)if(c.visible&&c!==OSB.root&&osbHide(c)&&!(typeof MS!=='undefined'&&MS&&MS.objs&&MS.objs.includes&&MS.objs.includes(c))){c.visible=false;FNP.hidden.push(c)}
+ const n=night?1:0;if(n===OSB.night)return;OSB.night=n;
+ for(const mt of OSB.mats){const g=OSB_GLOW[mt.name];if(g)mt.emissiveIntensity=g[n];const k=OSB_NIGHTDIM[mt.name];
+  if(k){if(!mt.userData.cday)mt.userData.cday=mt.color.clone();mt.color.copy(mt.userData.cday);if(n)mt.color.multiplyScalar(k);
+   if(mt.userData.env0===undefined)mt.userData.env0=mt.envMapIntensity;mt.envMapIntensity=mt.userData.env0*(n?.35:1)}}}
+function osbUndo(){osbSolids(null,false);osbCafeLight(false);
+ try{if(OSB.root)OSB.root.traverse(o=>{if(o.isInstancedMesh&&/^osB_/.test(o.name)){o.geometry.dispose();o.dispose()}})}catch(e){dbgNote('oasis B',e)}
+ OSB.root=null;OSB.kinds={};OSB.mats=[];setTimeout(()=>{try{skyApply()}catch(e){}},0)}
+fnPlace('dubai_oasis',{url:'models/oasis_B.glb',hide:osbHide,put:osbPut,undo:osbUndo});
+{const _sa=skyApply;let was=false;skyApply=function(){const on=!!(OSB.root&&FNP.root===OSB.root&&LOC==='dubai_oasis');
+  if(on!==was){was=on;SKY.envKey=''}
+  if(!on)return _sa.apply(this,arguments);
+  const p=SKYPRE[skyRegion()];const keep=p.az,kel=p.el;p.az=OSB.az;p.el=OSB.el;try{return _sa.apply(this,arguments)}finally{p.az=keep;p.el=kel}}}
+{const _lt=lookTick;lookTick=function(){_lt();if(OSB.root)try{osbTick()}catch(e){dbgNote('oasis B',e)}}}
+// props placed right before every picture (after the camera is final), so camera cuts and fast turns never miss any
+{const _r=composer.render;composer.render=function(){if(OSB.root&&FNP.root===OSB.root)try{osbLod()}catch(e){dbgNote('oasis B',e)}return _r.apply(composer,arguments)}}
+
+// ---------- v20: Damac Lagoons (outside), style B (Dec 2026) ----------
+// With Look = Cartoon, dubai_damac loads models/damac_B.glb (Blender scene damac_B, tools/3d/kit/damac_B/p*.py) instead of
+// dubai_damac_fn.glb (kept). Loaded after neighbourhoods_v20.js, whose fnPlace('dubai_damac') this one replaces; that file is unchanged.
+// In the GLB, in GAME coordinates: dmB_g_<cell> the ground, dmB_mama_near/far Mama's house, P_<kind>_<lod> prototypes and
+// dmB_inst (extras: {kind:[[x,z,rot,scale]]}). Everything repeated is instanced here with a LOD and a view-cone test per instance.
+// Hidden while it is in: the old land, roads, street details, townhouses, umbrellas, bushes, Mama's old house, kit palms and lamps.
+// Kept: the lagoon water, Mama's porch light, parked cars, traffic, people, mission things and all collision (blds is not touched).
+const DMB={root:null,K:[],mats:[],night:-1,cam:new THREE.Vector3(1e9,0,1e9),dir:new THREE.Vector3(),near:null,far:null,foam:null,f:0,az:[-.93,-.37],el:36};
+const DMB_LOD={// switch distances, then the distance where it stops being drawn
+ housea:[19,62],houseb:[19,62],housec:[19,62],housed:[19,62],palm:[20,46,115],lamp:[20],parasol:[18],boug:[16],bush:[12,38],bushf:[12,38]};
+const DMB_CULL={lamp:190,boug:170,bush:130,bushf:130,parasol:260,palm:520};
+const DMB_GLOW={dmB_pane:[0,1.15],dmB_far:[0,1.1],dmB_glow:[.12,2.6]};
+const DMB_WALL=['#fffaf0','#ffefe4','#fff5dc','#ffffff','#ffe8da','#ecf6f2','#fff1ec','#fff7e6','#fff1dc'];
+const DMB_SHUT=['#1d7f8c','#2f6f9f','#4f8f5a','#1f5f86','#c9724a'];
+// the shutters' marker colour (magenta) is replaced by the instance colour; every other vertex colour stays as painted
+function dmbPaint(mt){mt.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
+#if defined(USE_INSTANCING_COLOR) && defined(USE_COLOR_ALPHA)
+ vColor.rgb=(color.r>.9&&color.g<.05&&color.b>.9)?instanceColor.rgb:color.rgb;
+#elif defined(USE_INSTANCING_COLOR) && defined(USE_COLOR)
+ vColor=(color.r>.9&&color.g<.05&&color.b>.9)?instanceColor.rgb:color.rgb;
+#endif`)};mt.customProgramCacheKey=()=>'dmbPaint';mt.needsUpdate=true}
+// large soft tone patches on the sand, so the tile does not repeat visibly across the desert
+function dmbSand(mt){mt.onBeforeCompile=sh=>{
+ sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vDmP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvDmP=(modelMatrix*vec4(transformed,1.)).xyz;');
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vDmP;
+float dmH(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float dmN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(dmH(i),dmH(i+vec2(1,0)),f.x),mix(dmH(i+vec2(0,1)),dmH(i+vec2(1,1)),f.x),f.y);}`)
+ .replace('#include <map_fragment>',`#include <map_fragment>
+{vec2 q=vDmP.xz;float n=dmN(q/34.)*.5+dmN(q/9.)*.3+dmN(q/2.3)*.2;diffuseColor.rgb*=.80+.36*n;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.04,.93,.82),smoothstep(.45,.8,dmN(q/17.+9.)));}`)};
+ mt.customProgramCacheKey=()=>'dmbSand';mt.needsUpdate=true}
+// wet sand: darker near the water, fading out over a wavy metre or two. aOff = metres from the shoreline, from DMC.rad
+function dmbWet(mt){dmbSand(mt);const f=mt.onBeforeCompile;mt.onBeforeCompile=sh=>{f(sh);sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute float aOff;varying float vOff;').replace('#include <begin_vertex>','#include <begin_vertex>\nvOff=aOff;');
+  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vOff;').replace('vec2 q=vDmP.xz;','vec2 q=vDmP.xz;float wet=1.-smoothstep(.2,2.3,vOff+(dmN(q*.55)-.5)*1.5+(dmN(q*2.1)-.5)*.4);diffuseColor.rgb*=mix(vec3(1.),vec3(.66,.60,.56),wet);')};
+ mt.customProgramCacheKey=()=>'dmbWet'}
+function dmbOff(c){const g=c.geometry;if(g.attributes.aOff||!DMC||!DMC.rad)return;const p=g.attributes.position,a=new Float32Array(p.count),v=new THREE.Vector3(),C=DMC.c;c.updateWorldMatrix(true,false);
+ for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(c.matrixWorld);const x=v.x-C[0],z=v.z-C[1];a[i]=Math.hypot(x,z)-DMC.rad(Math.atan2(z,x))}g.setAttribute('aOff',new THREE.BufferAttribute(a,1))}
+// foam: lacy bubbles that thin out, not a flat white ribbon
+function dmbFoam(mt){dmbSand(mt);const f=mt.onBeforeCompile;mt.onBeforeCompile=sh=>{f(sh);sh.fragmentShader=sh.fragmentShader.replace(/\{vec2 q=vDmP\.xz;float n=[\s\S]*?\)\)\);\}/,
+ '{vec2 q=vDmP.xz;float a=1.-abs(dmN(q*2.6)-.5)*2.,b=1.-abs(dmN(q*7.3+5.)-.5)*2.;diffuseColor.a*=clamp(smoothstep(.62,.95,a)*.9+smoothstep(.70,.98,b)*.8,0.,1.)*(.55+.45*dmN(q*.35));}')};
+ mt.customProgramCacheKey=()=>'dmbFoam'}
+function dmbHide(c){const t=c.userData.nbT;if(c.isLight||(typeof DMC!=='undefined'&&DMC&&c===DMC.wmesh))return false;
+ if(nbPalm(c)||nbIsLamp(c)||c.name==='style_dubai_damac')return true;
+ if(t==='placeDamac')return c.isMesh||c.name==='mama_house';
+ return t==='after_start'||t==='after_roofDetail'||t==='streetV15'||t==='groundV16'}
+function dmbPut(m){nbClear();NB.mats=[];DMB.root=m;DMB.K=[];DMB.mats=[];DMB.near=DMB.far=DMB.foam=null;const seen=new Set(),P={};let ins={};
+ m.traverse(o=>{if(o.userData&&o.userData.inst)ins=JSON.parse(o.userData.inst)});
+ const parts=o=>{const L=[];o.traverse(c=>{if(c.isMesh){L.push(c);if(!seen.has(c.material)){seen.add(c.material);DMB.mats.push(c.material)}}});return L};
+ for(const o of m.children.slice()){const p=/^P_([a-z]+)_(\d)$/.exec(o.name);if(p){(P[p[1]]=P[p[1]]||[])[+p[2]]=parts(o);m.remove(o);continue}
+  for(const c of parts(o)){if(/^dmB_g_/.test(o.name)){c.castShadow=false;if(c.material.name==='dmB_foam')DMB.foam=c;if(/_(wet)?sand$/.test(c.material.name)){dmbOff(c);c.userData.dmSand=1}}}
+  if(o.name==='dmB_mama_near')DMB.near=o;if(o.name==='dmB_mama_far')DMB.far=o}
+{const s=DMB.mats.find(x=>x.name==='dmB_sand');if(s)m.traverse(o=>{if(o.isMesh&&o.userData.dmSand)o.material=s})}// one sand: the shader does the wet part
+ for(const mt of DMB.mats){const n=mt.name;if(!mt.userData.dmbTone){mt.userData.dmbTone=1;// colours were set under Blender's view transform: the game's sun is stronger
+   mt.color.multiplyScalar(n==='dmB_paint'||n==='dmB_leaf'?.85:n==='dmB_foam'?.9:n==='dmB_far'?.78:n==='dmB_lawn'?1.12:n==='dmB_asphalt'?1.7:n==='dmB_plaster'||n==='dmB_hplaster'?.80:.74);
+   if(/desert|sand/.test(n)){mt.color.multiply(new THREE.Color(.90,.98,1.16))}// less orange under the warm sun
+   if(n==='dmB_pane'){mt.envMapIntensity=.6;mt.roughness=.2}
+   if(n==='dmB_lawn')dtbLawn(mt);if(n==='dmB_paint')dmbPaint(mt);if(n==='dmB_desert')dmbSand(mt);if(n==='dmB_sand')dmbWet(mt);
+   if(n==='dmB_foam'){mt.depthWrite=false;mt.polygonOffset=true;mt.polygonOffsetFactor=-9;dmbFoam(mt)}
+   if(n==='dmB_asphalt')mt.color.multiply(new THREE.Color(2.3,1.72,1.0));
+   if(mt.emissiveMap)mt.emissive.setRGB(1,.92,.8)}
+  const g=DMB_GLOW[n];if(g)mt.emissiveIntensity=g[0]}
+ if(P.boug&&P.bushf&&P.bushf[1])P.boug[1]=P.bushf[1].map(c=>{const o=new THREE.Mesh(c.geometry,c.material);o.scale.set(1.55,1.35,1.55);return o});// its own far shape looked like shards
+ const q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),wall=DMB_WALL.map(c=>new THREE.Color(c)),shut=DMB_SHUT.map(c=>new THREE.Color(c));
+ for(const k in ins){const pr=P[k],S=ins[k];if(!pr)continue;const house=/^house/.test(k);
+  const K={k,d:DMB_LOD[k]||[],cull:DMB_CULL[k]||1e9,r:house?9:k==='palm'?6:3,S,M:S.map(s=>new THREE.Matrix4().compose(new THREE.Vector3(s[0],0,s[1]),q.setFromAxisAngle(Y,s[2]),new THREE.Vector3(s[3],s[3],s[3]))),L:[]};
+  if(house){const h=(s,a)=>Math.abs(Math.sin(s[0]*a+s[1]*78.233)*43758.5453)%1;K.w=S.map(s=>wall[Math.floor(h(s,12.9898)*wall.length)]);K.s=S.map(s=>shut[Math.floor(h(s,39.425)*shut.length)])}
+  K.L=pr.map((ps,l)=>ps.map(c=>{c.updateWorldMatrix(true,false);const g=c.geometry.clone();g.applyMatrix4(c.matrixWorld);const im=new THREE.InstancedMesh(g,c.material,S.length);
+   im.count=0;im.frustumCulled=false;im.receiveShadow=true;im.castShadow=l<(house?2:k==='palm'?3:1);im.userData.keepGeo=im.userData.phSkip=true;/* culled here, not by phone_v20.js */im.name='dmB_'+k+'_'+l;
+   const n=c.material.name;im.userData.col=house?(n==='dmB_hplaster'||n==='dmB_far'?K.w:n==='dmB_paint'?K.s:null):null;
+   if(im.userData.col)im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(S.length*3).fill(1),3);m.add(im);return im}));
+  DMB.K.push(K)}
+ scene.onBeforeRender=(r,s,cam)=>{if(cam===camera&&DMB.root)dmbLod(false)};// also right when a cutscene cuts to another camera spot
+ DMB.cam.set(1e9,0,1e9);DMB.night=-1;dmbTick();try{skyApply()}catch(e){}}
+// which shape each instance gets, from the camera: refreshed when it has moved 1.5 m or turned a little (the cone has a margin for that)
+const _dmV=new THREE.Vector3();
+function dmbLod(force){const c=camera.position;camera.getWorldDirection(_dmV);
+ const dx=c.x-DMB.cam.x,dz=c.z-DMB.cam.z;if(!force&&dx*dx+dz*dz+Math.abs(c.y-DMB.cam.y)<2.2&&_dmV.dot(DMB.dir)>.995)return;DMB.cam.copy(c);DMB.dir.copy(_dmV);
+ const hv=camera.fov*Math.PI/360,half=Math.atan(Math.tan(hv)*Math.hypot(1,camera.aspect))+.14,fl=Math.hypot(_dmV.x,_dmV.z);
+ const cone=fl>.35&&half<1.35,cs=Math.cos(Math.min(1.5,half/Math.max(fl,.6))),ux=_dmV.x/(fl||1),uz=_dmV.z/(fl||1),up=Math.max(0,c.y-12);
+ for(const K of DMB.K){const n=K.L.map(()=>0),col=K.w;
+  for(let i=0;i<K.S.length;i++){const s=K.S[i],x=s[0]-c.x,z=s[1]-c.z,d=Math.hypot(x,z,up);if(d>K.cull)continue;
+   if(cone&&d>28+K.r){const h=Math.hypot(x,z);if(x*ux+z*uz<cs*h-K.r)continue}
+   let l=0;while(l<K.d.length&&d>=K.d[l])l++;l=Math.min(l,K.L.length-1);
+   for(const im of K.L[l]){im.setMatrixAt(n[l],K.M[i]);if(im.userData.col)im.setColorAt(n[l],im.userData.col[i])}n[l]++}
+  K.L.forEach((L,l)=>{for(const im of L){im.count=n[l];im.visible=n[l]>0;im.instanceMatrix.clearUpdateRanges();im.instanceMatrix.addUpdateRange(0,n[l]*16);im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true}})}
+ if(DMB.near&&DMB.far&&DMC&&DMC.mama){const b=Math.hypot(c.x-DMC.mama.x,c.z-DMC.mama.z,up)<55;DMB.near.visible=b;DMB.far.visible=!b}}
+function dmbTick(){if(!DMB.root||FNP.root!==DMB.root)return;dmbLod(false);
+ if(!((++DMB.f)%45))for(const c of cityGroup.children)if(c.visible&&c!==DMB.root&&(c.isInstancedMesh||c.name==='style_dubai_damac')&&dmbHide(c)){c.visible=false;FNP.hidden.push(c)}// kit sets that arrive late
+ if(DMB.foam)DMB.foam.material.opacity=.50+.14*Math.sin(performance.now()/1000*.9);
+ const n=night?1:0;if(n===DMB.night)return;DMB.night=n;
+ dmbWater(n?.24:.05);// a mirror-smooth lagoon turned Mama's porch light into one blinding spot (a square after the bloom)
+ for(const mt of DMB.mats){const g=DMB_GLOW[mt.name];if(g)mt.emissiveIntensity=g[n]}}
+function dmbWater(r){if(typeof DMC!=='undefined'&&DMC&&DMC.wmesh)DMC.wmesh.material.roughness=r}
+function dmbUndo(){dmbWater(.05);scene.onBeforeRender=()=>{};try{if(DMB.root)DMB.root.traverse(o=>{if(o.isInstancedMesh&&/^dmB_/.test(o.name)){o.geometry.dispose();o.dispose()}})}catch(e){dbgNote('damac B',e)}
+ DMB.root=null;DMB.K=[];DMB.mats=[];DMB.near=DMB.far=DMB.foam=null;nbClear();setTimeout(()=>{try{skyApply()}catch(e){}},0)}
+fnPlace('dubai_damac',{url:(typeof AS!=='undefined'&&AS.dmb)||'models/damac_B.glb',hide:dmbHide,put:dmbPut,undo:dmbUndo});
+// Damac's own sun while it is in: over the lagoon, 36 degrees up, on the front of Mama's house
+{const _sa=skyApply;let was=false;skyApply=function(){const on=!!(DMB.root&&FNP.root===DMB.root&&LOC==='dubai_damac');
+  if(on!==was){was=on;SKY.envKey=''}if(!on)return _sa.apply(this,arguments);
+  const p=SKYPRE[skyRegion()],a=p.az,e=p.el;p.az=DMB.az;p.el=DMB.el;try{return _sa.apply(this,arguments)}finally{p.az=a;p.el=e}}}
+{const _lt=lookTick;lookTick=function(){_lt();if(DMB.root)try{dmbTick()}catch(e){dbgNote('damac B',e)}}}
+
 // ---------- v20 people: the things that appear in every place, in the Cartoon look (Menu → Look = Cartoon) ----------
 // Swapped in globally while FN.on, restored by fnSet(false); Bright and Realistic are untouched.
 //  - NPCs: models/kit_people_fn.glb (tools/3d/kit/style_people_fn.py): chunky toy bodies with big heads and glossy eyes,
@@ -7709,6 +7921,133 @@ function fnkToon(on){const seen=new Set();
 {const _lt=lookTick;lookTick=function(){_lt();try{if(FN.on){const t=performance.now();if(t-FNT.t>400){FNT.t=t;fnkToon(true)}}else if(FNT.list.size)fnkToon(false)}catch(e){}}}
 // for other places' hide(): the geometry an object was built with, even while the cartoon twin is swapped in
 function fnkOrigGeo(o){return o&&o.userData&&o.userData.fn0?o.userData.fn0.g:o&&o.geometry}
+
+// ---------- v20 phone: less to draw when Graphics = Fast (Look = Cartoon only; High, Bright and Realistic untouched) ----------
+// Everything here is shared by all places and only changes what is drawn, never what exists (collision, missions, paths):
+//  1. cars: light copies (models/kit_cars_lite_fn.glb, built by kit/cars_B/build_lite*.py) for traffic and parked cars, three
+//     levels. A car changes to the full-size model again as soon as Fast or the Cartoon look is off. Juju's own car (mkCarV16) keeps the full model.
+//  2. instanced sets: nothing is drawn outside the camera's own view (the v17 rule kept about 150 degrees; a phone held
+//     upright sees about 30). Within PH.keep metres everything stays, for shadows. Also covers the props of the places' models.
+//  3. trees and lamps get one more far copy; the far tree trunk uses the light trunk that people_v20.js skips.
+//  4. kerbs (one 100k triangle mesh per town): only the part in view, straight runs merged from 45 m, none past 190 m.
+//  5. people out of view are skipped.
+// phTick() runs right before every composer.render(), so camera cuts and test shots are always right.
+const PH={url:'models/kit_cars_lite_fn.glb',g:null,loading:false,on:false,keep:32,q0:null,cone:null,cam:new THREE.Vector3(1e9,0,0),f:new THREE.Vector3(),last:[9,9,9,0],
+ root:null,rootT:0,sh:[0,0,0],ims:[],scan:0,kerb:null,cars:[15,48,1e9],trf:[15,48],spheres:new Set(),err:0};
+function phWant(){return !high&&typeof FN!=='undefined'&&FN.on&&FNK.on&&!!FNK.rules&&!!PH.g}
+function phLoad(){if(PH.g||PH.loading)return;PH.loading=true;gl.load(PH.url,s=>{try{const G={};s.scene.updateMatrixWorld(true);
+  s.scene.traverse(o=>{if(!o.isMesh)return;const g=o.geometry;g.applyMatrix4(o.matrixWorld);
+   if(/_paint_/.test(o.name)){for(const k of['uv','uv1','color'])if(g.attributes[k])g.deleteAttribute(k);g.userData.keep=1;g.computeBoundingSphere()}else kitPrep(g);G[o.name]=g});
+  G.T={};for(const t of['sedan','suv','hatch','coupe']){const T=FNK.Tf&&FNK.Tf[t]||KC.T[t]||kcT(t),R={paint:[],full:[],detail:G['lite_'+t+'_detail_0'],wheel:G.litewheel_0};
+   for(let l=0;l<3;l++){R.paint[l]=G['lite_'+t+'_paint_'+l];R.full[l]=kitMerge([G['lite_'+t+'_detail_'+l],...[0,1,2,3].map(i=>kitXf(G['litewheel_'+l],T.wm(i)))]);R.full[l].userData.keep=1}
+   G.T[t]=R}
+  PH.g=G}catch(e){dbgNote('phone kit',e)}PH.loading=false},undefined,e=>{console.warn('phone kit',e);PH.err=1})}// no file: Fast works as before (loading stays true: no retry)
+// ---- what the camera sees, seen from above: a wedge a bit wider than the screen ----
+function phCone(){const c=camera,f=c.getWorldDirection(PH.f),fl=Math.hypot(f.x,f.z);if(Math.abs(f.y)>.75||fl<.1)return null;
+ const tv=Math.tan(c.fov*Math.PI/360)/(c.zoom||1),pit=Math.atan2(Math.abs(f.y),fl)+Math.atan(tv);if(pit>1.35)return null;
+ const a=Math.atan(tv*c.aspect/Math.cos(pit))+.14;if(a>1.45)return null;return{x:f.x/fl,z:f.z/fl,c:Math.cos(a),s:Math.sin(a)}}
+const phIn=(K,dx,dz,r)=>!K||Math.abs(dx*K.z-dz*K.x)*K.c-(dx*K.x+dz*K.z)*K.s<r;
+// something out of view whose shadow falls into view (low sun, tall palms): h = its height; the sun's shadow map reaches 60 m
+function phShade(K,dx,dz,r,h){const k=PH.sh[2]*h;for(let t=1;t<4;t++)if(phIn(K,dx+PH.sh[0]*k*t/3,dz+PH.sh[1]*k*t/3,r))return true;return false}
+function phSun(){let x=0,z=0,l=0;try{const s=sunDir;l=Math.hypot(s.x,s.z);if(l>.01){x=-s.x/l;z=-s.z/l}l=Math.min(6,l/Math.max(.05,s.y))}catch(e){}PH.sh=[x,z,l]}
+// ---- the shared LOD sets (parked cars, palms, trees, lamps, benches...) ----
+function phSet(S){const P=S.ph={g:S.lv.map(m=>m.geometry),d:S.dists.map(d=>d*.72),x:null},g0=S.im.geometry,F=FNK.g;
+ for(const t in PH.g.T){const T=KC.T[t],L=PH.g.T[t];if(!T)continue;const k=g0===T.paint[0]?'paint':g0===T.full[0]?'full':null;
+  if(k&&S.lv.length===3){S.lv.forEach((m,i)=>m.geometry=L[k][i]);P.d=PH.cars;return}}
+ const far=(g,d)=>{if(!g||S.lv.length!==3)return;const m=new THREE.InstancedMesh(g,S.lv[2].material,S.n);m.castShadow=false;m.receiveShadow=S.im.receiveShadow;m.userData.keepGeo=true;m.userData.lod=1;m.frustumCulled=false;m.count=0;
+  if(S.C)m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(S.n*3),3);S.im.add(m);P.x=m;P.d=d};
+ if(g0===F.tree_crown_0)far(PH.g.lite_tree_crown_3,[29,83,150,1e9]);
+ else if(g0===F.tree_trunk_0&&S.lv[2])S.lv[2].geometry=F.tree_trunk_2;
+ else if(g0===F.lamp_mod_0)far(PH.g.lite_lamp_mod_3,[17,50,95,1e9]);
+ else if(g0===F.lamp_old_0)far(PH.g.lite_lamp_old_3,[17,50,95,1e9])}
+function phUnset(S){const P=S.ph;if(!P)return;S.lv.forEach((m,i)=>m.geometry=P.g[i]);if(P.x){S.im.remove(P.x);P.x.dispose()}S.ph=null;S.cur.fill(-2)}
+function phLods(){const c=camera.position,K=PH.cone;LODM.sets=LODM.sets.filter(S=>{let o=S.im;while(o.parent)o=o.parent;return o===scene});
+ // Downtown compares old kit palms with its own by looking at the drawn ones: leave the wide rule on until it has
+ const wide=typeof DTB!=='undefined'&&DTB.root&&performance.now()-PH.rootT<4000;
+ for(const S of LODM.sets){if(!S.ph)phSet(S);if(!S.im.visible)continue;
+  // Downtown hides old kit lamps and palms standing on its own (one mesh at a time): hide the other levels with them
+  if(S.lv.some(m=>m.userData.dtbDup===true)&&!S.lv.some(m=>m.userData.dtbDup===false)&&DTB.root){if(S.ph.x)S.ph.x.visible=false;for(const m of S.lv)if(m.count){m.count=0;S.cur.fill(-2)}continue}
+  if(S.ph.x)S.ph.x.visible=true;const M=S.M,n=S.n,cur=S.cur,P=S.ph,D=P.d,lv=P.x?[...S.lv,P.x]:S.lv,nl=lv.length,rr=S.r*1.15+.5,hh=Math.min(15,S.r),cs=S.im.castShadow,kp=wide?Math.max(PH.keep,S.vd):PH.keep;let ch=false;
+  for(let i=0;i<n;i++){const dx=M[i*16+12]-c.x,dz=M[i*16+14]-c.z,dy=(M[i*16+13]-c.y)*.5,d=Math.sqrt(dx*dx+dz*dz+dy*dy);let L=-1;
+   for(let k=0;k<nl;k++)if(d<D[k]*(cur[i]===k?1.1:1)){L=k;break}
+   if(L>=0&&d>kp&&(wide?K&&dx*K.x+dz*K.z<d*.22-S.r*1.6:!phIn(K,dx,dz,rr)&&!(cs&&d<95&&phShade(K,dx,dz,rr,hh))))L=-1;
+   if(L!==cur[i]){cur[i]=L;ch=true}}
+  if(!ch)continue;
+  for(let k=0;k<nl;k++){const a=lv[k].instanceMatrix.array,ca=S.C&&lv[k].instanceColor?lv[k].instanceColor.array:null;let m=0;
+   for(let i=0;i<n;i++)if(cur[i]===k){for(let j=0;j<16;j++)a[m*16+j]=M[i*16+j];if(ca){ca[m*3]=S.C[i*3];ca[m*3+1]=S.C[i*3+1];ca[m*3+2]=S.C[i*3+2]}m++}
+   lv[k].count=m;lv[k].instanceMatrix.needsUpdate=true;if(ca)lv[k].instanceColor.needsUpdate=true}}}
+// ---- the props of the place's own Cartoon model, and the shared street pieces that have no LOD set ----
+// Owners (dtbLod, nbLayout...) may rewrite a mesh's list at any time: a changed version means a new full list.
+function phScan(){const t=performance.now();if(FNP.root===PH.root&&t-PH.scan<1500)return;if(FNP.root!==PH.root){PH.root=FNP.root;PH.rootT=t;PH.ims=PH.ims.filter(r=>r.mine)}
+ PH.scan=t;const have=new Set(PH.ims.map(r=>r.im)),mats=new Set(Object.values(MATS||{}));
+ const add=(im,mine)=>{if(!im.isInstancedMesh||have.has(im)||im.userData.lod||im.userData.phSkip||im.instanceMatrix.count<6)return;const g=im.geometry,tr=(g.index?g.index.count:g.attributes.position.count)/3;
+  if(tr*im.instanceMatrix.count<1200)return;PH.ims.push({im,mine,v:-1,c:-1,n:0,M:null,C:null,W:null,busy:0})};
+ if(PH.root)PH.root.traverse(o=>add(o,false));
+ for(const o of cityGroup.children)if(o.isInstancedMesh&&mats.has(o.material)&&o.instanceMatrix.usage===THREE.StaticDrawUsage)add(o,true)}
+function phSnap(r){const im=r.im,n=r.n=im.count,g=im.geometry;r.M=new Float32Array(im.instanceMatrix.array.subarray(0,n*16));r.C=im.instanceColor?new Float32Array(im.instanceColor.array.subarray(0,n*3)):null;
+ if(!g.boundingSphere)g.computeBoundingSphere();im.updateWorldMatrix(true,false);const e=im.matrixWorld.elements,b=g.boundingSphere,W=r.W=new Float32Array(n*4),_m=new THREE.Matrix4(),_v=new THREE.Vector3();r.cur=new Uint8Array(n).fill(1);
+ for(let i=0;i<n;i++){_m.fromArray(r.M,i*16).premultiply(im.matrixWorld);_v.copy(b.center).applyMatrix4(_m);W[i*4]=_v.x;W[i*4+1]=_v.z;W[i*4+2]=b.radius*_m.getMaxScaleOnAxis();W[i*4+3]=Math.min(20,Math.max(0,_v.y)+W[i*4+2])}}
+function phInst(moved){const c=camera.position,K=PH.cone;
+ for(const r of PH.ims){const im=r.im;if(r.off||!im.visible||!im.parent)continue;const fresh=im.instanceMatrix.version!==r.v||im.count!==r.c;
+  if(fresh){if(r.v>=0&&++r.busy>30){r.off=true;im.userData.phSkip=1;continue}// something animates it every frame: leave it alone
+   phSnap(r)}else{r.busy=0;if(!moved)continue}
+  let ch=false;const W=r.W,cur=r.cur,n=r.n;
+  for(let i=0;i<n;i++){const dx=W[i*4]-c.x,dz=W[i*4+1]-c.z,rr=W[i*4+2],d=Math.sqrt(dx*dx+dz*dz),v=(d<PH.keep+rr||phIn(K,dx,dz,rr+.5)||im.castShadow&&d<95&&phShade(K,dx,dz,rr+.5,W[i*4+3]))&&d<rr*700?1:0;if(v!==cur[i]){cur[i]=v;ch=true}}
+  if(ch){const a=im.instanceMatrix.array,ca=r.C?im.instanceColor.array:null;let m=0;for(let i=0;i<n;i++)if(cur[i]){a.set(r.M.subarray(i*16,i*16+16),m*16);if(ca)ca.set(r.C.subarray(i*3,i*3+3),m*3);m++}
+   im.count=m;im.instanceMatrix.needsUpdate=true;if(ca)im.instanceColor.needsUpdate=true}
+  r.v=im.instanceMatrix.version;r.c=im.count}}
+function phInstOff(){for(const r of PH.ims){const im=r.im;if(!r.M||r.off||im.instanceMatrix.version!==r.v||im.count!==r.c)continue;im.instanceMatrix.array.set(r.M);im.count=r.n;im.instanceMatrix.needsUpdate=true;
+  if(r.C){im.instanceColor.array.set(r.C);im.instanceColor.needsUpdate=true}}PH.ims=[];PH.root=null}
+// ---- kerbs: 18 vertices a piece (road face, top, pavement face), 1.2 m long, drawn through an index of what is needed ----
+function phKerb(){if(PH.kerb&&PH.kerb.city===cityGroup)return PH.kerb;PH.kerb={city:cityGroup};const me=cityGroup.children.find(o=>o.isMesh&&!o.isInstancedMesh&&MATS&&o.material===MATS.kerb&&!o.geometry.index);if(!me)return PH.kerb;
+ const g=me.geometry,p=g.attributes.position.array,ns=g.attributes.position.count/18|0,R=[],X=(s,v)=>p[(s*18+v)*3],Z=(s,v)=>p[(s*18+v)*3+2];
+ if(ns*18!==g.attributes.position.count)return PH.kerb;
+ for(let s=0;s<ns;){let e=s;const ux=X(s,5)-X(s,0),uz=Z(s,5)-Z(s,0),l=Math.hypot(ux,uz)||1;
+  while(e+1<ns&&e-s<9){const vx=X(e+1,5)-X(e+1,0),vz=Z(e+1,5)-Z(e+1,0),q=Math.hypot(vx,vz)||1;if(Math.abs(X(e+1,0)-X(e,5))+Math.abs(Z(e+1,0)-Z(e,5))>.02||(ux*vx+uz*vz)/(l*q)<.9999)break;e++}
+  R.push(s,e,(X(s,0)+X(e,5))/2,(Z(s,0)+Z(e,5))/2,Math.hypot(X(e,5)-X(s,0),Z(e,5)-Z(s,0))/2+.4);s=e+1}
+ const ix=new THREE.BufferAttribute(new Uint32Array(ns*18),1);ix.setUsage(THREE.DynamicDrawUsage);Object.assign(PH.kerb,{me,g,R,ix});return PH.kerb}
+function phKerbDraw(){const Q=phKerb();if(!Q.me||!Q.me.visible)return;const c=camera.position,K=PH.cone,R=Q.R,a=Q.ix.array,far=190+8*Math.max(0,c.y-6);let k=0;
+ for(let i=0;i<R.length;i+=5){const dx=R[i+2]-c.x,dz=R[i+3]-c.z,r=R[i+4],d=Math.sqrt(dx*dx+dz*dz)-r;if(d>far||d>4&&!phIn(K,dx,dz,r))continue;const s=R[i]*18,e=R[i+1]*18;
+  if(d<45)for(let v=s;v<e+18;v++)a[k++]=v;
+  else{a[k++]=s;a[k++]=s+1;a[k++]=e+2;a[k++]=s;a[k++]=e+2;a[k++]=e+5;a[k++]=s+6;a[k++]=s+7;a[k++]=e+8;a[k++]=s+6;a[k++]=e+8;a[k++]=e+11}}
+ if(Q.g.index!==Q.ix)Q.g.setIndex(Q.ix);Q.g.setDrawRange(0,k);Q.ix.clearUpdateRanges();Q.ix.addUpdateRange(0,k);Q.ix.needsUpdate=true}
+function phKerbOff(){const Q=PH.kerb;PH.kerb=null;if(!Q||!Q.g||Q.g.index!==Q.ix)return;Q.g.setIndex(null);Q.g.setDrawRange(0,Infinity);Q.g.dispose()}
+// ---- traffic: the same as cvFrame's pool, with the light copies, a third level and nothing behind the camera ----
+const phCars=(()=>{const W=new THREE.Matrix4(),M=new THREE.Matrix4(),RX=new THREE.Matrix4(),C=new THREE.Color();
+ return function(P){cvPoolBuild();const cp=camera.position,K=PH.cone,[n0,n1]=PH.trf;
+  for(const t in P.byType){const B=P.byType[t];if(!B.list)continue;const T=B.T,L=PH.g.T[t];let a=0,b=0,f=0,k=0;
+   if(!B.ph){B.ph={p0:B.p0.geometry,d0:B.d0.geometry,w0:B.w0.geometry,p1:B.p1.geometry,d1:B.d1.geometry};B.p0.geometry=L.paint[0];B.d0.geometry=L.detail;B.w0.geometry=L.wheel;B.p1.geometry=L.paint[1];B.d1.geometry=L.full[1]}
+   if(!B.p2){const mk=(g,m,col)=>{const im=new THREE.InstancedMesh(g,m,B.list.length);im.receiveShadow=true;im.frustumCulled=false;im.userData.keepGeo=true;im.userData.lod=1;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+     if(col){im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(B.list.length*3).fill(1),3);im.instanceColor.setUsage(THREE.DynamicDrawUsage)}cityGroup.add(im);P.ims.push(im);return im};B.p2=mk(L.paint[2],B.p1.material,1);B.d2=mk(L.full[2],B.d1.material)}
+   for(const g of B.list){const cv=g.__cv;g.updateMatrixWorld();W.copy(g.matrixWorld);
+    if(cv.last){const d=Math.hypot(g.position.x-cv.last.x,g.position.z-cv.last.z);if(d<5)cv.odo+=d}cv.last=(cv.last||new THREE.Vector3()).copy(g.position);
+    const dx=W.elements[12]-cp.x,dz=W.elements[14]-cp.z,d=Math.hypot(dx,dz);if(d>18&&!phIn(K,dx,dz,3))continue;C.set(cv.c);B.sh.setMatrixAt(k++,W);
+    if(d<n0){B.p0.setMatrixAt(a,W);B.p0.setColorAt(a,C);B.d0.setMatrixAt(a,W);
+     for(let i=0;i<4;i++){RX.makeRotationX(cv.odo/T.R*(T.W[i*3]<0?-1:1));M.copy(W).multiply(T.wm(i)).multiply(RX);B.w0.setMatrixAt(a*4+i,M)}a++}
+    else if(d<n1){B.p1.setMatrixAt(b,W);B.p1.setColorAt(b,C);B.d1.setMatrixAt(b,W);b++}
+    else{B.p2.setMatrixAt(f,W);B.p2.setColorAt(f,C);B.d2.setMatrixAt(f,W);f++}}
+   B.p0.count=B.d0.count=a;B.w0.count=a*4;B.p1.count=B.d1.count=b;B.p2.count=B.d2.count=f;B.sh.count=k;
+   for(const im of [B.p0,B.d0,B.w0,B.p1,B.d1,B.p2,B.d2,B.sh]){if(!im.count)continue;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true}}}})();
+function phCarsOff(){const P=CARV.pool;if(!P||!P.byType)return;for(const t in P.byType){const B=P.byType[t];if(!B.ph)continue;for(const k in B.ph)B[k].geometry=B.ph[k];B.ph=null;if(B.p2)B.p2.count=B.d2.count=0}}
+{const _cf=cvFrame;cvFrame=function(){const P=CARV.pool;if(!PH.on||!P||P.city!==cityGroup)return _cf.apply(this,arguments);
+  CARV.pool=null;try{_cf.apply(this,arguments)}finally{CARV.pool=P}// Juju's own car: wheels and lights as always
+  phCone0();try{phCars(P)}catch(e){dbgNote('phone traffic',e);PH.err=2}}}
+function phCone0(){camera.updateMatrixWorld();PH.cone=phCone()}
+// ---- people: a sphere round each one, so the ones out of view are skipped ----
+function phPeople(){if(PH.pc!==cityGroup){PH.pc=cityGroup;for(const m of PH.spheres)if(!m.parent||!PPL.list.some(g=>g.userData.ppl&&(g.userData.ppl.mesh===m||g.userData.ppl.m1===m)))PH.spheres.delete(m)}
+ for(const g of PPL.list){const u=g.userData.ppl;if(!u)continue;for(const m of[u.mesh,u.m1]){if(!m||PH.spheres.has(m)||!m.isSkinnedMesh)continue;PH.spheres.add(m);m.updateWorldMatrix(true,false);
+   const s=m.matrixWorld.getMaxScaleOnAxis()||1,v=new THREE.Vector3().setFromMatrixPosition(g.matrixWorld);v.y+=1;m.userData.phBS=m.boundingSphere;m.boundingSphere=new THREE.Sphere(m.worldToLocal(v),3.2/s);m.frustumCulled=true}}}
+function phPeopleOff(){for(const m of PH.spheres){m.frustumCulled=false;m.boundingSphere=m.userData.phBS||null}PH.spheres.clear()}
+// ---- on, off, every frame ----
+function phOff(){if(!PH.on)return;PH.on=false;for(const S of LODM.sets)phUnset(S);phInstOff();phKerbOff();phCarsOff();phPeopleOff();if(PH.q0!=null){LODM.q=PH.q0;PH.q0=null}lodUpdate(true)}
+function phOn(){PH.on=true;PH.q0=LODM.q;LODM.q=Math.min(LODM.q,.72);PH.last[3]=0}
+function phTick(){if(PH.err>1)return;if(!phWant()){if(PH.on)phOff();if(!high&&typeof FN!=='undefined'&&FN.on&&FNK.on&&FNK.rules)phLoad();return}
+ if(!PH.on)phOn();phCone0();phSun();const c=camera.position,f=PH.f,l=PH.last,moved=!l[3]||Math.abs(c.x-PH.cam.x)+Math.abs(c.z-PH.cam.z)>1||Math.abs(c.y-PH.cam.y)>1.5||Math.abs(f.x-l[0])+Math.abs(f.y-l[1])+Math.abs(f.z-l[2])>.06||l[3]!==camera.fov*camera.aspect||l[4]!==LODM.sets.length||l[5]!==cityGroup;
+ phScan();phInst(moved);if(!moved&&performance.now()-l[6]<500)return;PH.cam.copy(c);PH.last=[f.x,f.y,f.z,camera.fov*camera.aspect,LODM.sets.length,cityGroup,performance.now()];phLods();phKerbDraw();phPeople()}
+{const _lu=lodUpdate;lodUpdate=function(force){if(!PH.on)return _lu(force)}}
+{const _r=composer.render;composer.render=function(){try{phTick()}catch(e){PH.err=2;try{phOff()}catch(_){}dbgNote('phone',e)}return _r.apply(composer,arguments)}}
+// the kit swap compares geometries: put the full ones back first, the light ones return on the next frame
+{const _a=fnkApply;fnkApply=function(on){phOff();return _a.apply(this,arguments)}}
 
 // ---------- Story: people, quests, places (from the 2D game's data) ----------
 let GD=null,LOC='dubai_oasis';

@@ -1,0 +1,294 @@
+{
+ "asset": "oasis_B",
+ "units": "metres; SO2 and cafe parts in their LOCAL frame (x right seen from inside, y up, z front)",
+ "data": "kit/oasis_B/data.json",
+ "export": {
+  "file": "models/oasis_B.glb",
+  "draco": true,
+  "mb_max": 4,
+  "tris_drawn_start_max": 150000,
+  "hook": "tools/3d/v20/oasisb_v20.js"
+ },
+ "locks": {
+  "so2": {
+   "footprint": [
+    34,
+    26
+   ],
+   "h": 40
+  },
+  "forecourt": {
+   "x": [
+    -10.54,
+    10.54
+   ],
+   "z": [
+    13,
+    20
+   ],
+   "y": 0.45,
+   "ramp_end_z": 21.65
+  },
+  "planters": {
+   "cx": 12.24,
+   "w": 3,
+   "z": [
+    13.25,
+    21.75
+   ],
+   "h": 0.8
+  },
+  "columns": {
+   "cx": 10.2,
+   "z": [
+    19.35,
+    19.85
+   ],
+   "w": 0.5,
+   "h": 5
+  },
+  "cafe": {
+   "solid": [
+    12.4,
+    8.4,
+    4.4
+   ],
+   "tables": [
+    [
+     -2.6,
+     6.4
+    ],
+    [
+     2.6,
+     6.4
+    ],
+    [
+     -2.6,
+     9.6
+    ],
+    [
+     2.6,
+     9.6
+    ]
+   ],
+   "pots": [
+    [
+     -5.4,
+     11
+    ],
+    [
+     5.4,
+     11
+    ],
+    [
+     -5.4,
+     4.8
+    ],
+    [
+     5.4,
+     4.8
+    ]
+   ],
+   "clear": [
+    [
+     0,
+     5.2,
+     1.2
+    ]
+   ]
+  },
+  "moomoo": [
+   1.2,
+   15.2
+  ],
+  "blds": 765
+ },
+ "parts": {
+  "ground": {
+   "paving_y": 0,
+   "road_y": 0,
+   "kerb": {
+    "w": 0.25,
+    "y": 0.05
+   },
+   "lawn_y": 0.04,
+   "pool_y": -0.03,
+   "dash": [
+    3,
+    4,
+    0.15
+   ]
+  },
+  "forecourt": {
+   "platform": [
+    21.08,
+    7,
+    0.45
+   ],
+   "border": 0.6,
+   "inlay_w": 0.06,
+   "step_nosings": 3,
+   "planter_wall": 0.28,
+   "planter_cap": [
+    0.36,
+    0.12
+   ]
+  },
+  "so2_podium": {
+   "y": [
+    0,
+    7
+   ],
+   "plinth_h": 0.6,
+   "lobby_opening": {
+    "x": [
+     -10.2,
+     10.2
+    ],
+    "y": [
+     0.45,
+     5.2
+    ]
+   },
+   "lobby_depth": 5.5,
+   "mullion": [
+    0.1,
+    0.16
+   ],
+   "bays": 8,
+   "revolving_door": {
+    "r": 1.35,
+    "h": 2.7
+   },
+   "desk": {
+    "r": 3.2,
+    "h": 1.1,
+    "arc_deg": 110
+   }
+  },
+  "so2_canopy": {
+   "x": [
+    -11.9,
+    11.9
+   ],
+   "z": [
+    13,
+    20.6
+   ],
+   "y": [
+    5.0,
+    5.75
+   ],
+   "fascia_h": 0.75,
+   "soffit_slats": 24,
+   "letters_cap_h": 0.95
+  },
+  "so2_tower": {
+   "y": [
+    7,
+    36.7
+   ],
+   "floors": 9,
+   "floor_h": 3.3,
+   "slab_out": 0.3,
+   "slab_h": 0.32,
+   "corner_r": 1.6,
+   "front_bays": 8,
+   "balcony_depth": 1.5,
+   "rail_h": 1.05,
+   "fin": [
+    0.5,
+    0.9
+   ]
+  },
+  "so2_crown": {
+   "y": [
+    36.7,
+    41.4
+   ],
+   "letters_cap_h": 3.0,
+   "letters_y": 38.9,
+   "roof_y": 40,
+   "pavilion": {
+    "x": [
+     -9,
+     9
+    ],
+    "z": [
+     -6,
+     5
+    ],
+    "y": [
+     40,
+     43.6
+    ]
+   }
+  },
+  "cafe": {
+   "body": [
+    12,
+    8,
+    4.2
+   ],
+   "plinth_h": 0.3,
+   "opening": {
+    "x": [
+     -5.2,
+     5.2
+    ],
+    "y": [
+     1.05,
+     3.3
+    ]
+   },
+   "awning": {
+    "z": [
+     4,
+     6.4
+    ],
+    "y": [
+     3.7,
+     2.75
+    ],
+    "stripes": 19
+   },
+   "sign_cap_h": 0.62,
+   "table_h": 0.765,
+   "parasol": {
+    "r": 1.32,
+    "h": 2.74
+   }
+  },
+  "villa": {
+   "count": 119,
+   "h": 10.8,
+   "storey": 3.6,
+   "parapet": 0.9,
+   "tris_max": 300
+  },
+  "midrise": {
+   "count": 18,
+   "h": 34.6,
+   "shop_h": 5,
+   "storey": 3.29,
+   "balcony": [
+    1.2,
+    2.6
+   ]
+  },
+  "binghatti": {
+   "count": 2,
+   "h": 44.8,
+   "diamond": [
+    6.0,
+    7.4
+   ],
+   "depth": 0.9
+  },
+  "far": {
+   "springs_h": 99.2,
+   "unnamed_h": 92.4,
+   "palace_h": 82.2
+  }
+ }
+}

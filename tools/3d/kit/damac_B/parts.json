@@ -1,0 +1,12 @@
+{"asset":"damac_B","units":"metres; ground in GAME coords, houses in house-local coords (x right, y up, +z = front)",
+"export":{"file":"models/damac_B.glb","draco":true,"mb_max":4},
+"ground":{"order_top_wins":["lagoon(hole)","mama plot","door path 1.4x2.2","house footprint(hole)","tree pit r1.0 (hard surfaces only)","house lot (stops roads)","road w8/w10","beach rad+0..6.8","terracotta edge 6.8..7.15","promenade 7.15..10.2","footway road+2.0","lawn (17 m round houses, rad+30)","desert"],
+ "kerb":{"w":0.18,"h":0.045,"bevel":0.015},"dash":{"w":0.15,"l":3,"step":9}},
+"mama":{"plinth":[-5.5,0,-6.0,5.5,0.45,6.0],"body":[-5.4,0.45,-5.9,5.4,6.6,5.8],"cornice_y":[6.6,7.0],"roof":{"type":"hip","eave":0.55,"y0":7.0,"rise":2.6},
+ "tower":[1.6,7.0,-4.4,4.8,10.2,-1.2],"door":{"w":1.7,"h":2.55,"surround":0.28,"z":5.8},"porch":{"tiles":[-1.5,0,6.0,1.5,0.03,7.4],"hood":[-1.5,3.05,5.8,1.5,3.35,6.9]},
+ "windows_ground":[[-3.4,1.0,1.5,1.7],[3.4,1.0,1.5,1.7]],"windows_upper":[[-3.4,4.1,1.3,1.6],[3.4,4.1,1.3,1.6]],"balcony":[-1.5,3.75,5.8,1.5,4.75,6.7],
+ "walls":{"h":1.2,"cap":0.12,"pillars":[1.05,1.45],"pillar_h":1.55},"garden":{"path_w":1.5,"beds_depth":0.6}},
+"houses":{"footprint":[-4,-5.5,4,5.5],"A":{"h":7.0,"roof":"hip"},"D":{"h":6.8,"roof":"gable, ridge along x","garage":[2.6,2.3]},"B":{"h":9.8,"roof":"terrace + pergola"},"C":{"h":6.4,"roof":"gable to the front","arcade":3},
+ "lod":{"L0":{"tris":5000,"to":38},"L1":{"tris":900,"to":110},"L2":{"tris":40,"to":900}}},
+"materials":{"tiles":{"plaster":2.0,"stone":[1.0,1.32],"rooftile":2.4,"promenade":3.0,"paving":2.4,"asphalt":4.0,"lawn":2.0,"sand":4.0,"cement_tile":1.6,"oak":1.0,"pane":"atlas 4x2"},
+ "vertex_colour":["dmB_paint","dtB_palm"],"glow":["dmB_glow"],"baked":["dmB_far (4 houses, day + night)"]}}
