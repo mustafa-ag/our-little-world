@@ -1,0 +1,3 @@
+const ev=window.__ev;
+return ev(`(()=>{const r={n:blds.length,spawn:CITY.spawn,c:DMC.c,R:DMC.R,mama:DMC.mama,mamaSpot:DMC.mamaSpot,keys:Object.keys(DMC),gh:[]};
+let tot={};cityGroup.traverse(o=>{if(!o.isMesh)return;let v=o;while(v){if(!v.visible)return;v=v.parent}const t=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);let q=o;while(q.parent&&q.parent!==cityGroup)q=q.parent;const k=(q.userData.nbT||'?')+'|'+(q.name||o.name||'')+'|'+(o.material.name||'');tot[k]=(tot[k]||0)+Math.round(t)});r.tot=Object.entries(tot).sort((a,b)=>b[1]-a[1]).slice(0,50);return r})()`)

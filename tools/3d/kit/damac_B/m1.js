@@ -1,0 +1,6 @@
+const ev=window.__ev;
+return ev(`(async()=>{const I=renderer.info,fr=()=>new Promise(res=>{I.autoReset=false;const sm=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;requestAnimationFrame(()=>{I.reset();requestAnimationFrame(()=>{const r=[I.render.triangles,I.render.calls];I.autoReset=true;renderer.shadowMap.autoUpdate=sm;res(r)})})});
+ const C=DMC.c,p=DMC.wmesh.geometry.attributes.position;const v=new THREE.Vector3(),o=[];DMC.wmesh.updateMatrixWorld();for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(DMC.wmesh.matrixWorld);const d=Math.hypot(v.x-C[0],v.z-C[1])-DMC.rad(Math.atan2(v.z-C[1],v.x-C[0]));o.push(d)}
+ const r={water:[Math.max(...o),o.length]};r.all=await fr();FNP.root.visible=false;r.without=await fr();FNP.root.visible=true;
+ const cars=cityGroup.children.filter(c=>c.userData.nbT==='parkedCarsV16'&&c.visible);cars.forEach(c=>c.visible=false);r.noParked=await fr();cars.forEach(c=>c.visible=true);r.place=[r.all[0]-r.without[0],r.all[1]-r.without[1]];
+ const t={};FNP.root.traverse(c=>{if(!c.isMesh||!c.visible||c.isInstancedMesh&&!c.count)return;const n=(c.geometry.index?c.geometry.index.count:c.geometry.attributes.position.count)/3*(c.isInstancedMesh?c.count:1);const k=c.isInstancedMesh?c.name:(c.parent.name||c.name);t[k]=(t[k]||0)+n});r.t=t;return r})()`)
