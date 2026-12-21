@@ -77,7 +77,7 @@ for _ in range(500):                                                            
     if ok(x, z, .6) and far(x, z, put, 6): put.append((x, z)); inst['bush'].append(r3((x, z, R.random() * 6.28, .5 + .5 * R.random())))
 e = bpy.data.objects.new('dmB_inst', None); ex.collection.objects.link(e); e['inst'] = json.dumps(inst, separators=(',', ':'))
 # ---- materials: 512 px JPEG copies, night maps as emission
-done = {}
+done = {}; next(n for n in mat('dmB_glow').node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Emission Strength'].default_value = 1
 def jpg(im, res):
     if im.name in done: return done[im.name]
     w, h = im.size; px = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(px); cp = bpy.data.images.new('j_' + im.name, w, h, alpha=False); cp.colorspace_settings.name = im.colorspace_settings.name; cp.pixels.foreach_set(px)

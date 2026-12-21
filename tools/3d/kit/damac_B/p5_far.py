@@ -19,6 +19,7 @@ def emis(m, night):
     else: e.inputs[0].default_value = (1, .7, .35, 1) if m.name == 'dmB_glow' else (0, 0, 0, 1)
     nt.links.new(e.outputs[0], out.inputs[0])
 def undo(m):
+    if m.name == 'dmB_glow': next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Emission Strength'].default_value = 1
     next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Specular IOR Level'].default_value = .4
     nt = m.node_tree; out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'); b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); nt.links.new(b.outputs[0], out.inputs[0])
     for n in ('bk_e', 'bk_n'):

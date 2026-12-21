@@ -7466,7 +7466,7 @@ function dmbPut(m){nbClear();NB.mats=[];DMB.root=m;DMB.K=[];DMB.mats=[];DMB.near
    if(n==='dmB_pane'){mt.envMapIntensity=.6;mt.roughness=.2}
    if(n==='dmB_lawn')dtbLawn(mt);if(n==='dmB_paint')dmbPaint(mt);if(n==='dmB_desert')dmbSand(mt);if(n==='dmB_sand')dmbWet(mt);
    if(n==='dmB_foam'){mt.depthWrite=false;mt.polygonOffset=true;mt.polygonOffsetFactor=-9;dmbFoam(mt)}
-   if(n==='dmB_asphalt')mt.color.multiply(new THREE.Color(1.75,1.40,1.02));
+   if(n==='dmB_asphalt')mt.color.multiply(new THREE.Color(2.3,1.72,1.0));
    if(mt.emissiveMap)mt.emissive.setRGB(1,.92,.8)}
   const g=DMB_GLOW[n];if(g)mt.emissiveIntensity=g[0]}
  if(P.boug&&P.bushf&&P.bushf[1])P.boug[1]=P.bushf[1].map(c=>{const o=new THREE.Mesh(c.geometry,c.material);o.scale.set(1.55,1.35,1.55);return o});// its own far shape looked like shards
