@@ -253,3 +253,40 @@ All mission spots verified clear. Whole house 85.1k triangles. Next: phase 6 (li
 - Pass 2 (fdbb588): soft clearcoat (≥ .35) set on load, kitchen light lower and forward (no glare dots). Anniversary stage 2
   played through on the test branch with simulated input (all platforms, 5 fish, 3 cups, present, un-Tiger, on to
   Edinburgh). Helper used: `__leg(x,z,jump)` steps frames steering toward x,z (forward = (-sin yaw, -cos yaw)).
+
+### Downtown B (style B rebuild), started 20 Dec 2026, Blender only so far (nothing in the game yet)
+- Blueprint: `assets_plan/downtown/BRIEF.md`, `parts.json`, refs `ref/downtown/*.svg|png` (kit/downtown_refs.py).
+- Phase 1 ground done in Blender scene `downtown_B` (kit/downtown_B/p1_*.py, backups blend/downtown_v001–004):
+  one flat partition (no stacked layers: the camera's 0.1/6000 depth range makes cm-apart surfaces flicker far away),
+  coping + quay walls on every shore, pool rims; 57k tris. Details and checks in `assets_plan/downtown/TASK_1_ground.md`.
+- Phase 2 mall done in Blender (kit/downtown_B/p2_*.py, backups downtown_v005–007): swept shell round L[76], 72 hero
+  shopfront bays, pilasters, roof domes; 49k tris; collision line respected (see TASK_2_mall.md).
+- Phase 3 entrance + Lakeside Coffee kiosk done in Blender (kit/downtown_B/p3_*.py, backups downtown_v008–009): 29k tris,
+  inside the game's solids, latte cutscene space kept clear. The game's sun leaves the entrance front in shade: see
+  TASK_3_entrance.md (Downtown needs its own sun azimuth, phase 9).
+- Phase 4 promenade furniture done in Blender (kit/downtown_B/p4_*.py, backups downtown_v010–011): railing, lamps, benches, bins,
+  each with a far LOD; 47.9k tris drawn. Spots in kit/downtown_B/cache/furniture.json replace the old dt rail/bench matrices
+  (`dtfnRails`). The 0.5 m solids are the benches, not planters. Planters moved to phase 8. Details: TASK_4_furniture.md.
+- Phase 5 Souk Al Bahar and west arm done in Blender (kit/downtown_B/p5_*.py, backups downtown_v012–016): arcades, two gates,
+  towers, domes, wind towers; boardwalk, 2 ticket kiosks on the 7 m solids, 2 moored abras. 37.7k tris, Downtown total 223.7k
+  of 300k. Collision unchanged. Details: TASK_5_souk.md.
+- Phase 6 Burj Khalifa done in Blender (kit/downtown_B/p6_*.py, backups downtown_v017–018): same recipe as `buildBurj`, one
+  outline per tier, 18.3k tris + far version 3.7k; Downtown total 242k of 300k. Beacon, haze and night notes for phase 9 in
+  TASK_6_burj.md.
+- Phase 7 city done in Blender (kit/downtown_B/p7_*.py, backups downtown_v019–020): 75 buildings on the collision outlines
+  (kinds in cache/city.json) + The Address Downtown; 34.1k tris, Downtown total 276k of 300k. Facades are painted tiles:
+  shrink to 512 px at export. Details: TASK_7_towers.md.
+- Phase 8 started (p8_palms.py, p8_check.py, cache/plants.json): 497 palms + 53 round planters done in Blender; bushes and
+  flowers from four Poly Haven CC0 plants (rebuilt leaves, vertex colours): 209 bushes, planter greenery, kiosk pots, 4 plaza beds
+  (p8_bushes.py, p8_place.py; backups v021–023). Downtown 300.0k tris. Phase 9 adds their solids. Details: TASK_8_plants.md.
+
+### Downtown B: phase 9, in the game (21 Dec 2026, branch claude/v20-downtown-b, not yet on claude/3d-world)
+- `public/3d/models/downtown_B.glb` (2.80 MB, Draco 17-bit positions) from `../kit/downtown_B/p9_night.py` + `p9_export.py`
+  (mirrored in tools/3d/kit/downtown_B/ with the cache JSON); hooked by `tools/3d/v20/dtb_v20.js`, which re-registers
+  `fnPlace('dubai_downtown')` (loads after downtown_v20.js and reuses its lake code). `AS.dtb` can point elsewhere.
+- Props are prototypes `P_<kind>_<lod>` + spots in node `dtB_inst` (extras), instanced with a per-instance LOD from the camera.
+- Collision: the old 503 palm solids are swapped for B solids (planters, beds, pots, palms); restored on Look change (`dtbSolids`).
+- Downtown's own sun while B is in (skyApply wrapper, `DTB.az`). Colours toned in dtbPut (the game blows pale stone out).
+- The old `downtown_fn.glb` stays in models/ (unused for Downtown; SZR, Marina, Hills still use downtown_v20.js).
+- Local testing: `.claude/launch.json` in the project folder serves repo/public on :8123 (faster than githack).
+  Details, checks and weaknesses: `../assets_plan/downtown/TASK_9_game.md`.
