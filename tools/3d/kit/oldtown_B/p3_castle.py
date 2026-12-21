@@ -4,6 +4,7 @@ from geo import *
 import p2_tenements as T
 CW = (.86, .78, .68)                                                      # castle stone: warm grey
 CTR = (.98, .90, .78)
+GX = [GATE[k] + (MILE[k] - GATE[k]) * .157 for k in (0, 1)]                # where the ramp's line crosses the edge of the plateau: the gatehouse stands here
 RN = [0, .03, .09, .2, .36, .55, .74, .9, 1.0]
 
 
@@ -32,7 +33,7 @@ def rock():
             s = 14.0
             for _ in range(30): s = .5 * s + .5 * f * radius(b[0] + d[0] * s, b[1] + d[1] * s)
             h = H * (1 - f) ** .55 if f < 1 else -.25
-            push = (0, .15, .9, 1.5, 1.7, 1.4, 1.0, .5, .1)[j] * (crag if (i + j) % 2 else crag * .35 + rr.uniform(0, .4)); x, z = b[0] + d[0] * (s + push), b[1] + d[1] * (s + push)
+            push = (0, .15, .9, 1.5, 1.7, 1.4, 1.0, .5, .1)[j] * (crag if (i + j) % 2 else crag * .35 + rr.uniform(0, .4)); qx, qz = b[0] + d[0] * s, b[1] + d[1] * s; rt = ramp_t(qx, qz); push = 0 if abs(rt[1]) < 16 and 0 < rt[0] < .5 else push; x, z = b[0] + d[0] * (s + push), b[1] + d[1] * (s + push)
             y = h - .05; k = min(1, max(0, .55 + .3 * sin(x * .11 + z * .07) + .25 * rr.random()))
             c = mix((.62, .56, .52), (1.0, .92, .82), k); c = mix((.40, .44, .36), c, min(1, .35 + h / 9)); g = 1.0 if f > .03 else .0
             rib = sin(al * .23 + 1.3 * sin(al * .071)) * .6 + sin(al * .57 + 2 + f * 5) * .4; c = mul(c, .80 + .34 * rib)
@@ -61,6 +62,15 @@ def rock():
             if t0 >= .02 and t1 < .97:                                      # low parapets, just off the walking width
                 W = norm((U[0] * L * (t1 - t0), h1 - h0, U[2] * L * (t1 - t0))); o = comb(G0, U, t0 * L, UP, h0, N, 13.55 * s); LL = sqrt((L * (t1 - t0)) ** 2 + (h1 - h0) ** 2)
                 box('stone', o, W, norm(cross(cross(W, UP), W)), nn, 0, LL, -.2, .85, 0, .42, CW, skip='klru'); box('stone', o, W, norm(cross(cross(W, UP), W)), nn, 0, LL, .85, 1.02, -.08, .5, CTR, skip='lr')
+    n_ = 34; W3 = (-4.2, 0, 4.2)                                            # the last climb to the gate: broad steps laid on the rock
+    for i in range(n_):
+        t0, t1 = .085 + .20 * i / n_, .085 + .20 * (i + 1) / n_; q = lambda t, w: (GATE[0] + dx * t - U[2] * w, GATE[1] + dz * t + U[0] * w)
+        ya, yb = [max(ground(*q(t, w)) for w in W3) + .10 for t in (t0, t1)]
+        P = [(q(t0, -4.2)[0], ya, q(t0, -4.2)[1]), (q(t1, -4.2)[0], ya, q(t1, -4.2)[1]), (q(t1, 4.2)[0], ya, q(t1, 4.2)[1]), (q(t0, 4.2)[0], ya, q(t0, 4.2)[1])]; quad('ashlar', P, UP, tuv('ashlar', P, U, N), mul((.95, .88, .78), .9 + .12 * (i % 2)))
+        R_ = [(q(t1, -4.2)[0], yb - .6, q(t1, -4.2)[1]), (q(t1, 4.2)[0], yb - .6, q(t1, 4.2)[1]), (q(t1, 4.2)[0], ya, q(t1, 4.2)[1]), (q(t1, -4.2)[0], ya, q(t1, -4.2)[1])]; quad('ashlar', R_, U, tuv('ashlar', R_, N, UP), (.62, .57, .50))
+        for w in (-4.6, 4.6):
+            if t0 < .15: continue
+            p = q((t0 + t1) / 2, w); box('stone', (p[0], 0, p[1]), U, UP, N, -.45, .45, ya - 1.6, ya + .8, -.4, .4, CW, skip='k' if 0 else '')
     # boulders at the foot
     k = 0
     for i in range(0, n, 3):
@@ -97,20 +107,20 @@ def castle():
         a, b = P[i], P[(i + 1) % n]; L = hypot(b[0] - a[0], b[1] - a[1]); U = ((b[0] - a[0]) / L, 0, (b[1] - a[1]) / L); N = (U[2], 0, -U[0]); m = max(1, round(L / 14))
         for k in range(m):
             u0, u1 = L * k / m, L * (k + 1) / m; mid = comb((a[0], 0, a[1]), U, (u0 + u1) / 2, UP, 0, N, 0)
-            if hypot(mid[0] - GATE[0], mid[2] - GATE[1]) < 15: continue
+            if hypot(mid[0] - GX[0], mid[2] - GX[1]) < 13: continue
             o = comb((a[0], 0, a[1]), U, u0, UP, 0, N, 0); top = H + 4.6
             Q = [comb(o, U, 0, UP, H - 2.6, N, .5), comb(o, U, u1 - u0, UP, H - 2.6, N, .5), comb(o, U, u1 - u0, UP, top, N, 0), comb(o, U, 0, UP, top, N, 0)]; quad('stone', Q, N, tuv('stone', Q, U, UP), [mul(CW, .72)] * 2 + [CW] * 2)
             Q = [comb(o, U, 0, UP, H - .1, N, -1.3), comb(o, U, u1 - u0, UP, H - .1, N, -1.3), comb(o, U, u1 - u0, UP, top, N, -1.3), comb(o, U, 0, UP, top, N, -1.3)]; quad('stone', Q, tuple(-v for v in N), tuv('stone', Q, U, UP), mul(CW, .85))
             battlement(o, U, N, u1 - u0, top, 1.3, CW, 2.4)
             box('stone', o, U, UP, N, -.6, .6, H - 3.4, top - 1.2, -.3, 1.1, CW, skip='ku', taper=0)                         # buttress between the lengths
-        if hypot(a[0] - GATE[0], a[1] - GATE[1]) > 22: drum(a[0], a[1], 4.6, H - 7, H + (14 if i % 2 else 10.5), 14, 8.5 if i % 2 else None)
+        if hypot(a[0] - GX[0], a[1] - GX[1]) > 16: drum(a[0], a[1], 4.6, H - 7, H + (14 if i % 2 else 10.5), 14, 8.5 if i % 2 else None)
         nt = int(L / 42)                                                   # wall towers between the corners: the skyline from the gardens
         for k in range(1, nt + 1):
             p = comb((a[0], 0, a[1]), U, L * k / (nt + 1), UP, 0, N, .6)
-            if hypot(p[0] - GATE[0], p[2] - GATE[1]) > 24: drum(p[0], p[2], 3.4, H - 6, H + (12.5 if (k + i) % 2 else 8.6), 12, 7.0 if (k + i) % 2 else None)
+            if hypot(p[0] - GX[0], p[2] - GX[1]) > 20: drum(p[0], p[2], 3.4, H - 6, H + (12.5 if (k + i) % 2 else 8.6), 12, 7.0 if (k + i) % 2 else None)
     # the Half Moon Battery beside the gate, and the gatehouse: two drum towers and an arch
-    dx, dz = MILE[0] - GATE[0], MILE[1] - GATE[1]; L = hypot(dx, dz); N = (dx / L, 0, dz / L); U = (-N[2], 0, N[0]); g = (GATE[0], 0, GATE[1])
-    drum(GATE[0] - 16, GATE[1] + 26, 13, H - 6, H + 9, 26, None, CW, 16)
+    dx, dz = MILE[0] - GATE[0], MILE[1] - GATE[1]; L = hypot(dx, dz); N = (dx / L, 0, dz / L); U = (-N[2], 0, N[0]); g = (GX[0] - N[0] * 5, 0, GX[1] - N[2] * 5); hm = comb(g, U, 27, UP, 0, N, -5)
+    drum(hm[0], hm[2], 13, H - 6, H + 9, 26, None, CW, 16)
     for s in (-1, 1): p = comb(g, U, s * 6.0, UP, 0, N, 5.5); drum(p[0], p[2], 3.0, H - 1.5, H + 11.5, 12, 5.0)
     f = comb(g, N, 5.2, UP, H, U, 0); box('stone', f, U, UP, N, -4.2, 4.2, 5.0, 10.5, -3.5, 0, CW, skip='u'); battlement(comb(f, U, -4.0, UP, 0, N, 0), U, N, 8.0, 10.5, 1.0, CW, 2.0)
     for s in (-1, 1): box('stone', f, U, UP, N, min(s * 2.0, s * 4.2), max(s * 2.0, s * 4.2), -.6, 5.1, -3.5, 0, CW, skip='ut')

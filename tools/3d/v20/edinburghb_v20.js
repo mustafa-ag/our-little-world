@@ -14,7 +14,7 @@
 // lights that follow her. Wet setts: puddles in the shader.
 const OTB={root:null,cells:[],kinds:{},mats:{},lights:[],hid:[],night:null,cam:new THREE.Vector3(1e9,0,1e9),k:0,box:null,win:null,quo:null,R:{b:1e9,h:1e9,m:165,d:46},az:[-.80,-.60],el:33,lt:0,lan:[],U:{uN:{value:0},uT:{value:0}}};
 const OTB_CELL=[190,95,47.5,1e6];
-const OTB_TINT={otB_stone:.80,otB_ashlar:.80,otB_harl:.76,otB_facA:.80,otB_facB:.76,otB_facC:.80,otB_flags:.60,otB_setts:[.86,.78,.66],otB_slate:[1.0,.86,.64],otB_rock:.80,otB_lawn:[1.05,.86,.80],otB_leaf:[.92,.86,.66],otB_atlas:.86,otB_metal:1};
+const OTB_TINT={otB_stone:.80,otB_ashlar:.80,otB_harl:.76,otB_facA:.80,otB_facB:.76,otB_facC:.80,otB_flags:[.70,.655,.575],otB_setts:[.86,.78,.66],otB_slate:[1.0,.86,.64],otB_rock:.80,otB_lawn:[1.05,.86,.80],otB_leaf:[.92,.86,.66],otB_atlas:.86,otB_metal:1};
 function otbRaw(ex,k,T){const d=ex.dir[k];return new T(ex.raw.slice(d[0],d[0]+d[1]).buffer)}
 function otbMat(mt){const n=mt.name=mt.name.replace(/\.\d+$/,'');if(mt.userData.otb)return;mt.userData.otb=1;
  {const t=OTB_TINT[n]||1;if(t.length)mt.color.setRGB(mt.color.r*t[0],mt.color.g*t[1],mt.color.b*t[2]);else mt.color.multiplyScalar(t)}if(mt.emissiveMap){mt.emissive.setRGB(1,1,1);mt.emissiveIntensity=0;

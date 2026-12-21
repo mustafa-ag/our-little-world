@@ -6,7 +6,7 @@ R.cartoon1=st();E('fnSet(false);lookSet(true)');await S(3);R.bright=st();R.p_bri
 E('fnSet(true)');for(let i=0;i<40&&!E('!!OTB.root');i++)await S(.5);await S(3);R.cartoon2=st();
 // heist
 E(`MS.on=true;MS.id='jewel_heist';MS.phase='';MISSIONS.jewel_heist.startSneak()`);await S(2);for(let i=0;i<14&&E('!!dlg');i++){E(`if(dlg)dlgNext()`);await S(.4)}
-await S(2);R.heist=JSON.parse(E(`JSON.stringify({on:MS.on,phase:MS.phase,night,path:HST.course.path,L:HST.course.L,look:HST.look.length,bins:HST.bins.length,ok:HST.course.path.slice(1).every((q,i)=>{const p=HST.course.path[i];for(let k=0;k<=20;k++)if(!navOk(p[0]+(q[0]-p[0])*k/20,p[1]+(q[1]-p[1])*k/20))return false;return true})})`));R.p_heist=snap();
+await S(2);R.heist=JSON.parse(E(`JSON.stringify({on:MS.on,phase:MS.phase,night,path:HST.course.path,L:HST.course.L,look:HST.look.length,bins:HST.bins.length,blocked:HST.course.path.slice(1).flatMap((q,i)=>{const p=HST.course.path[i],o=[];for(let k=0;k<=20;k++){const x=p[0]+(q[0]-p[0])*k/20,z=p[1]+(q[1]-p[1])*k/20;if(!navOk(x,z))o.push([i,k,+x.toFixed(1),+z.toFixed(1),inBuilding(x,z,.3)])}return o}),ok:HST.course.path.slice(1).every((q,i)=>{const p=HST.course.path[i];for(let k=0;k<=20;k++)if(!navOk(p[0]+(q[0]-p[0])*k/20,p[1]+(q[1]-p[1])*k/20))return false;return true})})`));R.p_heist=snap();
 E(`(()=>{const p=HST.course.path[1];her.position.set(p[0]+2,groundAt(p[0],p[1]),p[1]);yaw=1.57})()`);await S(1.5);R.p_heist2=snap();R.heist2=JSON.parse(E(`JSON.stringify({phase:MS.phase,susp:MS.susp})`));
 E(`MS.phase='';mqStop&&mqStop(true)`);await S(1);
 // anniversary stage 3

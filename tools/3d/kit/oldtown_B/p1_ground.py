@@ -65,6 +65,7 @@ for f in f2:
     c = [mul(tint(q), .88 + .12 * sin(q.x * .13 + q.y * .09) * cos(q.y * .11 - q.x * .05)) for q in p]
     if m == 'flags' and s == 1: c = [mul(q, 1.08) for q in c]
     at('b', x, z); P = [(q.x, 0.0, q.y) for q in p]; quad(m, P, UP, [(0, 0)] * 3, c); tot += ar; cnt[m] = cnt.get(m, 0) + round(ar)
+at('b', 0, 0); quad('flags', [(-380, -.22, -380), (380, -.22, -380), (380, -.22, 380), (-380, -.22, 380)], UP, [(0, 0)] * 4, (.66, .63, .58))   # one sheet under everything: no dark hairlines at the joints
 print('area', round(tot), cnt)
 for p in roads:                                                            # kerbs, shown near her
     for r in p:

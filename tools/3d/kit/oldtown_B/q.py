@@ -1,11 +1,5 @@
-import pickle
-B=pickle.load(open('cache/p2.pkl','rb'))
-for k,g in B.items():
-    if k[0]!='b': continue
-    for f in g[3]:
-        c=[sum(g[0][i][a] for i in f)/len(f) for a in range(3)]
-        if 60<c[0]<64 and 252<c[2]<266 and c[1]<19: print(k,[tuple(round(v,1) for v in g[0][i]) for i in f])
-import json
 from geo import *
-print(json.load(open('cache/p2.box.json'))[0])
-print(BLD[281]['rings'][0]); print(BLD[166]['rings'][0])
+import p2_tenements as T
+d=(MILE[0]-GATE[0],MILE[1]-GATE[1])
+for k in range(0,34,2):
+    t=k/100; x,z=GATE[0]+d[0]*t,GATE[1]+d[1]*t; print(t,round(x,1),round(z,1),in_ring(x,z,PLAT),round(ground(x,z),1),round(38*(1-t),1),T.bld_at(x,z), [T.bld_at(x-d[1]/134*s,z+d[0]/134*s) for s in(-12,-6,6,12)])

@@ -70,7 +70,7 @@ def walls(b, col, mat='stone', win=True, lay='m', butt=True, sp=3.6, wy=1.6):
         if L < .1: continue
         U = ((c[0] - a[0]) / L, 0, (c[1] - a[1]) / L); N = (U[2], 0, -U[0]); o = (a[0], b['y0'], a[1]); at('b'); q = [(a[0], -.6, a[1]), (c[0], -.6, c[1]), (c[0], h, c[1]), (a[0], h, a[1])]; quad(mat, q, N, tuv(mat, q, U, UP), [mul(col, .74)] * 2 + [col] * 2)
         at(lay); box('stone', o, U, UP, N, 0, L, -.3, .7, 0, .14, mul(CTR, .8), skip='kulr'); box('stone', o, U, UP, N, -.1, L + .1, h - .35, h + .15, 0, .28, CTR, skip='k')
-        if win and L > 2.6:
+        if win and L > 1.7:
             n = max(1, int(L / sp)); wh = min(4.6, h - wy - 1.4)
             for j in range(n):
                 lancet(o, U, N, (j + .5) * L / n, wy, min(1.5, wh * .4), wh, k); k += 1
@@ -78,8 +78,8 @@ def walls(b, col, mat='stone', win=True, lay='m', butt=True, sp=3.6, wy=1.6):
     return ring
 
 
-def pitched(ring, top, rise, col, sl, crow=False):
-    (gx, gz), (ux, uz), hu, hv, _ = min_rect(ring); U = (ux, 0, uz); V = (-uz, 0, ux); C = (gx, top, gz); at('b')
+def pitched(ring, top, rise, col, sl, crow=False, fit=1.0, fu=1.0):
+    (gx, gz), (ux, uz), hu, hv, _ = min_rect(ring); hv *= fit; hu *= fu; U = (ux, 0, uz); V = (-uz, 0, ux); C = (gx, top, gz); at('b')
     for s in (-1, 1):
         VV = tuple(v * s for v in V); P = [comb(C, U, -hu, VV, hv + .3, UP, -.1), comb(C, U, hu, VV, hv + .3, UP, -.1), comb(C, U, hu, VV, 0, UP, rise), comb(C, U, -hu, VV, 0, UP, rise)]; quad('slate', P, norm((VV[0] * rise, hv, VV[2] * rise)), tuv('slate', P, U, norm((-VV[0] * hv, rise, -VV[2] * hv))), [mul(sl, .8)] * 2 + [sl] * 2)
         G = tuple(u * s for u in U); g0 = comb(C, G, hu, V, 0, UP, 0); t = [comb(g0, V, -hv, UP, -.2, G, 0), comb(g0, V, hv, UP, -.2, G, 0), comb(g0, V, 0, UP, rise, G, 0)]; quad('stone', t, G, tuv('stone', t, V, UP), col)
@@ -104,19 +104,22 @@ def spire(x, z, w, h, sh, col, ang=0.0, clock=False, gold=True):
     metal([(0, -.2), (.3, 0), (.3, .4), (.08, .6), (.05, 2.2), (0, 2.4)], (x, h + sh, z), 6, GOLD)
 
 
+PALE = (1.0, .95, .84)
+
+
 def temple(b, col, order_h):
     ring = simplify(b['rings'][0], .8); h = b['h']; c = b['c']; at('b', *c)
     for i in range(len(ring)):
         a, d = ring[i], ring[(i + 1) % len(ring)]; L = hypot(d[0] - a[0], d[1] - a[1])
         if L < .2: continue
-        U = ((d[0] - a[0]) / L, 0, (d[1] - a[1]) / L); N = (U[2], 0, -U[0]); o = (a[0], 0, a[1]); q = [(a[0], -.6, a[1]), (d[0], -.6, d[1]), (d[0], h, d[1]), (a[0], h, a[1])]; quad('ashlar', q, N, tuv('ashlar', q, U, UP), [mul(col, .72)] * 2 + [mul(col, .9)] * 2)
-        box('stone', o, U, UP, N, -.6, L + .6, h - 2.4, h - .5, 0, .62, CTR, skip='k'); box('stone', o, U, UP, N, -.8, L + .8, h - .5, h + .15, 0, .95, CTR, skip='k', ch=.12); box('stone', o, U, UP, N, -.5, L + .5, -.3, 1.0, 0, .7, mul(CTR, .85), skip='ku')
+        U = ((d[0] - a[0]) / L, 0, (d[1] - a[1]) / L); N = (U[2], 0, -U[0]); o = (a[0], 0, a[1]); q = [(a[0], -.6, a[1]), (d[0], -.6, d[1]), (d[0], h, d[1]), (a[0], h, a[1])]; quad('ashlar', q, N, tuv('ashlar', q, U, UP), [mul(col, .50)] * 2 + [mul(col, .60)] * 2)
+        box('harl', o, U, UP, N, -.6, L + .6, h - 2.4, h - .5, 0, 1.25, PALE, skip='k'); box('harl', o, U, UP, N, -.8, L + .8, h - .5, h + .15, 0, 1.6, PALE, skip='k', ch=.12); box('stone', o, U, UP, N, -.5, L + .5, -.3, 1.0, 0, 1.5, mul(PALE, .85), skip='ku')
         at('m')
         if L > 4:
-            n = max(2, int(L / 3.3))
-            for k in range(n): p = comb(o, U, (k + .5) * L / n, UP, 1.0, N, .08); lathe('stone', [(.62, 0), (.62, .15), (.50, .3), (.42, h - 4.2), (.62, h - 3.75), (.62, h - 3.4)], p, 8, CTR, a0=atan2(U[2], U[0]) - pi, a1=atan2(U[2], U[0]))
+            n = max(2, int(L / 3.7))
+            for k in range(n): p = comb(o, U, (k + .5) * L / n, UP, 1.0, N, .55); lathe('harl', [(.95, 0), (.95, .2), (.74, .45), (.70, 4), (.58, h - 4.2), (.88, h - 3.75), (.95, h - 3.4)], p, 9, PALE, cols=[mul(PALE, .7), mul(PALE, .8), PALE, PALE, PALE, PALE, PALE], a0=atan2(U[2], U[0]) - pi - .3, a1=atan2(U[2], U[0]) + .3)
         at('b')
-    C, U, V, hu, hv = pitched(ring, h + .15, min(4.2, min_rect(ring)[3] * .32), CTR, T.SLATE[0])
+    C, U, V, hu, hv = pitched(ring, h + .15, min(5.4, min_rect(ring)[3] * .32), PALE, T.SLATE[0])
     return ring
 
 
@@ -124,7 +127,7 @@ if __name__ == '__main__':
     N_ = {b['n']: b for b in BLD if b['n']}; fountain()
     b = N_['The Parish Church of St Cuthbert']; at('b', *b['c']); r = walls(b, (.86, .74, .60)); C, U, V, hu, hv = pitched(r, 8, 5.4, (.86, .74, .60), T.SLATE[1]); p = comb(C, U, -(hu - 3.6), V, 0, UP, 0); spire(p[0], p[2], 3.2, 19, 17, (.90, .78, .62), atan2(U[2], U[0]), True)
     b = N_['Church of St John the Evangelist']; at('b', *b['c']); r = walls(b, (.80, .72, .64)); C, U, V, hu, hv = pitched(r, 7.4, 4.6, (.80, .72, .64), T.SLATE[0]); p = comb(C, U, -(hu - 3.2), V, 0, UP, 0); spire(p[0], p[2], 2.8, 17, 6, (.84, .76, .66), atan2(U[2], U[0]))
-    b = N_['The Hub']; at('b', *b['c']); r = walls(b, (.74, .66, .58), sp=4.2, wy=3); pitched(r, 15, 7.5, (.74, .66, .58), T.SLATE[2]); hx, hz = D['hub']; q = min_rect(r)[1]; spire(hx, hz, 4.5, 30, 42, (.76, .68, .60), atan2(q[1], q[0]))
+    b = N_['The Hub']; at('b', *b['c']); r = walls(b, (.74, .66, .58), sp=4.2, wy=3); flat('slate', [r], 15.02, mul(T.SLATE[2], .75)); pitched(r, 15.1, 8.5, (.74, .66, .58), T.SLATE[2], fit=.62, fu=.86); hx, hz = D['hub']; q = min_rect(r)[1]; spire(hx, hz, 4.5, 30, 42, (.76, .68, .60), atan2(q[1], q[0]))
     temple(N_['Royal Scottish Academy'], (.94, .82, .66), 9); temple(N_['National Gallery'], (.96, .84, .66), 9)
     b = N_['New College']; at('b', *b['c']); r = walls(b, (.78, .70, .60), sp=4.0, wy=4); at('b', *b['c']); flat('slate', [r] + [simplify(q) for q in b['rings'][1:]], 15, mul(T.SLATE[0], .8)); q = min_rect(r)
     k = min(range(len(r)), key=lambda i: r[i][1]); a = max((i for i in range(len(r))), key=lambda i: hypot(r[i][0] - r[i - 1][0], r[i][1] - r[i - 1][1])); m = ((r[a][0] + r[a - 1][0]) / 2, (r[a][1] + r[a - 1][1]) / 2); L = hypot(r[a][0] - r[a - 1][0], r[a][1] - r[a - 1][1]); e = ((r[a][0] - r[a - 1][0]) / L, (r[a][1] - r[a - 1][1]) / L); inn = (-e[1], e[0])

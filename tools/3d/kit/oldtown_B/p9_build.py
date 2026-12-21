@@ -35,14 +35,12 @@ for name, ms in objs.items():
     V, UV, C, F, S, MI = [], [], [], [], [], []; mats = list(ms)
     for mi, mat in enumerate(mats):
         v, uv, c, f, s = ms[mat]; uv = [list(q) for q in uv]
-        if mat not in ('atlas', 'metal', 'water', 'facA', 'facB', 'facC'):      # keep tile coordinates small (Draco precision)
-            if name.startswith('otB_b') and mat in ('setts', 'flags', 'lawn'):
-                pass
-            for q in ([] if name.startswith('otB_b') and mat in ('setts', 'flags', 'lawn') else f):
+        if mat not in ('atlas', 'metal', 'water', 'facA', 'facB', 'facC'):      # keep tile coordinates small (Draco precision): faces that share no corner
+            use = collections.Counter(i for q in f for i in q)
+            for q in f:
+                if any(use[i] > 1 for i in q): continue
                 du, dv = min(int(np.floor(uv[i][0])) for i in q), min(int(np.floor(uv[i][1])) for i in q)
-                if (du or dv) and len(q) == len(set(q)) and max(q) - min(q) == len(q) - 1 and not getattr(material, 'shared', False):
-                    if all(s_ is False for s_ in [s[0]]) or True:
-                        for i in q: uv[i] = [uv[i][0] - du, uv[i][1] - dv]
+                for i in q: uv[i] = [uv[i][0] - du, uv[i][1] - dv]
         n = len(V); V += [(x, -z, y) for x, y, z in v]; UV += uv; C += [tuple(q) + (1.0,) for q in c]; F += [tuple(i + n for i in q) for q in f]; S += s; MI += [mi] * len(f)
     me = bpy.data.meshes.new(name); me.from_pydata(V, [], F)
     for mat in mats: me.materials.append(material(mat))

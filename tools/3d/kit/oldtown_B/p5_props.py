@@ -130,7 +130,7 @@ def slope():
 if __name__ == '__main__':
     tree('tree', 3, (.07, .20, .05), (.50, .74, .20)); tree('treeb', 9, (.05, .17, .06), (.30, .58, .20), 6.6); bush(); lamp(); small(); bed_protos(); bunting(); beds(); slope()
     dx, dz = MILE[0] - GATE[0], MILE[1] - GATE[1]; L = hypot(dx, dz)     # lamps on the esplanade (as before: standing on the parapets' inner side)
-    INST['lamp'] = dict(d=[35, 260], s=[[round(GATE[0] + dx * t - dz / L * o, 2), round(H * (1 - t), 2), round(GATE[1] + dz * t + dx / L * o, 2), 0, 1, 1, 1] for t in (.14, .36, .58, .80) for o in (-13.0, 13.0)])
+    INST['lamp'] = dict(d=[35, 260], s=[[round(GATE[0] + dx * t - dz / L * o, 2), round(ground(GATE[0] + dx * t - dz / L * o, GATE[1] + dz * t + dx / L * o), 2), round(GATE[1] + dz * t + dx / L * o, 2), 0, 1, 1, 1] for t in (.26, .36, .58, .80) for o in (-13.0, 13.0)])
     G = json.load(open(HERE + '/cache/gen.json'))
     for i in range(3): INST['pot' + 'abc'[i]] = dict(d=[38, 150], s=[q[:3] + [0, 1, 1, 1] for q in G['inst']['pot'] if q[3] == i])
     for k in ('fboxa', 'fboxb', 'fboxc', 'lantern'): INST[k] = dict(d=[60], s=G['inst'][k])
