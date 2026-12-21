@@ -15,7 +15,7 @@ def onroad(x, z): return any(sum(inside((x, z), r) for r in p) % 2 for p in road
 def nearroad(p): return min(((segd(p, q[j - 1], q[j]), q[j - 1], q[j]) for q in RL for j in range(1, len(q))), key=lambda e: e[0])
 BL = [clean_ring(b_['r']) for b_ in OS['L']]; BL = [r if area(r) > 0 else r[::-1] for r in BL]; SO = [[tuple(p) for p in s['r']] for s in OS['solids']]; SO = [r if area(r) > 0 else r[::-1] for r in SO]
 def wall(x, z): return min(sdist((x, z), r) for r in BL + SO)
-P = {k: [] for k in ('palm', 'ring', 'lamp', 'bush', 'bushf', 'balc', 'potbase', 'pot', 'table', 'tableb', 'chair', 'bench', 'bin', 'bedbase', 'bed')}
+P = {k: [] for k in ('palm', 'ring', 'lamp', 'bush', 'bushf', 'balc', 'potbase', 'pot', 'table', 'tableb', 'chair', 'bench', 'bin', 'bedbase', 'bed', 'planter', 'planting')}
 def put(k, x, z, y=0, a=None, s=1.0): P[k].append([round(x, 3), round(y, 3), round(z, 3), round(rn.uniform(0, 6.28) if a is None else a, 3), s, s, s])
 GR = [clean_ring(rings_of(p)[0]) for p in OS['grass']]
 VI = [grow(r, 2.4) for r, b_ in zip(BL, OS['L']) if b_['h'] < 11 and abs(area(r)) < 450]
@@ -36,6 +36,8 @@ for s in (-1, 1):
     put('potbase', *FS(s * 5.0, 9.0), y=.46, a=0, s=1.3); put('pot', *FS(s * 5.0, 9.0), y=.46, s=1.3)
     for x, z in ((9.6, 10.6), (15.4, 8.6)): put('palm', *FS(s * x, z), y=39.3, s=.5)
     for x in (7.4, 11.6): put('bushf', *FS(s * x, 11.6), y=39.3, s=1.1)
+for s in (-1, 1):                                                     # two flower planters at the head of the ramp: 6 m clear between them
+    put('planter', *FS(s * 4.0, 19.0), y=.45, a=CR['rot']); put('planting', *FS(s * 4.0, 19.0), y=.45)
 XB = [3.95, 8.1, 12.25, 15.6]
 for f in range(9):
     for s in (-1, 1):
@@ -81,7 +83,7 @@ for p, q in zip(big, big[1:]):
             if .9 < hits[-1] - hits[0] < 5.4 and green(x, z) and clear_(x, z, .5) and math.dist((x, z), (OS['shelter']['x'], OS['shelter']['z'])) > 4: put('bushf' if k % 3 == 0 else 'bush', x, z, s=round(rn.uniform(.8, 1.1), 2))
 os.makedirs(KIT + 'oasis_B/cache', exist_ok=True); json.dump(P, open(KIT + 'oasis_B/cache/props.json', 'w'), separators=(',', ':'))
 c2 = coll('osB_props'); clear(c2)
-near = {'palm': [30, 70, 160], 'ring': [45], 'lamp': [45], 'bush': [22, 60], 'bushf': [22, 60], 'balc': [], 'table': [], 'tableb': [], 'chair': [], 'bench': [], 'bin': [], 'pot': [], 'potbase': [], 'bed': [35], 'bedbase': []}
+near = {'palm': [30, 70, 160], 'ring': [45], 'lamp': [45], 'bush': [22, 60], 'bushf': [22, 60], 'balc': [], 'table': [], 'tableb': [], 'chair': [], 'bench': [], 'bin': [], 'pot': [], 'potbase': [], 'bed': [35], 'bedbase': [], 'planter': [], 'planting': []}
 for k, S in P.items():                                                # preview copies in Blender, LOD by distance to the spawn
     for x, y, z, a, s, *_ in S:
         d = zone_d(x, z); l = sum(d >= v for v in near[k]); n = ('bushf_lod1' if k == 'balc' else k + ('_lod%d' % l if l else '')); o0 = O_.get('osB_proto_' + n) or O_['dtB_proto_' + n]; o = O_.new('osB_i_' + k, o0.data); c2.objects.link(o); o.location = G(x, y, z); o.rotation_euler = (0, 0, a); o.scale = (s, s, s)

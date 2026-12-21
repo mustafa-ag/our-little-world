@@ -11,7 +11,7 @@ FACT['osB_sand'] = ((.62, .40, .20), .95, 0, {})
 D = OS; H = D['half']; KERB, KERB_R = .25, 330.0
 Y = {'kerb': .05, 'lawn': .04, 'pool': -.03}; MAT = {'kerb': 'dtB_kerb', 'paint': 'dtB_roadpaint', 'paving': 'dtB_paving', 'plaza': 'dtB_promenade', 'band': 'dtB_terracotta', 'road': 'dtB_asphalt', 'lawn': 'dtB_lawn', 'pool': 'dtB_poolwater'}
 def box_ring(o, x0, z0, x1, z1): return [tw(o, x0, z0), tw(o, x1, z0), tw(o, x1, z1), tw(o, x0, z1)]
-PZ = box_ring(CR, -36, -16.4, 36, 54); _a, _d = (-59.6, -6.27), (.5915, .8063); _q = lambda s_, w: (_a[0] + _d[0] * s_ - _d[1] * w, _a[1] + _d[1] * s_ + _d[0] * w); TER = [_q(0, -6), _q(14, -6), _q(14, 6), _q(0, 6)]
+PZ = box_ring(CR, -36, -16.4, 36, 54); _a, _d = (-59.6, -6.27), (.5915, .8063); _q = lambda s_, w: (_a[0] + _d[0] * s_ - _d[1] * w, _a[1] + _d[1] * s_ + _d[0] * w); TER = [_q(0, -6), _q(14, -6), _q(14, 6), _q(0, 6)]; DK = box_ring(CAFE, -6.4, 3.9, 6.4, 12.8)   # DK: under the cafe deck
 V, F, vid = [], [], {}
 def vi(p):
     k = (round(p[0], 3), round(p[1], 3))
@@ -56,7 +56,7 @@ for r in PAINT:
 Ecs = []
 def ring_edges(r):
     for j in range(len(r)): Ecs.append((vi(r[j - 1]), vi(r[j])))
-PZr = PZ if area(PZ) > 0 else PZ[::-1]; PZi = grow(PZr, -.35); ring_edges(PZr); ring_edges(PZi); ring_edges(TER)
+PZr = PZ if area(PZ) > 0 else PZ[::-1]; PZi = grow(PZr, -.35); ring_edges(PZr); ring_edges(PZi); ring_edges(TER); ring_edges(DK)
 road_E = []
 for poly in D['roads']:
     for i, r in enumerate(rings_of(poly)):
@@ -86,7 +86,7 @@ for kind, key in KEYS:
     mem[kind] = m
 paint = np.zeros(len(CEN), bool)
 for r in PAINT: paint |= pip(CEN, r)
-inP, inPi, inT = pip(CEN, PZr), pip(CEN, PZi), pip(CEN, TER); cls = []; garden = np.zeros(len(CEN), bool)
+inP, inPi, inT = pip(CEN, PZr), pip(CEN, PZi), pip(CEN, TER) | pip(CEN, DK); cls = []; garden = np.zeros(len(CEN), bool)
 for r in GARD: garden |= pip(CEN, r)
 BIG = [rl['p'] for rl in D['roadLines'] if rl['w'] >= 10]
 def median(p): return len(BIG) > 1 and all(min(segd(p, q[j - 1], q[j]) for j in range(1, len(q))) < 10.5 for q in BIG[:2])

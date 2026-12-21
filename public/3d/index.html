@@ -7421,7 +7421,7 @@ fnPlace('abudhabi_noya',{url:'models/abudhabi_noya_fn.glb',
 const OSB={root:null,kinds:{},mats:[],night:-1,cam:new THREE.Vector3(1e9,0,1e9),dir:new THREE.Vector3(),az:[.93,-.36],el:36};
 const OSB_T={after_start:1,after_oldPost:1,roofDetail:1,after_roofDetail:1,placeSO2:1,streetV15:1,groundV16:1};
 const OSB_GLOW=Object.assign({},typeof DTB_GLOW!=='undefined'?DTB_GLOW:{},{osB_villa0:[0,1.15],osB_villa1:[0,1.15],osB_villa2:[0,1.15],osB_sign:[.35,2.2],
- dtB_lobby:[.22,1.0],dtB_led:[.6,3],dtB_lampglow:[.3,3.2],osB_windowlit:[0,1.3]});
+ dtB_shopfront:[.06,.62],dtB_shopwin:[.06,.62],dtB_towerglass:[0,.95],dtB_lobby:[.22,1.0],dtB_led:[.6,3],dtB_lampglow:[.3,3.2],osB_windowlit:[0,1.3]});
 const OSB_NIGHTDIM={dtB_towerglass:.35,osB_window:.5,dtB_shopwin:.6};
 const OSB_FAR={lamp:230,bush:210,bushf:210,ring:230,balc:170,table:90,tableb:90,chair:70,bin:120,bench:140,pot:120,potbase:120};
 function osbHide(c){if(c.isLight)return false;return !!OSB_T[c.userData.nbT]}
@@ -7437,6 +7437,7 @@ function osbPut(m){OSB.root=m;OSB.kinds={};OSB.mats=[];const seen=new Set(),prot
    c.multiplyScalar(mt.metalness>.5?1:mt.vertexColors?.85:mt.map?.72:Math.min(1,.5/l))}
   if(mt.clearcoat>0)mt.clearcoatRoughness=Math.max(mt.clearcoatRoughness||0,.35);
   if(mt.transparent)mt.depthWrite=false;
+  if(/awning|forest/.test(n)){mt.roughness=.95;mt.envMapIntensity=.4}// the cafe's own light burned a hot spot into the awning
   if(/glass|window|shopwin/.test(n))mt.envMapIntensity=.8;
   if(mt.emissiveMap)mt.emissive.setRGB(1,1,1);else if(n==='osB_windowlit')mt.emissive.setRGB(1,.72,.38);
   const nk=(typeof DTB_NIGHTK!=='undefined'?DTB_NIGHTK:{})[n];if(nk&&mt.emissiveMap){const t=mt.emissiveMap;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/nk,1/nk);t.needsUpdate=true}
@@ -7451,19 +7452,19 @@ function osbPut(m){OSB.root=m;OSB.kinds={};OSB.mats=[];const seen=new Set(),prot
   OSB.kinds[k]=K}
  osbSolids(ins,true);OSB.night=-1;OSB.cam.set(1e9,0,1e9);osbTick();try{skyApply()}catch(e){}}
 // per-instance LOD, distance and view cull from the camera; refreshed when it has moved 1.5 m or turned ~3 degrees.
-// The view test is widened by 14 m plus the prop's size, so nothing pops at the edges and near shadows stay.
+// The view test is widened by 8 m plus the prop's size, so nothing pops at the edges and near shadows stay.
 const osbF=new THREE.Frustum(),osbPM=new THREE.Matrix4(),osbS=new THREE.Sphere(),osbD=new THREE.Vector3();
 function osbLod(){const c=camera.position;camera.getWorldDirection(osbD);
  if(c.distanceToSquared(OSB.cam)<2.2&&osbD.dot(OSB.dir)>.9986)return;OSB.cam.copy(c);OSB.dir.copy(osbD);
  camera.updateMatrixWorld();osbF.setFromProjectionMatrix(osbPM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
  for(const k in OSB.kinds){const K=OSB.kinds[k],n=K.ims.map(()=>0);
   for(let i=0;i<K.M.length;i++){const d=Math.hypot(K.x[i]-c.x,K.z[i]-c.z);if(d>K.far)continue;
-   if(d>16){osbS.center.set(K.x[i],K.y[i]+K.r*.5,K.z[i]);osbS.radius=K.r+14;if(!osbF.intersectsSphere(osbS))continue}
+   if(d>16){osbS.center.set(K.x[i],K.y[i]+K.r*.5,K.z[i]);osbS.radius=K.r+8;if(!osbF.intersectsSphere(osbS))continue}
    let l=0;while(l<K.d.length&&d>=K.d[l])l++;l=Math.min(l,K.ims.length-1);
    for(const im of K.ims[l])im.setMatrixAt(n[l],K.M[i]);n[l]++}
   K.ims.forEach((L,l)=>{for(const im of L){im.count=n[l];im.visible=n[l]>0;im.instanceMatrix.needsUpdate=true}})}}
 function osbSolids(ins,on){for(let i=blds.length-1;i>=0;i--)if(blds[i].osb)blds.splice(i,1);if(!on)return;
- for(const [k,r,h] of [['bedbase',1.5,.6],['bench',.6,.9]])for(const s of (ins[k]&&ins[k].s)||[]){const p=[];for(let i=0;i<8;i++){const a=i/8*Math.PI*2;p.push([s[0]+Math.cos(a)*r,s[2]+Math.sin(a)*r])}
+ for(const [k,r,h] of [['bedbase',1.5,.6],['bench',.6,.9],['planter',.85,1.3]])for(const s of (ins[k]&&ins[k].s)||[]){const p=[];for(let i=0;i<8;i++){const a=i/8*Math.PI*2;p.push([s[0]+Math.cos(a)*r,s[2]+Math.sin(a)*r])}
   blds.push({r:p,bb:[s[0]-r,s[2]-r,s[0]+r,s[2]+r],h,osb:1})}}
 function osbTick(){if(!OSB.root||FNP.root!==OSB.root)return;osbLod();
  if(!((OSB.f=(OSB.f||0)+1)%45))for(const c of cityGroup.children)if(c.visible&&c!==OSB.root&&osbHide(c)&&!(typeof MS!=='undefined'&&MS&&MS.objs&&MS.objs.includes&&MS.objs.includes(c))){c.visible=false;FNP.hidden.push(c)}
