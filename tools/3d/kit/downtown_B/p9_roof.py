@@ -133,7 +133,7 @@ for a, b_ in strips:
     for i in range(NA): bg.faces.new((g0[i], g0[i + 1], g1[i + 1], g1[i]))
     bg.faces.new(g0); bg.faces.new(g1[::-1])
     # ribs: every 3 m, flat bands 0.14 m wide lying 4 cm proud of the glass (read as glazing bars from above, 16 tris each)
-    for s in list(np.arange(0, Ln + .01, 3.0)):
+    for s in list(np.arange(0, Ln + .01, 6.0)):                                  # (21 Dec) every 6 m: half the rib triangles
         s = min(max(s, .07), Ln - .07); rows = []
         for i in range(NA + 1):
             t = math.pi * i / NA; w = (WV / 2 - .2 + .04) * math.cos(t); y = CURB + (RISE + .04) * math.sin(t)

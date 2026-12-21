@@ -6783,11 +6783,23 @@ float lwN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  diffuseColor.rgb=c;}`)};
  mt.customProgramCacheKey=()=>'dtbLawn';mt.needsUpdate=true}
 function dtbIsPalm(g){const P=MATS&&MATS.palm;return !!P&&(g===P.trunk||g===P.crown)}
+// an old kit tree or pole set (instanced) whose copies stand where the B town has its own palm or lamp: drawn twice.
+// Checked once per mesh, only after the B props are known (a 21 Dec count: 330 palms and 95 poles, ~45k triangles).
+function dtbDupKit(c){const u=c.userData;if(u.dtbDup!==undefined)return u.dtbDup;
+ const mn=Array.isArray(c.material)?'':(c.material&&c.material.name)||'';if(!/^Kit(Leaf|Mat)$/.test(mn))return false;
+ const P=DTB.kinds&&DTB.kinds.palm,L=DTB.kinds&&DTB.kinds.lamp;if(!P||!c.count)return false;
+ const g=c.geometry;if(!g.boundingBox)g.computeBoundingBox();if(g.boundingBox.max.y-g.boundingBox.min.y<3)return u.dtbDup=false;// cars stay
+ const M=new THREE.Matrix4(),v=new THREE.Vector3(),pts=[];for(const K of [P,L])if(K)for(let i=0;i<K.x.length;i++)pts.push(K.x[i],K.z[i]);
+ c.updateWorldMatrix(true,false);let hit=0;
+ for(let i=0;i<c.count;i++){c.getMatrixAt(i,M);v.setFromMatrixPosition(M).applyMatrix4(c.matrixWorld);
+  for(let j=0;j<pts.length;j+=2){const dx=pts[j]-v.x,dz=pts[j+1]-v.z;if(dx*dx+dz*dz<16){hit++;break}}}
+ return u.dtbDup=hit>=.8*c.count}
 function dtbHide(c){const u=c.userData||{},g0=u.fn0?u.fn0.g:c.geometry,m0=u.fn0?u.fn0.m:c.material;
  if(c.isMesh&&dtbIsPalm(g0))return true;// street palms and roof palms: ours are at the same spots
  const mn=Array.isArray(m0)?m0.map(x=>x&&x.name||'').join(' '):(m0&&m0.name||'');
  if(/outdoor_table_chair|potted_plant/.test(mn))return true;// café sets and kiosk pots: modelled in the GLB
  if(u.euTag==='roofDetail')return true;
+ if(c.isInstancedMesh&&dtbDupKit(c))return true;// old kit palms and poles standing on our own palms and lamps
  return dtfnHide(c)}
 function dtbParts(o){const L=[];o.traverse(c=>{if(c.isMesh)L.push(c)});return L}
 function dtbPut(m){DTB.root=m;DTB.kinds={};DTB.mats=[];const seen=new Set(),protos={};let ins={};
@@ -6843,7 +6855,8 @@ function dtbSolids(ins,on){for(let i=blds.length-1;i>=0;i--)if(blds[i].dtb)blds.
  for(const s of S('palm'))if(!pl.some(p=>Math.hypot(p[0]-s[0],p[2]-s[2])<.6))add(s[0],s[2],.35,0,8)}
 function dtbTick(){if(!DTB.root||FNP.root!==DTB.root)return;dtbLod(false);
  // the dt set and the café can arrive after the city: hide them when they do
- if(!((DTB.f=(DTB.f||0)+1)%45))for(const c of cityGroup.children){if(!c.visible||c===DTB.root)continue;const mn=c.material&&c.material.name||'';
+ if(!((DTB.f=(DTB.f||0)+1)%45))scene.traverse(o=>{if(o.isInstancedMesh&&o.visible&&o.userData.dtbDup!==false&&dtbDupKit(o)){o.visible=false;FNP.hidden.push(o)}});// kit sets sit deeper than cityGroup's children
+ if(!(DTB.f%45))for(const c of cityGroup.children){if(!c.visible||c===DTB.root)continue;const mn=c.material&&c.material.name||'';
   if((c.isInstancedMesh&&/^DT_/.test(mn))||/^dt_/.test(c.name||'')||dtbHide(c)&&!(DTFN.built&&DTFN.built.has(c))){c.visible=false;FNP.hidden.push(c)}}
  const n=night?1:0,t=performance.now()/1000;
  for(const mt of DTB.mats)if(mt.name==='dtB_beacon')mt.emissiveIntensity=(n?4:2)*(Math.sin(t*3.2)>.55?1:.08);

@@ -73,10 +73,30 @@ win.scene = ex
 with bpy.context.temp_override(window=win, scene=ex, selected_editable_objects=static, selected_objects=static, active_object=static[0], object=static[0]):
     bpy.ops.object.join()
 st = static[0]; st.name = st.data.name = 'dtB_static'
+# (21 Dec) split the town into CELL-metre map squares by face centre, so the game's frustum culling skips the squares out
+# of view (one merged mesh was drawn whole: at the start view only 16k of its 248k triangles were on screen).
+# Faces are cut along their own edges; at 17-bit Draco a shared seam vertex moves by at most ~1 mm.
+CELL = globals().get('CELL', 450)
+chunks = []
+if CELL:
+    import bmesh
+    me0 = st.data; n = len(me0.polygons)
+    c = np.empty(n * 3); me0.polygons.foreach_get('center', c); c = c.reshape(-1, 3)
+    o_ = globals().get('CELL_OFF', 0)            # (tried CELL/2 to put the spawn mid-square: worse, 387k/206 calls vs 358k/191)
+    cid = np.floor((c[:, 0] + o_) / CELL).astype(int) * 1000 + np.floor((c[:, 1] + o_) / CELL).astype(int)
+    for key in sorted(set(cid.tolist())):
+        m2 = me0.copy(); bm = bmesh.new(); bm.from_mesh(m2); bm.faces.ensure_lookup_table()
+        keep = cid == key
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if not keep[f.index]], context='FACES')
+        bm.to_mesh(m2); bm.free()
+        nm = 'dtB_static_c%02d' % len(chunks)
+        m2.name = nm; o2 = bpy.data.objects.new(nm, m2); ex.collection.objects.link(o2); chunks.append(o2)
+    bpy.data.objects.remove(st, do_unlink=True); bpy.data.meshes.remove(me0)
+    st = chunks[0]
 emp = bpy.data.objects.new('dtB_inst', None); ex.collection.objects.link(emp)
 emp['inst'] = json.dumps({k: {'d': LODD[k], 's': v} for k, v in inst.items()}, separators=(',', ':'))
 # ---- materials
-objs = [st] + [o for o in ex.objects if o.type == 'MESH' and o is not st]
+objs = [o for o in ex.objects if o.type == 'MESH']
 mats = {s.material for o in objs for s in o.material_slots if s.material}
 swapped, unplugged, added = {}, [], []
 for m in mats:
@@ -105,8 +125,8 @@ for m in mats:
         if base.inputs['Vector'].links: nt.links.new(base.inputs['Vector'].links[0].from_socket, ni.inputs['Vector'])
         nt.links.new(ni.outputs['Color'], b.inputs['Emission Color'])
         added.append((m.name, b.inputs['Emission Strength'].default_value)); b.inputs['Emission Strength'].default_value = 1.0
-counts = {'static': tris(st), 'burj': sum(tris(o) for o in ex.objects if o.name.startswith('dtB_burj')),
-          'protos': {n: tris(o) for n, o in pnodes.items()}, 'uv_layers': [u.name for u in st.data.uv_layers],
+counts = {'static': sum(tris(o) for o in ex.objects if o.name.startswith('dtB_static')), 'chunks': len(chunks), 'burj': sum(tris(o) for o in ex.objects if o.name.startswith('dtB_burj')),
+          'protos': {n: tris(o) for n, o in pnodes.items()}, 
           'materials': len(mats), 'spots': {k: len(v) for k, v in inst.items()}}
 # drawn triangles at the spawn (same LOD rule as the game): static + near Burj + every prop at its LOD
 SP = json.load(open(KIT + 'dt_fn_data.json'))['sp']
