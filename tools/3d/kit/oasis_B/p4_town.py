@@ -5,6 +5,7 @@ import os, random
 L = {}; exec(open(os.path.expanduser('~/Pictures/InkDefenders3D/our-little-world-3d/kit/oasis_B/lib.py')).read(), L)
 globals().update({k: v for k, v in L.items() if not k.startswith('__')})
 src = open(KIT + 'downtown_B/p7_blocks.py').read(); cut = lambda a, e: src[src.index(a):src.index(e)]
+_t = src.replace("strip(b, r, 0, r, 5.6, GW, (0, .93), i)", "shops(b, r, 5.6, i)").replace("strip(b, r, 0, r, 5.0, GW, (0, .83), i)", "shops(b, r, 5.0, i)"); src = _t   # GW_T: towers get the single shops as well
 exec(cut('def fins', 'def leaf') + cut('def roofrooms', 'def mid('), globals())
 c = coll('osB_town'); clear(c); CRM, TE, BRS, RG, WIN = 'osB_cream', 'osB_teal', 'osB_brass', 'osB_railglass', 'osB_window'
 D = {}
@@ -16,6 +17,15 @@ def kind(i, q):
     if q['h'] < 11: return 'villa' if q['a'] < 450 else 'mid'
     return 'tower' if q['h'] > 50 else 'mid'
 B = {k: B5() for k in ('villa', 'mid', 'bing', 'tower', 'mart')}
+def shops(b, r, y1, i):
+    """Ground floor as single shops of about 4.5 m: 16 designs, walked in steps of 7 so neighbours and facing blocks differ."""
+    k = i * 5
+    for a, e in edges(r):
+        fr, l = fr_of(a, e)
+        if l < 2.6: b.face(fr, [(0, 0, 0), (l, 0, 0), (l, 0, y1), (0, 0, y1)], 'osB_wall', (0, -1, 0)); continue
+        n = max(1, round(l / 4.5)); w = l / n
+        for s in range(n):
+            c_ = (k * 7) % 16; k += 1; u, v = (c_ % 4) / 4, (c_ // 4) / 4; g = .0012; b.face(fr, [(s * w, 0, 0), ((s + 1) * w, 0, 0), ((s + 1) * w, 0, y1), (s * w, 0, y1)], 'osB_shops', (0, -1, 0), uv=[(u + .25 - g, v), (u + g, v), (u + g, v + y1 / 24), (u + .25 - g, v + y1 / 24)])
 def edges(r): return [(r[j], r[(j + 1) % len(r)]) for j in range(len(r))]
 def fr_of(a, e): l = math.dist(a, e); t = ((e[0] - a[0]) / l, (e[1] - a[1]) / l); return (a, t, (-t[1], t[0])), l
 def road_d(p): return min(segd(p, rl['p'][j - 1], rl['p'][j]) for rl in OS['roadLines'] for j in range(1, len(rl['p'])))
@@ -54,14 +64,14 @@ def villa(b, q, i):
             for x in (0, 3.8):
                 for z in (0, 4.4): b.box(fr3, x - .09, x + .09, z - .09, z + .09, h - .1, h + 2.3, tr, skip='tb')
             for k in range(8): b.box(fr3, -.3, 4.1, k * .63 - .06, k * .63 + .06, h + 2.3, h + 2.44, 'dtB_wood', skip='b')
-def awnings(b, r, i, y=3.75):
+def awnings(b, r, i, y=3.72):
     k = 0
     for a, e in edges(r):
         fr, l = fr_of(a, e)
         if l < 7: continue
         n = max(1, round(l / 4.5)); w = l / n
         for s in range(n):
-            if (s * 5 + i) % 3 == 0: continue
+            if (s * 5 + i) % 3 != 1: continue
             m = ('osB_teal', 'dtB_awning_red', 'osB_forest', 'osB_ochre')[(i + s // 3) % 4]; x0, x1 = s * w + .35, (s + 1) * w - .35; N = 6
             for u in range(N):
                 xa, xb = x0 + (x1 - x0) * u / N, x0 + (x1 - x0) * (u + 1) / N; mm = m if u % 2 else 'dtB_awning_cream'; b.face(fr, [(xa, -1.35, y - .85), (xb, -1.35, y - .85), (xb, 0, y), (xa, 0, y)], mm, (0, -.8, 1)); xm = (xa + xb) / 2; b.face(fr, [(xa, -1.35, y - .85), (xa, -1.35, y - 1.0), (xm, -1.35, y - 1.12), (xb, -1.35, y - 1.0), (xb, -1.35, y - .85)], mm, (0, -1, 0))
@@ -70,7 +80,7 @@ def awnings(b, r, i, y=3.75):
 ACC = ['osB_teal', 'osB_blush', 'osB_ochre', 'osB_forest', 'osB_cream']
 def midr(b, q, i):
     r, h = q['r'], q['h']; near = q['ds'] < 200; tall = h > 12; wm = ('dtB_midwall', 'dtB_towerstone', 'dtB_midwall', 'dtB_towerglass')[i % 4] if tall else 'dtB_midwall'; acc = ACC[i % 5]
-    strip(b, r, 0, r, 5.0, GW, (0, .83), i); O = grow(r, .4); strip(b, r, 4.85, O, 5.0, CRM); strip(b, O, 5.0, O, 5.45, CRM); strip(b, O, 5.45, r, 5.6, CRM)
+    shops(b, r, 5.0, i); O = grow(r, .4); strip(b, r, 4.85, O, 5.0, CRM); strip(b, O, 5.0, O, 5.45, CRM); strip(b, O, 5.45, r, 5.6, CRM)
     if near: awnings(b, r, i)
     top = h - 1.2; NF = max(1, round((top - 5.6) / 3.45)); fh = (top - 5.6) / NF; th = TILES[wm][2]
     for f0 in range(0, NF, 4):                                        # four storeys per tile height
@@ -95,7 +105,7 @@ def midr(b, q, i):
     ledge(b, r, h - 1.3, .5, 1.3, CRM); I = grow(r, -.45); strip(b, r, h, I, h, CRM); strip(b, I[::-1], h - .9, I[::-1], h, CRM); flat(b, I, h - .9, 'dtB_roof'); roofrooms(b, r, h - .9, i, 3 if q['a'] > 1800 else 2)
 def bing(b, q, i):
     """Glass body; on every storey a deep parapet whose plan zigzags. The zigzag shifts half a tooth per storey, so the fronts lock into diamonds."""
-    r, h = q['r'], q['h']; strip(b, r, 0, r, 5.6, GW, (0, .93), i); O = grow(r, .5); strip(b, r, 5.4, O, 5.6, CRM); strip(b, O, 5.6, O, 6.2, CRM); strip(b, O, 6.2, r, 6.3, CRM); awnings(b, r, i)
+    r, h = q['r'], q['h']; shops(b, r, 5.6, i); O = grow(r, .5); strip(b, r, 5.4, O, 5.6, CRM); strip(b, O, 5.6, O, 6.2, CRM); strip(b, O, 6.2, r, 6.3, CRM); awnings(b, r, i)
     NF = 10; y0, y1 = 6.3, h - 2.2; fh = (y1 - y0) / NF
     for f0 in range(0, NF, 4): f1 = min(NF, f0 + 4); strip(b, r, y0 + f0 * fh, r, y0 + f1 * fh, 'dtB_towerglass', (0, (f1 - f0) / 4), i + f0)
     acc = 'osB_blush' if i == 28 else 'osB_ochre'
@@ -118,7 +128,7 @@ def bing(b, q, i):
     P = scale(r, .42, q['c']); strip(b, P, h - .9, P, h + 3.6, 'dtB_towerglass', (0, .3), i); ledge(b, P, h + 3.4, .6, .8, CRM); flat(b, P, h + 4.1, 'dtB_roof')
 extra = []
 def mart(b, q, i):
-    r, h = q['r'], q['h']; strip(b, r, 0, r, 5.0, GW, (0, .83), i); ledge(b, r, 5.0, .55, .8, CRM); strip(b, r, 5.8, r, h - 1.0, 'osB_wall'); ledge(b, r, h - 1.1, .5, 1.1, CRM); I = grow(r, -.5); strip(b, I[::-1], h - .9, I[::-1], h, CRM); strip(b, r, h, I, h, CRM); flat(b, I, h - .9, 'dtB_roof'); awnings(b, r, i, 4.1)
+    r, h = q['r'], q['h']; shops(b, r, 5.0, i); ledge(b, r, 5.0, .55, .8, CRM); strip(b, r, 5.8, r, h - 1.0, 'osB_wall'); ledge(b, r, h - 1.1, .5, 1.1, CRM); I = grow(r, -.5); strip(b, I[::-1], h - .9, I[::-1], h, CRM); strip(b, r, h, I, h, CRM); flat(b, I, h - .9, 'dtB_roof'); awnings(b, r, i)
     j = min(range(len(r)), key=lambda j: segd(SP, r[j], r[(j + 1) % len(r)]) if math.dist(r[j], r[(j + 1) % len(r)]) > 12 else 1e9); a, e = r[j], r[(j + 1) % len(r)]; fr, l = fr_of(a, e); x = l / 2; A = 'osB_teal' if i == 148 else 'osB_blush'
     b.box(fr, x - 9, x + 9, -.5, 0, 5.9, h + 1.6, A, skip='kb'); b.box(fr, x - 9.3, x + 9.3, -.62, .1, h + 1.6, h + 2.0, CRM, skip='b'); b.box(fr, x - 7.5, x + 7.5, -2.6, 0, 4.2, 4.65, CRM, skip='k')
     for s in range(-3, 4): b.box(fr, x + s * 2.4 - .08, x + s * 2.4 + .08, -.62, -.5, 5.95, 6.75, CRM, skip='k')

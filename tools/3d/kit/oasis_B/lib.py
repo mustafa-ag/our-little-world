@@ -10,7 +10,8 @@ def _img(name, srgb):
     p = OTEX + name + '.png'; p = p if os.path.exists(p) else TEX + name + '.png'
     im = bpy.data.images.load(p, check_existing=True); im.colorspace_settings.name = 'sRGB' if srgb else 'Non-Color'; return im
 TILES.update({'osB_villa0': ('villa0', 12.0, 10.8), 'osB_villa1': ('villa1', 12.0, 10.8), 'osB_villa2': ('villa2', 12.0, 10.8), 'osB_wall': ('wall', 1.8, 1.8), 'dtB_quay': ('stone', 1.0, 1.32)})
-TROUGH.update({'osB_villa0': .65, 'osB_villa1': .65, 'osB_villa2': .65, 'osB_wall': .62})
+TILES['osB_shops'] = ('shops', 18.0, 24.0)
+TROUGH.update({'osB_shops': .5, 'osB_villa0': .65, 'osB_villa1': .65, 'osB_villa2': .65, 'osB_wall': .62})
 FACT.update({'osB_cream': ((.86, .76, .60), .55, 0, {}), 'osB_teal': ((.02, .30, .33), .4, 0, {}), 'osB_brass': ((.86, .56, .18), .3, .7, {}), 'osB_oakdark': ((.24, .11, .045), .5, 0, {}),
              'osB_rooftile': ((.56, .19, .08), .7, 0, {}), 'osB_sign': ((1.0, .74, .36), .4, 0, {'emit': 1.5}), 'osB_railglass': ((.35, .70, .74), .08, 0, {'alpha': .38}), 'osB_forest': ((.02, .16, .09), .55, 0, {}),
              'osB_blush': ((.80, .36, .20), .7, 0, {}), 'osB_ochre': ((.78, .44, .16), .7, 0, {}), 'osB_window': ((.05, .22, .30), .12, 0, {'coat': .4}), 'osB_dark': ((.035, .045, .06), .45, 0, {}), 'osB_sofa': ((.05, .30, .34), .85, 0, {}), 'osB_rug': ((.70, .24, .12), .95, 0, {}),

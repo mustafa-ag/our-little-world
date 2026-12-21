@@ -6,9 +6,9 @@ L = {}; exec(open(os.path.expanduser('~/Pictures/InkDefenders3D/our-little-world
 globals().update({k: v for k, v in L.items() if not k.startswith('__')})
 OUT = KIT.rsplit('kit/', 1)[0] + 'wt/oasis/public/3d/models/oasis_B.glb'; TX = KIT + 'oasis_B/export/tex/'; os.makedirs(TX, exist_ok=True); DN = KIT + 'downtown_B/export/tex/'
 RES, CELL, CO = 512, 260, (170, 130)
-NIGHT = {'dtB_towerglass': DN + 'sB_towerglass_night.jpg', 'dtB_towerstone': DN + 'sB_towerstone_night.jpg', 'dtB_midwall': DN + 'sB_midwall_night.jpg', 'dtB_shopfront': DN + 'sB_shopfront_night.jpg', 'dtB_shopwin': DN + 'sB_shopfront_night.jpg',
+NIGHT = {'osB_shops': TX + 'shops_night.jpg', 'dtB_towerglass': DN + 'sB_towerglass_night.jpg', 'dtB_towerstone': DN + 'sB_towerstone_night.jpg', 'dtB_midwall': DN + 'sB_midwall_night.jpg', 'dtB_shopfront': DN + 'sB_shopfront_night.jpg', 'dtB_shopwin': DN + 'sB_shopfront_night.jpg',
          'osB_villa0': TX + 'villa_night.jpg', 'osB_villa1': TX + 'villa_night.jpg', 'osB_villa2': TX + 'villa_night.jpg'}
-LODD = {'palm': [22, 65, 150], 'ring': [30], 'lamp': [28], 'planter': [45], 'planting': [30], 'bush': [16, 100], 'bushf': [16, 100], 'table': [16], 'tableb': [16], 'chair': [16], 'bench': [16], 'bin': [18], 'bed': [28]}
+LODD = {'palm': [24, 65, 150], 'ring': [30], 'lamp': [28], 'bush': [16, 100], 'bushf': [16, 100], 'table': [16], 'tableb': [16], 'chair': [16], 'bench': [16], 'bin': [18], 'bed': [90]}
 src = bpy.data.scenes[SCN]; ex = bpy.data.scenes.new('oasis_B_export'); win = bpy.context.window; win.scene = src; dg = bpy.context.evaluated_depsgraph_get()
 def copy(o, name, world=True):
     me = bpy.data.meshes.new_from_object(o.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg)
@@ -56,7 +56,8 @@ def jpg(im, p, res=RES):
     w, h = im.size; px = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(px); cp = bpy.data.images.new('jpg_' + im.name, w, h, alpha=False); cp.colorspace_settings.name = im.colorspace_settings.name; cp.pixels.foreach_set(px)
     if w > res: cp.scale(res, max(1, round(res * h / w)))
     cp.filepath_raw = p; cp.file_format = 'JPEG'; cp.save(filepath=p, quality=82); cp.source = 'FILE'; cp.filepath = p; cp.reload(); return cp
-vn = bpy.data.images.load(OTEX + 'sB_villa_night.png', check_existing=True); jpg(vn, TX + 'villa_night.jpg')
+vn = bpy.data.images.load(OTEX + 'sB_villa_night.png', check_existing=True); jpg(vn, TX + 'villa_night.jpg'); jpg(bpy.data.images.load(OTEX + 'sB_shops_night.png', check_existing=True), TX + 'shops_night.jpg')
+asph = bpy.data.images.load(OTEX + 'sB_asphalt.png', check_existing=False)
 objs = [o for o in ex.objects if o.type == 'MESH']; mats = {s.material for o in objs for s in o.material_slots if s.material}; sw = {}
 for m in mats:
     nt = m.node_tree
@@ -65,7 +66,7 @@ for m in mats:
         if nd.type == 'NORMAL_MAP':
             for lk in list(nd.outputs[0].links): nt.links.remove(lk)
         if nd.type == 'TEX_IMAGE' and nd.image and not nd.image.name.startswith('jpg_') and '_n' not in nd.image.name and nd.outputs['Color'].links:
-            im = nd.image; sw[im.name] = sw.get(im.name) or jpg(im, TX + bpy.path.clean_name(im.name) + '.jpg'); nd.image = sw[im.name]
+            im = asph if nd.image.name.startswith('sB_asphalt') else nd.image; sw[im.name] = sw.get(im.name) or jpg(im, TX + bpy.path.clean_name(im.name) + '.jpg', 1024 if 'shops' in im.name else RES); nd.image = sw[im.name]
     if m.name in NIGHT:
         b = next(nd for nd in nt.nodes if nd.type == 'BSDF_PRINCIPLED'); base = b.inputs['Base Color'].links[0].from_node
         while base.type != 'TEX_IMAGE': base = next(i.links[0].from_node for i in base.inputs if i.links)

@@ -45,11 +45,12 @@ for x0, x1 in ((-4.4, -2.5), (2.5, 4.4)):
             x = x0 + .2 + k * .3
             if (k + int(y * 4)) % 3: b.lathe(LOC, x, ZB + .17, [(r * 1.25, y + .05 + h * 1.25) for r, h in CUP], (CRM, RED, TE)[k % 3], seg=7)
             else: b.lathe(LOC, x, ZB + .17, [(.09, y + .05), (.10, y + .1), (.10, y + .27), (.07, y + .31), (.08, y + .33), (.08, y + .37), (0, y + .38)], COF if k % 2 else PAS, seg=7)
-for x, w in ((-1.2, 1.05), (1.2, 1.05)): bx(x - w, 1.32, ZB, x + w, 2.78, ZB + .07, OAK, .02); bx(x - w + .08, 1.40, ZB + .06, x + w - .08, 2.70, ZB + .085, NV, 0)
-add(text('k', c, 'COFFEE', .22, (-1.2, 2.47, ZB + .087), CRM, depth=.012, bold=.01)); [add(text('k', c, s, .115, (-1.2, 2.17 - .22 * k, ZB + .087), 'osB_ochre', depth=.01, bold=.008, res=2)) for k, s in enumerate(('SPANISH LATTE', 'KARAK', 'FLAT WHITE'))]
-b.lathe(((0, 0), (1, 0), (0, 1)), 1.2, ZB + .1, [(.0, 1.57), (.30, 1.57), (.34, 1.61), (.30, 1.65), (0, 1.65)], BRS, seg=14); 
-for t0 in range(12):                                                  # a horseshoe on the second board (our own mark for the café)
-    a0, a1 = math.radians(-50 + 280 * t0 / 12), math.radians(-50 + 280 * (t0 + 1) / 12); P = lambda a, r: (1.2 + r * math.cos(a), 2.12 + r * 1.12 * math.sin(a), ZB + .10); q([P(a0, .26), P(a0, .40), P(a1, .40), P(a1, .26)], BRS, (0, 0, 1))
+bx(-2.35, 1.30, ZB, 2.35, 2.72, ZB + .07, OAK, .02); bx(-2.27, 1.38, ZB + .06, 2.27, 2.64, ZB + .085, NV, 0)   # one wide menu board, letters 19-26 cm
+add(text('k', c, 'COFFEE & KARAK', .22, (0, 2.42, ZB + .087), 'osB_sign', depth=.012, bold=.012, res=3)); cb(-2.1, 2.1, ZB + .085, ZB + .095, 2.235, 2.26, BRS, '')
+for k, (n_, p_) in enumerate((('LATTE', '18'), ('KARAK', '6'), ('FLAT WHITE', '19'))):
+    for x, t_, w_ in ((-1.35, n_, 1.5), (-.22, p_, .3)): add(text('k', c, t_, .175, (x, 2.08 - .25 * k, ZB + .087), CRM, depth=.01, bold=.012, res=2, width=w_))
+for t0 in range(14):                                                  # a horseshoe beside the list (our own mark for the cafe)
+    a0, a1 = math.radians(-50 + 280 * t0 / 14), math.radians(-50 + 280 * (t0 + 1) / 14); P = lambda a, r: (1.25 + r * math.cos(a), 1.85 + r * 1.1 * math.sin(a), ZB + .10); q([P(a0, .21), P(a0, .33), P(a1, .33), P(a1, .21)], BRS, (0, 0, 1))
 bx(2.2, 1.12, 3.35, 3.6, 1.24, 3.95, NV, .03); bx(2.2, 1.24, 3.35, 3.6, 1.72, 3.68, TE, .05); bx(2.15, 1.62, 3.33, 3.65, 1.80, 3.98, STL, .05)
 for x in (2.55, 3.25):
     b.lathe(LOC, x, 3.86, [(.07, 1.50), (.07, 1.62)], STL, seg=9); add(tube('k', c, [(x, 1.53, 3.86), (x, 1.50, 4.08)], .022, NV, seg=5)); b.lathe(LOC, x, 3.86, [(r, 1.24 + h) for r, h in CUP], CRM, seg=8)
@@ -104,8 +105,12 @@ def strand(p0, p1, sag, n):
     for p in P[1:-1]: b.lathe(LOC, p[0], p[2], [(.025, p[1] - .01), (.055, p[1] - .10), (0, p[1] - .16)], LED, seg=5)
 for x in (-1, 1): strand((x * 6.0, 4.5, 4.9), (x * 5.55, 3.55, 11.85), .45, 9)
 strand((-5.55, 3.55, 11.85), (5.55, 3.55, 11.85), .5, 12)
-# A-board
-for s in (-1, 1): q([(4.1, .03, 11.2 + s * .24), (4.8, .03, 11.2 + s * .24), (4.8, .98, 11.2 + s * .03), (4.1, .98, 11.2 + s * .03)], NV, (0, 0, s)); [q([(x, .03, 11.2 + s * .25), (x + .05, .03, 11.2 + s * .25), (x + .05, 1.0, 11.2 + s * .04), (x, 1.0, 11.2 + s * .04)], OAK, (0, 0, s)) for x in (4.06, 4.79)]
+# menu easel at the corner of the deck, readable from the plaza (big letters on dark, cream header)
+EX, EZ = 3.95, 11.35
+for s in (-1, 1): bx(EX + s * .60 - .04, .03, EZ - .04, EX + s * .60 + .04, 1.95, EZ + .04, OAK, .012); add(tube('k', c, [(EX + s * .60, 1.5, EZ - .03), (EX + s * .60, .04, EZ - .55)], .028, OAK, seg=5))
+bx(EX - .58, .38, EZ - .025, EX + .58, 1.86, EZ + .025, NV, .012); bx(EX - .58, 1.50, EZ + .02, EX + .58, 1.86, EZ + .04, FG, .01); bx(EX - .66, 1.93, EZ - .06, EX + .66, 2.0, EZ + .06, BRS, .015)
+add(text('k', c, 'MENU', .20, (EX, 1.68, EZ + .042), 'osB_sign', depth=.012, bold=.012, res=3))
+for k, t_ in enumerate(('LATTE', 'KARAK', 'MOCHA', 'CAKE')): add(text('k', c, t_, .165, (EX, 1.33 - .245 * k, EZ + .027), CRM, depth=.01, bold=.012, res=2, width=.95))
 cafe = place(join(out + [b.done('k', c)], 'osB_cafe'), CAFE)
 # ---- bus shelter on the game's spot (4 x 1.6 m, back = -z)
 b = B5(); out = []
