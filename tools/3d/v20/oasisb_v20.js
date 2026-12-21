@@ -10,7 +10,7 @@
 // Sun: from the east while it is in, so the front of SO2 is lit in the start view and the opening shot.
 const OSB={root:null,kinds:{},mats:[],night:-1,cam:new THREE.Vector3(1e9,0,1e9),dir:new THREE.Vector3(),az:[.93,-.36],el:36};
 const OSB_T={after_start:1,after_oldPost:1,roofDetail:1,after_roofDetail:1,placeSO2:1,streetV15:1,groundV16:1};
-const OSB_GLOW=Object.assign({},typeof DTB_GLOW!=='undefined'?DTB_GLOW:{},{osB_shops:[.10,.85],osB_villa0:[0,1.15],osB_villa1:[0,1.15],osB_villa2:[0,1.15],osB_sign:[.35,2.2],
+const OSB_GLOW=Object.assign({},typeof DTB_GLOW!=='undefined'?DTB_GLOW:{},{osB_shops:[.10,.85],osB_villa0:[0,1.15],osB_villa1:[0,1.15],osB_villa2:[0,1.15],osB_sign:[.35,1.25],
  dtB_shopfront:[.06,.62],dtB_shopwin:[.06,.62],dtB_towerglass:[0,.95],dtB_lobby:[.22,1.0],dtB_led:[.6,3],dtB_lampglow:[.3,3.2],osB_windowlit:[0,1.3]});
 const OSB_NIGHTDIM={dtB_towerglass:.35,osB_window:.5,dtB_shopwin:.6};
 const OSB_FAR={lamp:230,bush:210,bushf:210,ring:230,balc:170,table:90,tableb:90,chair:70,bin:120,bench:140,pot:120,potbase:120};

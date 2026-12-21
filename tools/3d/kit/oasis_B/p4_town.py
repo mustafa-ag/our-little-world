@@ -18,14 +18,14 @@ def kind(i, q):
     return 'tower' if q['h'] > 50 else 'mid'
 B = {k: B5() for k in ('villa', 'mid', 'bing', 'tower', 'mart')}
 def shops(b, r, y1, i):
-    """Ground floor as single shops of about 4.5 m: 16 designs, walked in steps of 7 so neighbours and facing blocks differ."""
+    """Ground floor as single shops of about 4.5 m: 16 designs, walked in a step that changes per building."""
     k = i * 5
     for a, e in edges(r):
         fr, l = fr_of(a, e)
         if l < 2.6: b.face(fr, [(0, 0, 0), (l, 0, 0), (l, 0, y1), (0, 0, y1)], 'osB_wall', (0, -1, 0)); continue
         n = max(1, round(l / 4.5)); w = l / n
         for s in range(n):
-            c_ = (k * 7) % 16; k += 1; u, v = (c_ % 4) / 4, (c_ // 4) / 4; g = .0012; b.face(fr, [(s * w, 0, 0), ((s + 1) * w, 0, 0), ((s + 1) * w, 0, y1), (s * w, 0, y1)], 'osB_shops', (0, -1, 0), uv=[(u + .25 - g, v), (u + g, v), (u + g, v + y1 / 24), (u + .25 - g, v + y1 / 24)])
+            c_ = (k * (3, 7, 5, 11, 13, 9)[i % 6] + i * 3) % 16; k += 1; u, v = (c_ % 4) / 4, (c_ // 4) / 4; g = .0012; b.face(fr, [(s * w, 0, 0), ((s + 1) * w, 0, 0), ((s + 1) * w, 0, y1), (s * w, 0, y1)], 'osB_shops', (0, -1, 0), uv=[(u + .25 - g, v), (u + g, v), (u + g, v + y1 / 24), (u + .25 - g, v + y1 / 24)])
 def edges(r): return [(r[j], r[(j + 1) % len(r)]) for j in range(len(r))]
 def fr_of(a, e): l = math.dist(a, e); t = ((e[0] - a[0]) / l, (e[1] - a[1]) / l); return (a, t, (-t[1], t[0])), l
 def road_d(p): return min(segd(p, rl['p'][j - 1], rl['p'][j]) for rl in OS['roadLines'] for j in range(1, len(rl['p'])))

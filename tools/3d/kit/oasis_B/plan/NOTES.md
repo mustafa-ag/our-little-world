@@ -14,12 +14,16 @@
   Binghatti blocks are our own invention on the real footprints and heights.
 - Per-instance LOD + view cull in osbLod (refreshes on 1.5 m of movement or about 3 degrees of turn).
 
-## State at the last commit (21 Dec)
-- Fast, start view: frame 418-428k triangles (moves with traffic), 153 calls; before 792k / 138. The place itself about 135k; about 224k of the
-  frame is parked cars + traffic, not touched here. GLB 2.46 MB.
-- The fixed-camera shots of gametest.mjs do not refresh this place's props: use `kit/oasis_B/shots_game.sh <out> <shots.json>`.
-- Collision, groundAt match (1097 points, worst .05 = kerbs), clear paths and Cartoon/Bright toggles passed on the build BEFORE the last export
-  (kerb removed under the cafe deck, plain colours merged into osB_flat). On the last export only loading, dbg, page errors and the day
-  pictures were checked: the re-run of the full check was stopped. Repeat it, and look at night once more, before merging.
-- To improve: cafe light still makes a hot spot on the awning (the awning is now in osB_flat, so the roughness rule in the hook misses it);
-  the far version of the forecourt planters is an orange lump in the opening shot; shop windows are one repeated texture; plaza paving is plain.
+## State, round 2 (22 Dec), all checks done on the final export
+- phone_v20.js merged. This place's props set userData.phSkip=1 and are culled here (osbLod), right before every composer.render():
+  90 test poses while turning and moving, 8,491 props that should be seen, 0 missing. On High the LOD distances are x1.7.
+- Fast: start view 220-224k triangles / 129-133 calls (night 224k / 146); 8 directions 172-227k / 87-144; opening shot 243k / 137. GLB 2.7 MB.
+  The heaviest view tried, high over the plaza, 322k / 165. (High, shadow pass included: 1.49M / 513.)
+- Extra build steps: tiles2.py (plain python3: 16 shop fronts + night map, asphalt) and p6_palm.py (own palm, 4 levels).
+  ORDER: p5_place.py deletes every osB_ prototype, so always run p6_palm.py after it.
+- Plaza pattern (bands, walk, rosette, cafe frame) is a shader on dtB_promenade (osbPlaza in the hook): Blender renders do not show it.
+- The cafe's point light is moved lower and further out while the B place is in (osbCafeLight), put back on undo.
+- Passed: groundAt vs floor (1097 points, worst .05 = kerbs), Moomoo's spot, door, ramp, cafe spot, clear walks, Cartoon/Bright twice and
+  Realistic (765 solids and 111 of 115 objects back each time, GPU buffers steady), High, startCine, day, night, dbg empty, no page errors.
+- Coffee minigame: no quest in the 3D game starts it now, so it was started by hand at its own spot on the cafe deck and played to the win.
+- To improve: umbrellas hide part of the menu from some angles; the shop fronts are flat pictures with modelled awnings.
