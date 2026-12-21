@@ -6752,12 +6752,13 @@ fnPlace('dubai_hills',{url:'models/hills_fn.glb',hide:dtfnHide,put:dtfnPut,undo:
 // the dt set (entrance, kiosk, rails, benches). Kept: road lamps, parked cars, traffic, people, hearts, the fountain, lights,
 // every mission thing. Collision: the palms' old 0.7 m solids are swapped for solids at the new spots, plus the planters,
 // flower beds and pots (all restored when the look changes back). Sun: from the west-south-west while it is in, so the mall
-// entrance and the souk's lake front are in sunlight. Night: facade window maps, LEDs, lamps, the Burj beacon blinks.
-const DTB={root:null,kinds:{},cam:new THREE.Vector3(1e9,0,1e9),k:0,near:null,far:null,mats:[],night:-1,palm0:null,az:[-.93,.37]};
+// entrance and the souk's lake front are in sunlight. Night: facade window maps, LEDs, lamps, the mall letters,
+// the roof domes and skylights; the Burj beacon blinks.
+const DTB={root:null,kinds:{},cam:new THREE.Vector3(1e9,0,1e9),k:0,near:null,far:null,mats:[],night:-1,palm0:null,az:[-.93,.37],el:28};
 const DTB_GLOW={// material -> [day, night] emissive strength
  dtB_towerglass:[0,1.25],dtB_towerstone:[0,1.2],dtB_midwall:[0,1.2],dtB_oldtown:[0,1.1],dtB_shopfront:[.06,1.35],dtB_shopwin:[.06,1.35],
  dtB_soukshop:[.12,1.3],dtB_mallglass:[0,.75],dtB_burjglass:[0,.45],
- dtB_lampglow:[.15,3.2],dtB_led:[.35,3],dtB_burjled:[0,3],dtB_litpanel:[.35,1.6],dtB_lobby:[.1,1.1]};
+ dtB_lampglow:[.15,3.2],dtB_signgold:[0,1.8],dtB_domeglass:[0,.38],dtB_led:[.35,3],dtB_burjled:[0,3],dtB_litpanel:[.35,1.6],dtB_lobby:[.1,1.1]};
 // glass facades keep their bright day colour under the night sky (a blue and white checkerboard): darker at night
 const DTB_NIGHTDIM={dtB_towerglass:.35,dtB_burjglass:.3,dtB_mallglass:.45,dtB_shopwin:.6};
 function dtbIsPalm(g){const P=MATS&&MATS.palm;return !!P&&(g===P.trunk||g===P.crown)}
@@ -6770,6 +6771,7 @@ function dtbHide(c){const u=c.userData||{},g0=u.fn0?u.fn0.g:c.geometry,m0=u.fn0?
 function dtbParts(o){const L=[];o.traverse(c=>{if(c.isMesh)L.push(c)});return L}
 function dtbPut(m){DTB.root=m;DTB.kinds={};DTB.mats=[];const seen=new Set(),protos={};let ins={};
  m.traverse(o=>{if(o.userData&&o.userData.inst)try{ins=JSON.parse(o.userData.inst)}catch(e){dbgNote('downtown B',e)}});
+ for(const k of ['bush','bushf'])if(ins[k])ins[k].d=[25,120];// the 15-tri far bush popped in at 60 m; bushes are cheap
  for(const o of m.children.slice()){const p=/^P_([a-z]+)_(\d)$/.exec(o.name);if(p){(protos[p[1]]=protos[p[1]]||[])[+p[2]]=o;m.remove(o)}
   if(o.name==='dtB_burj_near')DTB.near=o;if(o.name==='dtB_burj_far')DTB.far=o}
  m.traverse(o=>{if(!o.isMesh)return;const mt=o.material;if(!seen.has(mt)){seen.add(mt);DTB.mats.push(mt)}
@@ -6846,9 +6848,10 @@ function dtfnLake(m){
    pts.forEach((p,i)=>{q.setFromAxisAngle(Y,Math.atan2(p.nx,p.nz));M.compose(new THREE.Vector3(p.x+p.nx*.6,-.64,p.z+p.nz*.6),q,new THREE.Vector3(3.2,1,11));im.setMatrixAt(i,M)});
    im.frustumCulled=false;im.renderOrder=2;im.userData.keepGeo=true;m.add(im);DTFN.refl=im}}catch(e){dbgNote('cartoon lake',e)}}
 fnPlace('dubai_downtown',{url:(typeof AS!=='undefined'&&AS.dtb)||'models/downtown_B.glb',hide:dtbHide,put:dtbPut,undo:dtbUndo});
-// Downtown's own sun while the B town is in
+// Downtown's own sun while the B town is in: west-south-west, 28 degrees up (at the gulf's 17 the opening view, which
+// looks west over the lake, had the sun and its glare on the water in the middle of the frame)
 {const _sa=skyApply;skyApply=function(){const on=DTB.root&&FNP.root===DTB.root&&LOC==='dubai_downtown';if(!on)return _sa.apply(this,arguments);
-  const p=SKYPRE[skyRegion()];const keep=p.az;p.az=DTB.az;try{return _sa.apply(this,arguments)}finally{p.az=keep}}}
+  const p=SKYPRE[skyRegion()];const keep=p.az,kel=p.el;p.az=DTB.az;p.el=DTB.el;try{return _sa.apply(this,arguments)}finally{p.az=keep;p.el=kel}}}
 {const _lt=lookTick;lookTick=function(){_lt();if(DTB.root)try{dtbTick()}catch(e){dbgNote('downtown B',e)}}}
 
 // ---------- v20: Edinburgh Old Town in the Cartoon look ----------
