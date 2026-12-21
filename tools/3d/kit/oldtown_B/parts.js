@@ -1,0 +1,4 @@
+return JSON.parse(__ev(`(()=>{const g={};let P={};const add=(k,t)=>{const q=g[k]=g[k]||[0,0];q[0]+=t;q[1]++};camera.updateMatrixWorld();const F=new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+const w=(o,k)=>{if(!o.visible)return;if(o===FNP.root)k='B';if(k==='B'&&/^(otB_[bmdhgi]|fountain)/.test(o.name))k='B:'+(o.name.startsWith('otB_i')?o.name.slice(6):o.name==='otB_gen'?'gen':o.name.slice(0,5));
+if(o.isMesh||o.isPoints){const G=o.geometry,n=(G.index?G.index.count:G.attributes.position.count)/3*(o.isInstancedMesh?o.count:1);if(!o.frustumCulled||F.intersectsObject(o))add(k,Math.round(n)+0)}for(const c of o.children)w(c,o===scene?(c.name||c.type)+'#'+c.id:o===cityGroup&&c!==FNP.root?'city:'+(c.name||c.type):k)};
+w(scene,'scene');return JSON.stringify({g:Object.entries(g).sort((a,b)=>b[1][0]-a[1][0]).slice(0,30),sh:renderer.shadowMap.enabled,info:renderer.info.render})})()`));

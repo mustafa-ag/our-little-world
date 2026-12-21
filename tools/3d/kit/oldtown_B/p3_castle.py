@@ -1,0 +1,163 @@
+# Old Town B, part 3: the castle rock (exactly on ediGround at every vertex), esplanade, curtain wall, castle buildings.
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from geo import *
+import p2_tenements as T
+CW = (.86, .78, .68)                                                      # castle stone: warm grey
+CTR = (.98, .90, .78)
+RN = [0, .03, .09, .2, .36, .55, .74, .9, 1.0]
+
+
+def radius(x, z):
+    return 20 + 6 * (sin(x * .19 + z * .07) * .5 + sin(z * .23 - x * .11) * .3 + sin((x + z) * .47) * .2)
+
+
+def rays():
+    """(base point, outward direction) round the plateau; fans at the corners"""
+    P = PLAT if area2(PLAT) > 0 else PLAT[::-1]; n = len(P); out = []; al = 0
+    nr = [(lambda a, b: ((b[1] - a[1]) / hypot(b[0] - a[0], b[1] - a[1]), -(b[0] - a[0]) / hypot(b[0] - a[0], b[1] - a[1])))(P[i], P[(i + 1) % n]) for i in range(n)]
+    for i in range(n):
+        a, b = P[i], P[(i + 1) % n]; L = hypot(b[0] - a[0], b[1] - a[1]); m = max(1, int(L / 3.6)); d0, d1 = nr[i - 1], nr[i]
+        a0, a1 = atan2(d0[1], d0[0]), atan2(d1[1], d1[0]); da = (a1 - a0 + pi) % (2 * pi) - pi; k = max(1, int(abs(da) / .16))
+        for j in range(k): t = a0 + da * j / k; out.append((a, (cos(t), sin(t)), al)); al += abs(da) / k * 12
+        for j in range(m): out.append(((a[0] + (b[0] - a[0]) * j / m, a[1] + (b[1] - a[1]) * j / m), d1, al)); al += L / m
+    return out, al
+
+
+def rock():
+    at('h', 0, 0); R, AL = rays(); rnd = random.Random(4); V, UV, C, F = [], [], [], []; n = len(R); m = len(RN); grid = []
+    scale = round(AL / 12) / AL
+    for i in range(n + 1):
+        (b, d, al) = R[i % n]; al = AL if i == n else al; col = []; rr = random.Random((i % n) * 31 + 7); crag = rr.uniform(-.1, 1)
+        for j, f in enumerate(RN):
+            s = 14.0
+            for _ in range(30): s = .5 * s + .5 * f * radius(b[0] + d[0] * s, b[1] + d[1] * s)
+            h = H * (1 - f) ** .55 if f < 1 else -.25
+            push = (0, .15, .9, 1.5, 1.7, 1.4, 1.0, .5, .1)[j] * (crag if (i + j) % 2 else crag * .35 + rr.uniform(0, .4)); x, z = b[0] + d[0] * (s + push), b[1] + d[1] * (s + push)
+            y = h - .05; k = min(1, max(0, .55 + .3 * sin(x * .11 + z * .07) + .25 * rr.random()))
+            c = mix((.62, .56, .52), (1.0, .92, .82), k); c = mix((.40, .44, .36), c, min(1, .35 + h / 9)); g = 1.0 if f > .03 else .0
+            rib = sin(al * .23 + 1.3 * sin(al * .071)) * .6 + sin(al * .57 + 2 + f * 5) * .4; c = mul(c, .80 + .34 * rib)
+            if rib < -.25 and .1 < f < .8: c = mix(c, (.44, .52, .30), .6)
+            if j <= 1: c = (.62, .72, .40)
+            col.append(((x, y, z), (al * scale, y / 12), c))
+        grid.append(col)
+    for i in range(n):
+        for j in range(m - 1):
+            q = [grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]]
+            for t in ((0, 1, 2), (0, 2, 3)) if (i + j) % 2 else ((0, 1, 3), (1, 2, 3)):
+                P = [q[k][0] for k in t]; c0 = cross(sub(P[1], P[0]), sub(P[2], P[0])); o = len(V); V += P; UV += [q[k][1] for k in t]; sh = .82 + .3 * ((i * 7 + j * 13 + t[1]) % 5) / 4
+                C += [mul(q[k][2], sh) for k in t]; d = R[i % n][1]; F.append((o, o + 1, o + 2) if c0[1] + (c0[0] * d[0] + c0[2] * d[1]) >= 0 else (o, o + 2, o + 1))
+    put('rock', V, UV, C, F, False)
+    flat('flags', [PLAT], H - .04, (.86, .84, .80))
+    # the ramp (esplanade) from the gatehouse down to the Royal Mile
+    dx, dz = MILE[0] - GATE[0], MILE[1] - GATE[1]; L = hypot(dx, dz); U = (dx / L, 0, dz / L); N = (-U[2], 0, U[0]); G0 = (GATE[0], 0, GATE[1]); S = 12
+    for i in range(S):
+        t0, t1 = -.1 + 1.1 * i / S, -.1 + 1.1 * (i + 1) / S; h0, h1 = [H * (1 - max(0, t)) - .03 for t in (t0, t1)]
+        P = [comb(G0, U, t0 * L, UP, h0, N, -14), comb(G0, U, t1 * L, UP, h1, N, -14), comb(G0, U, t1 * L, UP, h1, N, 14), comb(G0, U, t0 * L, UP, h0, N, 14)]
+        quad('setts', P, UP, tuv('setts', P, U, N), (.95, .93, .9))
+        for s in (-1, 1):
+            nn = tuple(v * s for v in N); mt = 'lawn' if (h0 + h1) / 2 < 15 else 'rock'
+            P = [comb(G0, U, t0 * L, UP, h0, N, 14 * s), comb(G0, U, t1 * L, UP, h1, N, 14 * s), comb(G0, U, t1 * L, UP, -.05, N, 26 * s), comb(G0, U, t0 * L, UP, -.05, N, 26 * s)]
+            quad(mt, P, add(nn, UP), tuv(mt, P, U, norm(add(UP, nn, -.6))), (.8, .78, .7))
+            if t0 >= .02 and t1 < .97:                                      # low parapets, just off the walking width
+                W = norm((U[0] * L * (t1 - t0), h1 - h0, U[2] * L * (t1 - t0))); o = comb(G0, U, t0 * L, UP, h0, N, 13.55 * s); LL = sqrt((L * (t1 - t0)) ** 2 + (h1 - h0) ** 2)
+                box('stone', o, W, norm(cross(cross(W, UP), W)), nn, 0, LL, -.2, .85, 0, .42, CW, skip='klru'); box('stone', o, W, norm(cross(cross(W, UP), W)), nn, 0, LL, .85, 1.02, -.08, .5, CTR, skip='lr')
+    # boulders at the foot
+    k = 0
+    for i in range(0, n, 3):
+        if rnd.random() < .45: continue
+        (b, d, al) = R[i]; s = 14.0
+        for _ in range(30): s = .5 * s + .5 * .985 * radius(b[0] + d[0] * s, b[1] + d[1] * s)
+        x, z = b[0] + d[0] * s, b[1] + d[1] * s
+        if abs(ramp_t(x, z)[1]) < 28 and ramp_t(x, z)[0] > 0 or T.bld_at(x, z) >= 0: continue
+        r = rnd.uniform(.8, 2.1); blob('rock', (x, ground(x, z) * .5 + r * .1, z), r, (1.1, rnd.uniform(.7, 1.0), 1), 1, i, .16, (.45, .42, .38), (.95, .9, .8), smooth=False); k += 1
+    print('rays', n, 'boulders', k)
+
+
+def battlement(o, U, N, L, y, t, col, step=2.1, caps=False):
+    box('stone', o, U, UP, N, 0, L, y - .25, y, -t - .12, .14, CTR, skip='', ); n = max(1, int(L / step))
+    for k in range(n):
+        u = (k + .5) * L / n; box('stone', o, U, UP, N, u - .55, u + .55, y, y + .95, -t + .1, 0, col, skip='u'); 
+        if caps: box('stone', o, U, UP, N, u - .62, u + .62, y + .95, y + 1.08, -t + .04, .07, CTR, skip='u')
+
+
+def drum(x, z, r, y0, y1, seg=14, cap=None, col=CW, mer=8):
+    lathe('stone', [(r * 1.12, y0), (r, y0 + 2.2), (r, y1 - .5), (r + .22, y1 - .3), (r + .22, y1)] + ([(r - .5, y1)] if not cap else []), (x, 0, z), seg, col, cols=[mul(col, .7), col, mul(col, 1.05), CTR, CTR] + ([CTR] if not cap else []))
+    if cap: lathe('slate', [(r + .5, y1 - .1), (r * .55, y1 + cap * .52), (0, y1 + cap)], (x, 0, z), seg, T.SLATE[0]); lathe('metal', [(0, 0), (.14, .1), (.14, .3), (.04, .4), (0, 1.3)], (x, y1 + cap - .1, z), 5, (.85, .60, .16), 'p_gold')
+    else:
+        lathe('flags', [(r, y1 - .2), (0, y1 - .19)], (x, 0, z), seg, (.7, .68, .64))
+        for k in range(mer):
+            a = 2 * pi * k / mer; N = (cos(a), 0, sin(a)); U = (-sin(a), 0, cos(a)); w = r * pi / mer * .55; box('stone', (x, 0, z), U, UP, N, -w, w, y1, y1 + .95, r - .35, r + .2, col, skip='u')
+    for a in (.4, 1.7, 3.0, 4.3, 5.5):
+        N = (cos(a), 0, sin(a)); rectq('atlas', (x, 0, z), (-sin(a), 0, cos(a)), UP, N, -.3, .3, y1 - 4.2, y1 - 2.2, r + .04, (1, 1, 1), 'slit')
+
+
+def castle():
+    at('h', 0, 0); P = PLAT if area2(PLAT) > 0 else PLAT[::-1]; n = len(P)
+    for i in range(n):
+        a, b = P[i], P[(i + 1) % n]; L = hypot(b[0] - a[0], b[1] - a[1]); U = ((b[0] - a[0]) / L, 0, (b[1] - a[1]) / L); N = (U[2], 0, -U[0]); m = max(1, round(L / 14))
+        for k in range(m):
+            u0, u1 = L * k / m, L * (k + 1) / m; mid = comb((a[0], 0, a[1]), U, (u0 + u1) / 2, UP, 0, N, 0)
+            if hypot(mid[0] - GATE[0], mid[2] - GATE[1]) < 15: continue
+            o = comb((a[0], 0, a[1]), U, u0, UP, 0, N, 0); top = H + 4.6
+            Q = [comb(o, U, 0, UP, H - 2.6, N, .5), comb(o, U, u1 - u0, UP, H - 2.6, N, .5), comb(o, U, u1 - u0, UP, top, N, 0), comb(o, U, 0, UP, top, N, 0)]; quad('stone', Q, N, tuv('stone', Q, U, UP), [mul(CW, .72)] * 2 + [CW] * 2)
+            Q = [comb(o, U, 0, UP, H - .1, N, -1.3), comb(o, U, u1 - u0, UP, H - .1, N, -1.3), comb(o, U, u1 - u0, UP, top, N, -1.3), comb(o, U, 0, UP, top, N, -1.3)]; quad('stone', Q, tuple(-v for v in N), tuv('stone', Q, U, UP), mul(CW, .85))
+            battlement(o, U, N, u1 - u0, top, 1.3, CW, 2.4)
+            box('stone', o, U, UP, N, -.6, .6, H - 3.4, top - 1.2, -.3, 1.1, CW, skip='ku', taper=0)                         # buttress between the lengths
+        if hypot(a[0] - GATE[0], a[1] - GATE[1]) > 22: drum(a[0], a[1], 4.6, H - 7, H + (14 if i % 2 else 10.5), 14, 8.5 if i % 2 else None)
+        nt = int(L / 42)                                                   # wall towers between the corners: the skyline from the gardens
+        for k in range(1, nt + 1):
+            p = comb((a[0], 0, a[1]), U, L * k / (nt + 1), UP, 0, N, .6)
+            if hypot(p[0] - GATE[0], p[2] - GATE[1]) > 24: drum(p[0], p[2], 3.4, H - 6, H + (12.5 if (k + i) % 2 else 8.6), 12, 7.0 if (k + i) % 2 else None)
+    # the Half Moon Battery beside the gate, and the gatehouse: two drum towers and an arch
+    dx, dz = MILE[0] - GATE[0], MILE[1] - GATE[1]; L = hypot(dx, dz); N = (dx / L, 0, dz / L); U = (-N[2], 0, N[0]); g = (GATE[0], 0, GATE[1])
+    drum(GATE[0] - 16, GATE[1] + 26, 13, H - 6, H + 9, 26, None, CW, 16)
+    for s in (-1, 1): p = comb(g, U, s * 6.0, UP, 0, N, 5.5); drum(p[0], p[2], 3.0, H - 1.5, H + 11.5, 12, 5.0)
+    f = comb(g, N, 5.2, UP, H, U, 0); box('stone', f, U, UP, N, -4.2, 4.2, 5.0, 10.5, -3.5, 0, CW, skip='u'); battlement(comb(f, U, -4.0, UP, 0, N, 0), U, N, 8.0, 10.5, 1.0, CW, 2.0)
+    for s in (-1, 1): box('stone', f, U, UP, N, min(s * 2.0, s * 4.2), max(s * 2.0, s * 4.2), -.6, 5.1, -3.5, 0, CW, skip='ut')
+    K = 8                                                                  # the arch over the passage
+    for k in range(K):
+        a0, a1 = pi * k / K, pi * (k + 1) / K; A = [(2.0 * cos(a0), 3.0 + 2.0 * sin(a0)), (2.0 * cos(a1), 3.0 + 2.0 * sin(a1)), (2.7 * cos(a1), 3.0 + 2.7 * sin(a1)), (2.7 * cos(a0), 3.0 + 2.7 * sin(a0))]
+        Q = [comb(f, U, u, UP, w, N, .12) for u, w in A]; quad('stone', Q, N, tuv('stone', Q, U, UP), mul(CTR, .85 + .15 * (k % 2)))
+        Q = [comb(f, U, A[0][0], UP, A[0][1], N, .12), comb(f, U, A[1][0], UP, A[1][1], N, .12), comb(f, U, A[1][0], UP, A[1][1], N, -3.5), comb(f, U, A[0][0], UP, A[0][1], N, -3.5)]; quad('stone', Q, (0, -1, 0), tuv('stone', Q, U, N), mul(CW, .6))
+    rectq('atlas', f, U, UP, N, -1.0, 1.0, 7.0, 9.0, .06, (1, 1, 1), 'saltire')
+    # castle buildings
+    for k, b in enumerate(BLD):
+        if b['inC']: cbuild(k)
+    b = next(b for b in BLD if b['n'] == 'Royal Palace'); x, z = b['c']; at('h', 0, 0)                                    # the palace clock tower with the flag
+    sq = 3.4; y1 = H + 27; o = (x, 0, z); X, Z = (1, 0, 0), (0, 0, 1)
+    for N, U in ((X, (0, 0, -1)), ((-1, 0, 0), Z), (Z, X), ((0, 0, -1), (-1, 0, 0))):
+        Q = [comb(o, U, -sq, UP, H + 10, N, sq), comb(o, U, sq, UP, H + 10, N, sq), comb(o, U, sq, UP, y1, N, sq), comb(o, U, -sq, UP, y1, N, sq)]; quad('ashlar', Q, N, tuv('ashlar', Q, U, UP), CW)
+        battlement(comb(o, U, -sq, UP, 0, N, sq), U, N, 2 * sq, y1, .7, CW, 1.7); rectq('atlas', o, U, UP, N, -1.2, 1.2, y1 - 4.4, y1 - 2.0, sq + .06, (1, 1, 1), 'clock'); rectq('atlas', o, U, UP, N, -.8, .8, y1 - 9.5, y1 - 6.4, sq + .05, (1, 1, 1), 'l0')
+    lathe('slate', [(3.0, y1), (2.2, y1 + 2.4), (1.0, y1 + 3.4), (0, y1 + 5.4)], o, 8, T.SLATE[1], smooth=False); tube('atlas', [(x, y1 + 5, z), (x, y1 + 13, z)], .09, 5, (.9, .9, .88), 'p_iron')
+    uv = auv('saltire'); S = 5
+    for k in range(S):
+        a, c = k / S, (k + 1) / S; w = lambda t: (x - 5.0 * t, 0, z + .55 * t * sin(t * 6.5)); p, q = w(a), w(c); u = lambda t: uv[0][0] + (uv[1][0] - uv[0][0]) * t
+        for sgn in (1, -1): quad('atlas', [(p[0], y1 + 10.0 - .3 * a, p[2]), (q[0], y1 + 10.0 - .3 * c, q[2]), (q[0], y1 + 12.7 - .3 * c, q[2]), (p[0], y1 + 12.7 - .3 * a, p[2])], (0, 0, sgn), [(u(a), uv[0][1]), (u(c), uv[0][1]), (u(c), uv[2][1]), (u(a), uv[2][1])], (1, 1, 1))
+
+
+def cbuild(k):
+    b = BLD[k]; rnd = random.Random(b['i'] * 131 + 5); h, y0 = b['h'], b['y0']; ring = simplify(b['rings'][0], .5); rect = min_rect(ring); ratio = area2(ring) / max(1e-6, rect[4]); named = b['n'] != ''; big = named and area2(ring) > 160
+    at('h', 0, 0); wc = mul(rnd.choice([CW, (.92, .82, .68), (.80, .74, .68), (.90, .76, .62)]), rnd.uniform(.92, 1.05)); gable = ratio > .82 and rect[3] < 11; edge = min(seg_dist(*b['c'], PLAT[i], PLAT[(i + 1) % len(PLAT)]) for i in range(len(PLAT)))
+    tower = not named and rnd.random() < .2 and edge < 60; hh = h + (4.5 if tower else 0); top = y0 + hh; fac = 'facC' if big else 'facA'; BW, FH = (3.0, 3.6) if big else (2.6, 3.15); ns = max(1, round(hh / FH)); pl = T.PLAIN[fac]
+    for i in range(len(ring)):
+        a, c = ring[i], ring[(i + 1) % len(ring)]; L = hypot(c[0] - a[0], c[1] - a[1])
+        if L < .1: continue
+        U = ((c[0] - a[0]) / L, 0, (c[1] - a[1]) / L); N = (U[2], 0, -U[0]); q = [(a[0], y0 - .3, a[1]), (c[0], y0 - .3, c[1]), (c[0], top, c[1]), (a[0], top, a[1])]; cc = [mul(wc, .78)] * 2 + [mul(wc, 1.05)] * 2
+        if L < 2.4 or tower: quad(pl, q, N, tuv(pl, q, U, UP), cc)
+        else: nb = max(1, round(L / BW)); u0, v0 = rnd.randrange(16) / 4, rnd.randrange(16) / 4; quad(fac, q, N, [(u0, v0), (u0 + nb / 4, v0), (u0 + nb / 4, v0 + ns / 4), (u0, v0 + ns / 4)], cc)
+        if tower: rectq('atlas', (a[0], 0, a[1]), U, UP, N, L / 2 - .35, L / 2 + .35, top - 5, top - 2.7, .05, (1, 1, 1), 'slit')
+        if tower or not gable: battlement((a[0], 0, a[1]), U, N, L, top, .6, wc, 2.0)
+    sl = rnd.choice(T.SLATE)
+    if tower or not gable: flat('slate', [ring], top - .1, mul(sl, .7)); return
+    (gx, gz), (ux, uz), hu, hv, _ = rect; U = (ux, 0, uz); V = (-uz, 0, ux); C = (gx, top, gz); hr = min(hv * 1.0, 8.0)
+    for s in (-1, 1):
+        VV = tuple(v * s for v in V); P = [comb(C, U, -hu, VV, hv + .35, UP, -.35 * hr / hv + .15), comb(C, U, hu, VV, hv + .35, UP, -.35 * hr / hv + .15), comb(C, U, hu, VV, 0, UP, hr + .15), comb(C, U, -hu, VV, 0, UP, hr + .15)]
+        quad('slate', P, norm((VV[0] * hr, hv, VV[2] * hr)), tuv('slate', P, U, norm((-VV[0] * hv, hr, -VV[2] * hv))), [mul(sl, .82)] * 2 + [sl] * 2)
+        G = tuple(u * s for u in U); g0 = comb(C, G, hu, V, 0, UP, 0); t = [comb(g0, V, -hv, UP, 0, G, 0), comb(g0, V, hv, UP, 0, G, 0), comb(g0, V, 0, UP, hr, G, 0)]; quad(pl, t, G, tuv(pl, t, V, UP), mul(wc, 1.05))
+        if edge < 42 or named: T.crowstep(g0, V, G, hv, hr, .42, CTR); w = min(1.8, hv * .7); box('stone', comb(g0, G, -.5, UP, 0, V, 0), V, UP, G, -w / 2, w / 2, hr - 1.2, hr + 1.5, -.4, .4, wc, skip='u'); box('stone', comb(g0, G, -.5, UP, 0, V, 0), V, UP, G, -w / 2 - .1, w / 2 + .1, hr + 1.5, hr + 1.72, -.5, .5, CTR, skip='')
+    if named and ring:                                                    # round stair turrets on two corners of the named blocks
+        for i in (0, len(ring) // 2): drum(ring[i][0], ring[i][1], 1.5, y0 - 1, top + 1.6, 9, 3.6, wc)
+
+
+if __name__ == '__main__':
+    rock(); castle(); save('p3')
