@@ -5,7 +5,7 @@ L = {}; exec(open(os.path.expanduser('~/Pictures/InkDefenders3D/our-little-world
 S = 1024; HP = 256; PXM = HP / 12; WF, WS = 8.96, 12.0; pf, ps = 191, 256; TY = 'abcd'
 L3 = {'RUN': 0, '__name__': 'x'}; exec(open(KIT + 'damac_B/p3_houses.py').read(), L3); L3['PAL']['shut'] = (.05, .30, .38)
 main = scene(); sc = bpy.data.scenes.new('bake'); bpy.context.window.scene = sc; cam = bpy.data.objects.new('bc', bpy.data.cameras.new('bc')); sc.collection.objects.link(cam); sc.camera = cam; cam.data.type = 'ORTHO'; cam.data.clip_end = 100
-w = bpy.data.worlds.new('bw'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; sc.render.engine = 'BLENDER_EEVEE'; sc.eevee.taa_render_samples = 32; sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.file_format = 'PNG'
+w = bpy.data.worlds.new('bw'); sc.world = w; w.use_nodes = True; bg = w.node_tree.nodes['Background']; sc.render.engine = 'CYCLES'; sc.cycles.samples = 48; sc.cycles.use_denoising = False; sc.cycles.max_bounces = 3; sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.file_format = 'PNG'
 def emis(m, night):
     """Swap every material for flat emission: day = its own colour, night = the lit panes and lanterns only."""
     nt = m.node_tree; out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'); b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); e = nt.nodes.get('bk_e') or nt.nodes.new('ShaderNodeEmission'); e.name = 'bk_e'
@@ -19,19 +19,22 @@ def emis(m, night):
     else: e.inputs[0].default_value = (1, .7, .35, 1) if m.name == 'dmB_glow' else (0, 0, 0, 1)
     nt.links.new(e.outputs[0], out.inputs[0])
 def undo(m):
+    next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Specular IOR Level'].default_value = .4
     nt = m.node_tree; out = next(n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'); b = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); nt.links.new(b.outputs[0], out.inputs[0])
     for n in ('bk_e', 'bk_n'):
         if nt.nodes.get(n): nt.nodes.remove(nt.nodes[n])
 atl = {0: np.zeros((S, S, 4), np.float32), 1: np.zeros((S, S, 4), np.float32)}; atl[0][..., 3] = atl[1][..., 3] = 1; atl[0][..., :3] = (.93, .90, .84)
 bc = bpy.data.collections.new('bk'); sc.collection.children.link(bc); obs = []
 for fn in ('A', 'Bt', 'Ct', 'Dt'): obs.append(L3[fn](0).obj('bk_' + fn, bc))
-ms = {s.material for o in obs for s in o.material_slots}; SS = 2
+ms = {s.material for o in obs for s in o.material_slots}; SS = 3
 for night in (0, 1):
-    for m in ms: emis(m, night)
+    for m in ms:
+        if night: emis(m, 1)
+        else: next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Specular IOR Level'].default_value = 0; next(n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED').inputs['Emission Strength'].default_value = 0    # day: lit by a plain white sky, so the picture holds colour x occlusion (soft shade under eaves, balconies and in the arches)
     for r, o in enumerate(obs):
         for q in obs: q.hide_render = q is not o
         for x0, wpx, wm, loc, rz in ((0, pf, WF, (0, -40, 6), 0), (pf, ps, WS, (40, 0, 6), math.pi / 2), (pf + ps, pf, WF, (0, 40, 6), math.pi)):
-            cam.location = loc; cam.rotation_euler = (math.pi / 2, 0, rz); cam.data.ortho_scale = max(wm, 12); sc.render.resolution_x, sc.render.resolution_y = wpx * SS, HP * SS; bg.inputs[0].default_value = (0, 0, 0, 1) if night else (.86, .80, .70, 1)
+            cam.location = loc; cam.rotation_euler = (math.pi / 2, 0, rz); cam.data.ortho_scale = max(wm, 12); sc.render.resolution_x, sc.render.resolution_y = wpx * SS, HP * SS; bg.inputs[0].default_value = (0, 0, 0, 1) if night else (1, 1, 1, 1)
             p = '/tmp/dm_bk.png'; sc.render.filepath = p; bpy.ops.render.render(write_still=True); im = bpy.data.images.load(p); a = np.empty(wpx * HP * SS * SS * 4, np.float32); im.pixels.foreach_get(a); bpy.data.images.remove(im)
             a = a.reshape(HP, SS, wpx, SS, 4).mean((1, 3)); atl[night][r * HP:(r + 1) * HP, x0:x0 + wpx] = a
 for m in ms: undo(m)

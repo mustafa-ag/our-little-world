@@ -56,7 +56,7 @@ def house(lod):
     b.hip(-X, -ZB, X, Z, Y1 + .12, 2.5, .6)
     # tower room, chimney
     tx0, tz0, tx1, tz1, ty = 1.5, -4.6, 4.9, -1.2, 10.0
-    for F_, u0, u1 in ((front(tz1), tx0, tx1), (right(tx1), -tz1, -tz0), (back(tz0), -tx1, -tx0), (left(tx0), tz0, tz1)):
+    for F_, u0, u1 in ((front(tz1), tx0, tx1), (right(tx1), -tz1, -tz0), (back(tz0), -tx1, -tx0), (left(-tx0), tz0, tz1)):
         m = (u0 + u1) / 2; b.wall(H_, F_, R4(u0, 7.0, u1, ty), [b.window(F_, m + e, 8.85, .62, .62, head='arch', cell=5 + 0) for e in (-.55, .55)], .14)
     b.cornice(tx0, tz0, tx1, tz1, ty - .28, [(0, 0), (.1, .04), (.1, .14), (.18, .28)]); b.hip(tx0, tz0, tx1, tz1, ty + .1, 1.15, .4)
     if L0: b.lathe(P, [(.10, 0), (.16, .10), (.07, .22), (.12, .36), (.0, .60)], ((tx0 + tx1) / 2, ty + 1.22, (tz0 + tz1) / 2), 8, 'terra', top=False)
@@ -90,7 +90,7 @@ def garden(b):
                 t = (k + .5) / n; p = (bx0 + lx * t, .15, (bz0 + bz1) / 2 + .06 * (-1) ** k) if lx > lz else ((bx0 + bx1) / 2 + .06 * (-1) ** k, .15, bz0 + lz * t); b.tuft(p, .24 if L0 else .4, .30 + .10 * b.r.random(), ('red', 'cream', 'pink', 'lemon')[(k // 2 + (s_ > 0) * 2) % 4], leaves=15)
     b.box('dmB_stone', -1.55, 0, 5.98, 1.55, .035, 7.5, .015); b.quad('dmB_cement', flat(.037), -1.45, -7.40, 1.45, -5.62)                                                   # porch
     for k in range(6): z0 = 7.62 + k * .78; b.box('dmB_stone', -.78 + .05 * (-1) ** k, 0, z0, .78 + .05 * (-1) ** k, .032, z0 + .68, .02)
-    for s_ in (-1, 1): b.pot(s_ * 1.32, .03, 6.30, 1.25, col='pink' if s_ > 0 else 'red')
+    for s_ in (-1, 1): b.pot(s_ * 1.80, 0, 6.28, 1.15, col='pink' if s_ > 0 else 'red')
     if L0:                                                                                 # iron arch over the gate, flowers at its feet only
         for z in (10.48, 10.72): b.tube(P, [(math.cos(k / 14 * math.pi) * 1.49, 2.36 + math.sin(k / 14 * math.pi) * 1.05, z) for k in range(15)], .022, 5, 'iron')
         for k in range(1, 14): q = (math.cos(k / 14 * math.pi) * 1.49, 2.36 + math.sin(k / 14 * math.pi) * 1.05); b.tube(P, [(*q, 10.48), (*q, 10.72)], .012, 4, 'iron')
@@ -106,7 +106,7 @@ def garden(b):
     for k in range(3): b.box(P, bx - .85, .56 + k * .125, bz - .15, bx + .85, .66 + k * .125, bz - .11, .012, 'woodl', bottom=True)
     if L0:
         for x, c_ in ((-.45, 'teal'), (.42, 'cream')): b.box(P, bx + x - .19, .49, bz - .10, bx + x + .19, .84, bz + .03, .06, c_, bottom=True)                       # cushions
-    b.pot(3.2, 0, 6.55, 1.5); b.pot(4.2, 0, 6.5, 1.1, col='cream'); b.pot(2.3, 0, 6.45, .95, col='lemon')
+    b.pot(3.2, 0, 6.55, 1.5); b.pot(4.2, 0, 6.5, 1.1, col='cream')
     return b
 
 

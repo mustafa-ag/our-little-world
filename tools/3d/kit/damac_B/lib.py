@@ -66,12 +66,15 @@ def mat(name):
 def front(zf): return lambda u, v, d=0: (u, v, zf + d)
 def back(zb): return lambda u, v, d=0: (-u, v, zb - d)
 def right(xr): return lambda u, v, d=0: (xr + d, v, -u)
-def left(xl): return lambda u, v, d=0: (xl - d, v, u)
+def left(w): return lambda u, v, d=0: (-w - d, v, u)       # w = half width: the wall stands at x = -w
 def flat(y): return lambda u, v, d=0: (u, y + d, -v)            # lying down, facing up: u = x, v = -z
 
 
+MID = False      # True: the middle detail level: the same openings, reveals, frames, arches and balconies as LOD0, with plain edges, flat roof slopes and light plants
+
+
 class B:
-    def __init__(s, lod=0, seed=0): s.M = {}; s.lod = lod; s.r = random.Random(seed); s.npane = seed
+    def __init__(s, lod=0, seed=0): s.M = {}; s.lod = lod; s.mid = MID and lod == 0; s.r = random.Random(seed); s.npane = seed
     def add(s, m, V, F, col=None, uv=None, smooth=False, cols=None):
         """V [(x,y,z)], F [[i..]], uv per face-corner list or None (box projection), col = one colour or a PAL name, cols per face."""
         b = s.M.setdefault(m, dict(V=[], F=[], uv=[], col=[], sm=[])); n = len(b['V']); b['V'] += V
@@ -84,7 +87,7 @@ class B:
 
     def cb(s, m, F, u0, v0, d0, u1, v1, d1, c=.02, col=None, back=False, bottom=True):
         """Chamfered box in a frame. LOD0: 44 tris (front chamfers only when back=False: 5 faces + bevels = 30). LOD1+: plain, no back."""
-        if s.lod or c <= 0:
+        if s.lod or s.mid or c <= 0:
             V = [F(u, v, d) for d in (d0, d1) for u, v in ((u0, v0), (u1, v0), (u1, v1), (u0, v1))]
             Q = [[4, 5, 6, 7], [1, 2, 6, 5], [3, 0, 4, 7], [2, 3, 7, 6]] + ([[0, 1, 5, 4]] if bottom else []) + ([[3, 2, 1, 0]] if back else [])
             return s.add(m, V, Q, col)
@@ -99,7 +102,7 @@ class B:
         s.add(m, V, Q, col, smooth=True)
     def box(s, m, x0, y0, z0, x1, y1, z1, c=.02, col=None, bottom=False):
         """Free-standing chamfered box: all vertical and top edges chamfered (bottom edge open unless bottom)."""
-        if s.lod or c <= 0:
+        if s.lod or s.mid or c <= 0:
             V = [(x, y, z) for y in (y0, y1) for x, z in ((x0, z1), (x1, z1), (x1, z0), (x0, z0))]
             Q = [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 6, 7]] + ([[3, 2, 1, 0]] if bottom else [])
             return s.add(m, V, Q, col)
@@ -112,6 +115,7 @@ class B:
         s.add(m, V, Q, col, smooth=True)
     def lathe(s, m, prof, at, seg=12, col=None, cols=None, top=True):
         x, y, z = at; V = []; F = []; fc = []
+        if s.mid: seg = max(4, seg // 2)
         for r, h in prof: V += [(x + r * math.cos(2 * math.pi * k / seg), y + h, z - r * math.sin(2 * math.pi * k / seg)) for k in range(seg)]
         for i in range(len(prof) - 1):
             for k in range(seg):
@@ -119,6 +123,7 @@ class B:
         if top and prof[-1][0] > 1e-3: F.append([(len(prof) - 1) * seg + k for k in range(seg)]); fc.append(cols[-1] if cols else col)
         s.add(m, V, F, smooth=True, cols=fc)
     def tube(s, m, pts, r, seg=6, col=None, r1=None):
+        if s.mid: seg = 3
         P = [Vector(p) for p in pts]; n = len(P); V = []; F = []; pu = None
         for i, p in enumerate(P):
             t = (P[min(i + 1, n - 1)] - P[max(i - 1, 0)]).normalized()
@@ -134,9 +139,14 @@ class B:
         """A wall face with openings: outer and holes are lists of (u, v) CCW. LOD0 cuts holes and adds reveals; LOD1+ leaves it whole."""
         if s.lod or not holes:
             tri = geometry.tessellate_polygon([[Vector((*p, 0)) for p in outer]]); return s.add(m, [F(*p) for p in outer], [s._ccw(outer, t) for t in tri])
-        P = list(outer) + [p for h in holes for p in h]
-        tri = geometry.tessellate_polygon([[Vector((*p, 0)) for p in outer]] + [[Vector((*p, 0)) for p in h] for h in holes])
-        s.add(m, [F(*p) for p in P], [s._ccw(P, t) for t in tri])
+        P = [Vector(p) for p in outer]; fs = [list(range(len(outer)))]                       # (tessellate_polygon silently returned nothing for some aligned holes)
+        for h in holes: fs.append(list(range(len(P), len(P) + len(h)))); P += [Vector(p) for p in h]
+        Q, _, tri, *_ = geometry.delaunay_2d_cdt(P, [(f[i], f[(i + 1) % len(f)]) for f in fs for i in range(len(f))], [], 0, 1e-5, False); Q = [tuple(q) for q in Q]
+        def pip(x, y, R): return sum((R[i][1] > y) != (R[i - 1][1] > y) and x < (R[i - 1][0] - R[i][0]) * (y - R[i][1]) / (R[i - 1][1] - R[i][1]) + R[i][0] for i in range(len(R))) % 2 == 1
+        ce = lambda t: (sum(Q[i][0] for i in t) / 3, sum(Q[i][1] for i in t) / 3); tri = [t for t in tri if pip(*ce(t), outer) and not any(pip(*ce(t), h) for h in holes)]
+        ar = lambda R: abs(sum(R[i][0] * R[(i + 1) % len(R)][1] - R[(i + 1) % len(R)][0] * R[i][1] for i in range(len(R)))) / 2; want = ar(outer) - sum(ar(h) for h in holes); got = sum(ar([Q[i] for i in t]) for t in tri)
+        if abs(want - got) > .02 * want: print('WALL AREA', round(want, 2), round(got, 2))
+        s.add(m, [F(*p) for p in Q], [s._ccw(Q, t) for t in tri])
         for h in holes:
             n = len(h); V = [F(*p, 0) for p in h] + [F(*p, -depth) for p in h]; s.add(rm, V, [[k, (k + 1) % n, (k + 1) % n + n, k + n] for k in range(n)], rcol)
     @staticmethod
@@ -165,7 +175,8 @@ class B:
             sw = min(.62, w * .5)
             for sx in (-1, 1):
                 p, q = (a - .05 - sw, a - .05) if sx < 0 else (b + .05, b + .05 + sw); s.cb('dmB_paint', F, p, v - .02, .015, q, t + .02, .07, .015, shut)
-                if L0:
+                if L0 and s.mid: s.quad('dmB_paint', F, p + .08, v + .08, q - .08, t - .08, .074, tuple(k * .8 for k in PAL[shut]) if shut != 'shut' else shut)
+                elif L0:
                     for y0, y1 in ((v + .10, v + h * .46), (v + h * .54, t - .10)):
                         n = 3; g = (y1 - y0) / n
                         for k in range(n): s.add('dmB_paint', [F(p + .07, y0 + g * k + .01, .072), F(q - .07, y0 + g * k + .01, .072), F(q - .07, y0 + g * (k + 1) - .02, .10), F(p + .07, y0 + g * (k + 1) - .02, .10), F(q - .07, y0 + g * (k + 1) - .02, .072), F(p + .07, y0 + g * (k + 1) - .02, .072)], [[0, 1, 2, 3], [3, 2, 4, 5]], shut)
@@ -174,6 +185,7 @@ class B:
     def arch(s, F, u, v, r, ry, w, d, col='trim', m='dmB_paint', n=9):
         """Arch band above a spring line: n voussoirs, slightly gapped, so the arch reads as stones."""
         if s.lod: n = 4
+        if s.mid: n = min(n, 6)
         for k in range(n):
             a0, a1 = math.pi * k / n, math.pi * (k + 1) / n; g = .012 if not s.lod else 0
             p = lambda a, e: (u + math.cos(a) * (r + e), v + math.sin(a) * (ry + e)); q = [p(a0 + g, 0), p(a0 + g, w), p(a1 - g, w), p(a1 - g, 0)]
@@ -192,25 +204,26 @@ class B:
         if lamp: s.lantern(F, u - knob * (w / 2 + surround + .28), v + 2.05)
         return hole
     def lantern(s, F, u, v):
-        if s.lod: return s.cb('dmB_glow', F, u - .07, v - .1, .06, u + .07, v + .16, .22, 0)
+        if s.lod or s.mid: s.cb('dmB_paint', F, u - .09, v + .16, 0, u + .09, v + .24, .24, 0, 'iron'); return s.cb('dmB_glow', F, u - .07, v - .1, .06, u + .07, v + .16, .22, 0)
         s.cb('dmB_paint', F, u - .05, v + .16, 0, u + .05, v + .30, .05, .012, 'iron'); s.cb('dmB_paint', F, u - .02, v + .25, .04, u + .02, v + .29, .20, 0, 'iron')
         c = .17; g = lambda r, y: [F(u + r * x, v + y, c + r * z) for x, z in ((-1, 1), (1, 1), (1, -1), (-1, -1))]
         Q = [[k, (k + 1) % 4, 4 + (k + 1) % 4, 4 + k] for k in range(4)]
         s.add('dmB_glow', g(.055, -.12) + g(.085, .12), Q); s.add('dmB_paint', g(.115, .12) + g(.02, .25), Q + [[3, 2, 1, 0]], 'iron'); s.add('dmB_paint', g(.03, -.17) + g(.07, -.12), Q, 'iron')
     def flowerbox(s, F, u, v, w, col='pink'):
         s.cb('dmB_paint', F, u - w / 2, v - .24, .02, u + w / 2, v, .30, .025, 'terra')
-        n = max(2, round(w / .36)) if s.lod == 0 else 2
+        n = max(2, round(w / (.5 if s.mid else .36))) if s.lod == 0 else 2
         for k in range(n):
             x = u - w / 2 + (k + .5) * w / n; s.tuft(F(x, v + .05, .16), w / n * .62, .27 + .06 * s.r.random(), col, leaves=14)
     def tuft(s, p, r, h, col='pink', seg=6, leaves=24, nb=3):
         """A leafy clump: a dark smooth core, folded leaves standing out of it, a few blossoms. Far: a faceted dome in leaf and flower colours."""
+        if s.mid: leaves = 7; nb = 2; r *= 1.24; h *= 1.12
         x, y, z = p; R_ = s.r.random; j = lambda k=.16: 1 + (R_() - .5) * 2 * k; ph = R_() * 6; mix = lambda t: tuple(PAL['leaf'][i] + (PAL['leafl'][i] - PAL['leaf'][i]) * t for i in range(3))
-        k0 = 1 if s.lod else .88; seg = 5; rings = [(1.0, 0), (.95, .5), (.5, .95)] if s.lod == 0 else [(1.0, 0), (.62, .85)]; V = []; F_ = []
+        k0 = 1 if s.lod else .88; seg = 5; rings = [(1.0, 0), (.95, .5), (.5, .95)] if s.lod == 0 and not s.mid else [(1.0, 0), (.62, .85)]; V = []; F_ = []
         for q, (rr, hh) in enumerate(rings): V += [(x + math.cos(2 * math.pi * k / seg + ph + q * .5) * r * rr * k0 * j(), y + h * hh * k0 * j(.1), z - math.sin(2 * math.pi * k / seg + ph + q * .5) * r * rr * k0 * j()) for k in range(seg)]
         for i in range(len(rings) - 1): F_ += [[i * seg + k, i * seg + (k + 1) % seg, (i + 1) * seg + (k + 1) % seg, (i + 1) * seg + k] for k in range(seg)]
         F_.append([(len(rings) - 1) * seg + k for k in range(seg)])
         if s.lod: return s.add('dmB_paint', V, F_, cols=[(mix(.3 + .4 * R_()) if R_() < .72 or not col else tuple((PAL[col][i] * .7 + PAL['leaf'][i] * .3) for i in range(3))) for _ in F_])
-        s.add('dmB_paint', V, F_, mix(.05), smooth=True); LV = []; LF = []; lc = []
+        s.add('dmB_paint', V, F_, mix(.22 if s.mid else .05), smooth=True); LV = []; LF = []; lc = []
         for i in range(leaves):
             a = 2.399 * i + ph; e = math.asin(min(1, .02 + .96 * (i + .5) / leaves)); n = Vector((math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e))); c = Vector((x + n.x * r * .74, y + n.y * h * .78 + .06 * h, z + n.z * r * .74))
             up = (n * .55 + Vector((0, .55, 0)) + Vector((R_() - .5, R_() - .5, R_() - .5)) * .7).normalized(); sd = up.cross(n); sd = (sd if sd.length > .1 else up.cross(Vector((1, 0, .3)))).normalized(); q = min(r, .42) * (.42 + .22 * R_()); w = q * .40; t = c + up * q; i0 = len(LV)
@@ -222,7 +235,7 @@ class B:
             for i in range(nb):
                 a = 6.28 * (i + R_()) / nb; e = .15 + R_() * 1.0; n = Vector((math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e))); s.blossom(Vector((x + n.x * r * 1.06, y + n.y * h * 1.02 + .08 * h, z + n.z * r * 1.06)), n, .075 + .035 * R_(), col)
     def blossom(s, c, n, r, col):
-        t = n.cross(Vector((0, 1, .01))).normalized(); b = n.cross(t); V = [tuple(c + n * r * .15)]; F_ = []; k = 5; ph = s.r.random() * 6
+        t = n.cross(Vector((0, 1, .01))).normalized(); b = n.cross(t); V = [tuple(c + n * r * .15)]; F_ = []; k = 2 if s.mid else 5; r *= 1.5 if s.mid else 1; ph = s.r.random() * 6
         for i in range(k * 2): a = ph + i * math.pi / k; rr = r * (1 if i % 2 == 0 else .45); V.append(tuple(c + (t * math.cos(a) + b * math.sin(a)) * rr + n * r * (.45 if i % 2 == 0 else .1)))
         F_ = [[0, 1 + i, 1 + (i + 1) % (k * 2)] for i in range(k * 2)]; c0 = PAL[col]; c1 = tuple(min(1, x * .55 + .45 * y) for x, y in zip(c0, PAL['pinkl' if col == 'pink' else 'white']))
         s.add('dmB_paint', V, F_, cols=[c0 if (i // 2) % 2 else c1 for i in range(len(F_))])
@@ -240,7 +253,7 @@ class B:
             ln = math.hypot(a1 - a0, d1 - d0)
             if kind == 'iron':
                 for y, rr in ((t, .035), (v + .10, .02)) if s.lod == 0 else ((t, .035),): s.tube('dmB_paint', [F(a0, y, d0), F(a1, y, d1)], rr, 5 if s.lod == 0 else 3, col)
-                n = int(ln / .13) if s.lod == 0 else 0
+                n = int(ln / (.30 if s.mid else .13)) if s.lod == 0 else 0
                 for k in range(n + 1):
                     if not n: break
                     f = k / n; x, y = a0 + (a1 - a0) * f, d0 + (d1 - d0) * f; big = k % 5 == 0; w = .022 if big else .011
@@ -250,10 +263,10 @@ class B:
                 L_ = [F(a0, t - .1, d0), F(a1, t - .1, d1)]
                 if d0 == d1: s.cb('dmB_paint', F, a0 - .08, t - .12, d0 - .08, a1 + .08, t, d0 + .08, .03, 'trim', back=True)
                 else: s.cb('dmB_paint', F, a0 - .08, t - .12, d0, a0 + .08, t, d1, .03, 'trim')
-                n = int(ln / .26) if s.lod == 0 else int(ln / .9)
+                n = int(ln / (.42 if s.mid else .26)) if s.lod == 0 else int(ln / .9)
                 for k in range(n + (d0 == d1)):
                     f = (k + (0 if d0 == d1 else .5)) / n; p = F(a0 + (a1 - a0) * f, v, d0 + (d1 - d0) * f); e = h - .12
-                    s.lathe('dmB_paint', [(.06, 0), (.06, .06 * e), (.03, .14 * e), (.075, .38 * e), (.03, .70 * e), (.055, .86 * e), (.055, e)] if s.lod == 0 else [(.07, 0), (.05, e)], p, 6 if s.lod == 0 else 4, 'trim', top=False)
+                    s.lathe('dmB_paint', [(.06, 0), (.06, .06 * e), (.03, .14 * e), (.075, .38 * e), (.03, .70 * e), (.055, .86 * e), (.055, e)] if s.lod == 0 and not s.mid else [(.06, 0), (.03, .14 * e), (.075, .38 * e), (.03, .7 * e), (.055, e)] if s.mid else [(.07, 0), (.05, e)], p, 6 if s.lod == 0 else 4, 'trim', top=False)
         if boxes:
             for x in ((u0 + u1) / 2,) if u1 - u0 < 2 else (u0 + .7, u1 - .7): s.flowerbox(lambda a, b, c=0: F(a, b, c + d), x, v + .62, .95)
     def cornice(s, x0, z0, x1, z1, y, prof, m='dmB_paint', col='trim', skip=()):
@@ -266,7 +279,7 @@ class B:
         """A roof slope of barrel tiles. P0 = eave start (seen from outside, left end), ax = unit along the eave, up = unit up the slope,
         vmax(u) = slope length at u (so hips and valleys cut the columns). LOD0: real corrugation, 4 strips per 30 cm column."""
         P0, ax, up = Vector(P0), Vector(ax), Vector(up); nn = ax.cross(up).normalized(); T = 2.4
-        if s.lod == 0:
+        if s.lod == 0 and not s.mid:
             n = max(1, round(W / .30)); g = W / n; prof = [(0, 0), (.14, .75), (.36, 1), (.64, 1), (.86, .75), (1, 0)]
             V = []; F_ = []; UV = []
             for k in range(n):
@@ -285,9 +298,9 @@ class B:
             s.add('dmB_roof', [tuple(P0 + ax * u + up * v + nn * .02) for u, v in pts], [list(range(len(pts)))], uv=[[(u / T, v / T) for u, v in pts]])
     def ridge(s, a, b, r=.11):
         """Ridge / hip caps: overlapping half-round tiles between two points."""
-        a, b = Vector(a), Vector(b); ln = (b - a).length; n = max(1, round(ln / .42)) if s.lod == 0 else 1; t = (b - a) / ln; sd = t.cross(Vector((0, 1, 0))).normalized(); up = sd.cross(t)
+        a, b = Vector(a), Vector(b); ln = (b - a).length; n = max(1, round(ln / .42)) if s.lod == 0 and not s.mid else 1; t = (b - a) / ln; sd = t.cross(Vector((0, 1, 0))).normalized(); up = sd.cross(t)
         for k in range(n):
-            p, q = a + t * (ln * k / n), a + t * (ln * (k + 1) / n + (.05 if s.lod == 0 else 0)); V = []; m = 5 if s.lod == 0 else 3
+            p, q = a + t * (ln * k / n), a + t * (ln * (k + 1) / n + (.05 if s.lod == 0 else 0)); V = []; m = 5 if s.lod == 0 and not s.mid else 3
             for o, rr in ((p, r * 1.0), (q, r * .84)): V += [tuple(o + (sd * math.cos(math.pi * i / (m - 1)) + up * math.sin(math.pi * i / (m - 1)) * .9) * rr) for i in range(m)]
             c = s.r.choice([(.60, .15, .05), (.68, .20, .06), (.50, .11, .04)]); s.add('dmB_paint', V, [[i, m + i, m + i + 1, i + 1] for i in range(m - 1)] + ([[i for i in range(m)][::1]] if s.lod == 0 else []), c, smooth=False)
     def hip(s, x0, z0, x1, z1, y, rise, ev=.45):
@@ -307,8 +320,9 @@ class B:
     def climber(s, F, pts, col='pink', dens=1.0):
         """Bougainvillea climbing along pts [(u, v, radius)]: a twisted stem and overlapping flowering clumps."""
         if s.lod == 0: s.tube('dmB_paint', [F(u + .06 * math.sin(i * 1.9), v, .08) for i, (u, v, r) in enumerate(pts)], .05, 5, 'wood', .02)
+        if s.mid: pts = [q for a, b in zip(pts, pts[1:]) for q in (a, tuple((x + y) / 2 for x, y in zip(a, b)))] + [pts[-1]]          # close the gaps between the lighter clumps
         for u, v, r in pts:
-            for _ in range(max(1, round(2 * dens)) if s.lod == 0 else 1):
+            for _ in range(max(1, round(2 * dens)) if s.lod == 0 and not s.mid else 1):
                 k = 1 if s.lod else .85; du, dv = ((s.r.random() - .5) * r * .9, (s.r.random() - .5) * r * 1.2) if s.lod == 0 else (0, 0); p = F(u + du, v + dv - .2 * r, .10); s.tuft(p, r * k * (1 if s.lod == 0 else .95), r * 1.1 * k, col)
     def awning(s, F, u0, u1, v, d, drop=.55, c0='teal', c1='cream'):
         n = max(3, round((u1 - u0) / .30)); g = (u1 - u0) / n
