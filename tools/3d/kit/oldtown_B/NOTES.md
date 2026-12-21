@@ -16,3 +16,10 @@
 - **Night.** Facade window maps cover 16 x 16 windows before they repeat, each wall starts at a random phase. Castle is floodlit by
   its own texture as emissive map. Three warm lights follow the lamps/lanterns nearest to her, one sits on the fountain.
 - **Gameplay.** Nothing in blds, groundAt, lands, people, markers or EDC changes: see the locks in `BRIEF.md`.
+- **Castle gate.** The game's gate point is 22 m inside the plateau, so the gatehouse stands where the ramp's line crosses the edge
+  (130, 14) and visual steps follow the real walking height there.
+- **Measured (`--fast`, 22 Dec 2026).** Spawn view 215k triangles / 139 calls (was 717k / 152). Busiest of six spots: 274k / 186.
+  GLB 3.85 MB. blds 851, bldsum 502961.97, groundsum 172130.21, heist path: same as before the change.
+- **Known weak.** Crag is a flat slope with painted relief (kept within ~1.7 m of the walking height). Big empty paving between the
+  gardens and the Royal Mile comes from the game's land data. Upper storeys above 9.5 m and all far facades are painted windows.
+  Bright/Realistic were only checked for switching, not changed.
