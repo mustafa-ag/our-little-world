@@ -10,7 +10,7 @@ TILES = {'dmB_far': (DTEX + 'dm_far', 1, 1), 'dmB_plaster': (DTEX + 'dm_stucco',
          'dmB_wetsand': (DTEX + 'dm_sand', 4, 4), 'dmB_desert': (DTEX + 'dm_sand', 9, 9), 'dmB_stone': (STEX + 'sB_stone', 1.0, 1.32), 'dmB_paving': (STEX + 'sB_paving', 2.4, 2.4),
          'dmB_promenade': (STEX + 'sB_promenade', 3, 3), 'dmB_asphalt': (STEX + 'sB_asphalt', 4, 4), 'dmB_lawn': (STEX + 'sB_lawn', 2, 2),
          'dmB_cement': (STEX + 'sB_cement_tile', 1.6, 1.6), 'dmB_oak': (STEX + 'sB_oak', 1, 1), 'dmB_pane': (DTEX + 'dm_pane', 1, 1)}
-TINT = {'dmB_wetsand': (.62, .56, .50), 'dmB_desert': (.92, .84, .78)}
+TINT = {'dmB_wetsand': (.88, .82, .76), 'dmB_desert': (.92, .84, .78)}
 ROUGH = {'dmB_roof': .7, 'dmB_pane': .12, 'dmB_cement': .4, 'dmB_oak': .45, 'dmB_wetsand': .3}
 PAL = dict(trim=(.90, .86, .78), stone=(.70, .62, .50), teal=(.05, .33, .40), white=(.92, .90, .85), iron=(.02, .05, .09), terra=(.60, .20, .08), brass=(.80, .55, .18),
            wood=(.36, .17, .07), woodl=(.55, .30, .12), leaf=(.045, .24, .04), leafl=(.14, .42, .06), pink=(.86, .06, .34), pinkl=(.98, .30, .55), soil=(.10, .06, .035),

@@ -7,10 +7,10 @@
 // Kept: the lagoon water, Mama's porch light, parked cars, traffic, people, mission things and all collision (blds is not touched).
 const DMB={root:null,K:[],mats:[],night:-1,cam:new THREE.Vector3(1e9,0,1e9),dir:new THREE.Vector3(),near:null,far:null,foam:null,f:0,az:[-.93,-.37],el:36};
 const DMB_LOD={// switch distances, then the distance where it stops being drawn
- housea:[34,95],houseb:[34,95],housec:[34,95],housed:[34,95],palm:[24,60,140],lamp:[26],parasol:[24],boug:[22],bush:[16,45],bushf:[16,45]};
+ housea:[30,95],houseb:[30,95],housec:[30,95],housed:[30,95],palm:[20,46,115],lamp:[20],parasol:[18],boug:[16],bush:[12,38],bushf:[12,38]};
 const DMB_CULL={lamp:190,boug:170,bush:130,bushf:130,parasol:260,palm:520};
 const DMB_GLOW={dmB_pane:[0,1.15],dmB_far:[0,1.1],dmB_glow:[.12,2.6]};
-const DMB_WALL=['#fff6e6','#ffe6d2','#fff0cc','#fffaf2','#ffdcc0','#e6f3ec','#ffeae0','#fff2d8','#ffe9c8'];
+const DMB_WALL=['#fffaf0','#ffefe4','#fff5dc','#ffffff','#ffe8da','#ecf6f2','#fff1ec','#fff7e6','#fff1dc'];
 const DMB_SHUT=['#1d7f8c','#2f6f9f','#4f8f5a','#1f5f86','#c9724a'];
 // the shutters' marker colour (magenta) is replaced by the instance colour; every other vertex colour stays as painted
 function dmbPaint(mt){mt.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
@@ -29,6 +29,10 @@ float dmN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(dmH(
  .replace('#include <map_fragment>',`#include <map_fragment>
 {vec2 q=vDmP.xz;float n=dmN(q/34.)*.5+dmN(q/9.)*.3+dmN(q/2.3)*.2;diffuseColor.rgb*=.80+.36*n;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.04,.93,.82),smoothstep(.45,.8,dmN(q/17.+9.)));}`)};
  mt.customProgramCacheKey=()=>'dmbSand';mt.needsUpdate=true}
+// foam: lacy bubbles that thin out, not a flat white ribbon
+function dmbFoam(mt){dmbSand(mt);const f=mt.onBeforeCompile;mt.onBeforeCompile=sh=>{f(sh);sh.fragmentShader=sh.fragmentShader.replace(/\{vec2 q=vDmP\.xz;float n=[\s\S]*?\)\)\);\}/,
+ '{vec2 q=vDmP.xz;float a=1.-abs(dmN(q*2.6)-.5)*2.,b=1.-abs(dmN(q*7.3+5.)-.5)*2.;diffuseColor.a*=clamp(smoothstep(.62,.95,a)*.9+smoothstep(.70,.98,b)*.8,0.,1.)*(.55+.45*dmN(q*.35));}')};
+ mt.customProgramCacheKey=()=>'dmbFoam'}
 function dmbHide(c){const t=c.userData.nbT;if(c.isLight||(typeof DMC!=='undefined'&&DMC&&c===DMC.wmesh))return false;
  if(nbPalm(c)||nbIsLamp(c)||c.name==='style_dubai_damac')return true;
  if(t==='placeDamac')return c.isMesh||c.name==='mama_house';
@@ -40,13 +44,15 @@ function dmbPut(m){nbClear();NB.mats=[];DMB.root=m;DMB.K=[];DMB.mats=[];DMB.near
   for(const c of parts(o)){if(/^dmB_g_/.test(o.name)){c.castShadow=false;if(c.material.name==='dmB_foam')DMB.foam=c}}
   if(o.name==='dmB_mama_near')DMB.near=o;if(o.name==='dmB_mama_far')DMB.far=o}
  for(const mt of DMB.mats){const n=mt.name;if(!mt.userData.dmbTone){mt.userData.dmbTone=1;// colours were set under Blender's view transform: the game's sun is stronger
-   mt.color.multiplyScalar(n==='dmB_paint'||n==='dmB_leaf'?.85:n==='dmB_foam'?.9:n==='dmB_far'?.78:n==='dmB_lawn'?1.12:n==='dmB_plaster'||n==='dmB_hplaster'?.80:.74);
+   mt.color.multiplyScalar(n==='dmB_paint'||n==='dmB_leaf'?.85:n==='dmB_foam'?.9:n==='dmB_far'?.78:n==='dmB_lawn'?1.12:n==='dmB_asphalt'?1.55:n==='dmB_plaster'||n==='dmB_hplaster'?.80:.74);
    if(/desert|sand/.test(n)){mt.color.multiply(new THREE.Color(.90,.98,1.16))}// less orange under the warm sun
    if(n==='dmB_pane'){mt.envMapIntensity=.6;mt.roughness=.2}
    if(n==='dmB_lawn')dtbLawn(mt);if(n==='dmB_paint')dmbPaint(mt);if(n==='dmB_desert'||n==='dmB_sand')dmbSand(mt);
-   if(n==='dmB_foam'){mt.depthWrite=false}
+   if(n==='dmB_foam'){mt.depthWrite=false;mt.polygonOffset=true;mt.polygonOffsetFactor=-9;dmbFoam(mt)}
+   if(n==='dmB_asphalt')mt.color.multiply(new THREE.Color(1.08,1,.90));
    if(mt.emissiveMap)mt.emissive.setRGB(1,.92,.8)}
   const g=DMB_GLOW[n];if(g)mt.emissiveIntensity=g[0]}
+ if(P.boug&&P.bushf&&P.bushf[1])P.boug[1]=P.bushf[1].map(c=>{const o=new THREE.Mesh(c.geometry,c.material);o.scale.set(1.55,1.35,1.55);return o});// its own far shape looked like shards
  const q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),wall=DMB_WALL.map(c=>new THREE.Color(c)),shut=DMB_SHUT.map(c=>new THREE.Color(c));
  for(const k in ins){const pr=P[k],S=ins[k];if(!pr)continue;const house=/^house/.test(k);
   const K={k,d:DMB_LOD[k]||[],cull:DMB_CULL[k]||1e9,r:house?9:k==='palm'?6:3,S,M:S.map(s=>new THREE.Matrix4().compose(new THREE.Vector3(s[0],0,s[1]),q.setFromAxisAngle(Y,s[2]),new THREE.Vector3(s[3],s[3],s[3]))),L:[]};

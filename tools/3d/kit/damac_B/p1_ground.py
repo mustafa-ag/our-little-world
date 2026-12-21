@@ -43,7 +43,7 @@ def road_d(X, Z):
         x, z = X[i:i + 4000, None], Z[i:i + 4000, None]; t = np.clip(((x - S[:, 0]) * dx + (z - S[:, 1]) * dz) / l2, 0, 1); out[i:i + 4000] = (np.hypot(x - S[:, 0] - dx * t, z - S[:, 1] - dz * t) - S[:, 4]).min(1)
     return out
 # --- houses that stand on another street: their lot interrupts it
-ang = np.linspace(0, 2 * math.pi, 145)[:-1]; ring = lambda off: [(C[0] + math.cos(a) * (rad(a) + off), C[1] + math.sin(a) * (rad(a) + off)) for a in ang]
+ang = np.linspace(0, 2 * math.pi, 289)[:-1]; ring = lambda off: [(C[0] + math.cos(a) * (rad(a) + off), C[1] + math.sin(a) * (rad(a) + off)) for a in ang]
 OFFR = [-1.8, 1.1, 6.8, 7.15, 10.2]
 wob = lambda a: .35 * math.sin(a * 9 + 1) + .25 * math.sin(a * 23)
 for o in OFFR: line([(C[0] + math.cos(a) * (rad(a) + o + (wob(a) if o == 1.1 else 0)), C[1] + math.sin(a) * (rad(a) + o + (wob(a) if o == 1.1 else 0))) for a in ang], True)
@@ -164,7 +164,7 @@ for a in ang: V_ += [(C[0] + math.cos(a) * (rad(a) + 6.98 + q), y, C[1] + math.s
 F_ = [[i * 6 + j, i * 6 + j + 1, (i + 1) % m_ * 6 + j + 1, (i + 1) % m_ * 6 + j][::-1] for i in range(m_) for j in range(5)]; kb.add('dmB_paint', V_, F_, (.62, .22, .09), smooth=True)
 # foam: a thin broken line where the water meets the sand (the game lets it breathe)
 V_ = []; F_ = []
-for i in range(288): a = i / 288 * 2 * math.pi; w_ = .16 + .12 * math.sin(a * 31) + .07 * math.sin(a * 67 + 2); o_ = .25 + .18 * math.sin(a * 13) + .10 * math.sin(a * 41); V_ += [(math.cos(a) * (rad(a) + o_ - w_) + C[0], .062, math.sin(a) * (rad(a) + o_ - w_) + C[1]), (math.cos(a) * (rad(a) + o_ + w_ * .6) + C[0], .062, math.sin(a) * (rad(a) + o_ + w_ * .6) + C[1])]
+for i in range(288): a = i / 288 * 2 * math.pi; w_ = .42 + .12 * math.sin(a * 31) + .07 * math.sin(a * 67 + 2); o_ = .12 + .18 * math.sin(a * 13) + .10 * math.sin(a * 41); V_ += [(math.cos(a) * (rad(a) + o_ - w_) + C[0], .062, math.sin(a) * (rad(a) + o_ - w_) + C[1]), (math.cos(a) * (rad(a) + o_ + w_ * .6) + C[0], .062, math.sin(a) * (rad(a) + o_ + w_ * .6) + C[1])]
 F_ = [[2 * i, 2 * i + 1, 2 * ((i + 1) % 288) + 1, 2 * ((i + 1) % 288)][::-1] for i in range(288)]; fo = B(0); fo.add('dmB_foam', V_, F_); fo.obj('g_foam', c, weighted=False)
 o = kb.obj('g_kerb', c, weighted=False); print('   kerb', tris(o))
 # road dashes: only where the triangle under them is asphalt
@@ -191,4 +191,5 @@ sk = B(0); q = [(-H, H), (H, H), (H, -H), (-H, -H)]
 for a, b_ in zip(q, q[1:] + q[:1]): sk.add('dmB_stone', [(a[0], -1.6, a[1]), (b_[0], -1.6, b_[1]), (b_[0], 0, b_[1]), (a[0], 0, a[1])], [[0, 1, 2, 3]])
 sk.obj('g_skirt', c, weighted=False)
 json.dump(dict(area=area, pits=pits, lots=len(lots), lawn=[[list(p) for p in P] for P in LOOPS]), open(KIT + 'damac_B/cache_ground.json', 'w'))
-tot = sum(tris(o) for o in c.objects); print('GROUND tris', tot, 'area', sum(area.values()), 'of', round((2 * H) ** 2), round(time.time() - t0, 1), 's')
+tot = sum(tris(o) for o in c.objects); u_ = B(0); u_.add('dmB_paint', [(-H, -.45, H), (H, -.45, H), (H, -.45, -H), (-H, -.45, -H)], [[0, 1, 2, 3]], (.30, .24, .18)); u_.obj('g_under', c, weighted=False)   # shows through hairline gaps instead of the sea
+print('GROUND tris', tot, 'area', sum(area.values()), 'of', round((2 * H) ** 2), round(time.time() - t0, 1), 's')
