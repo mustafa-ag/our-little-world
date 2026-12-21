@@ -7608,8 +7608,10 @@ function dmbTick(){if(!DMB.root||FNP.root!==DMB.root)return;dmbLod(false);
  if(!((++DMB.f)%45))for(const c of cityGroup.children)if(c.visible&&c!==DMB.root&&(c.isInstancedMesh||c.name==='style_dubai_damac')&&dmbHide(c)){c.visible=false;FNP.hidden.push(c)}// kit sets that arrive late
  if(DMB.foam)DMB.foam.material.opacity=.50+.14*Math.sin(performance.now()/1000*.9);
  const n=night?1:0;if(n===DMB.night)return;DMB.night=n;
+ dmbWater(n?.24:.05);// a mirror-smooth lagoon turned Mama's porch light into one blinding spot (a square after the bloom)
  for(const mt of DMB.mats){const g=DMB_GLOW[mt.name];if(g)mt.emissiveIntensity=g[n]}}
-function dmbUndo(){scene.onBeforeRender=()=>{};try{if(DMB.root)DMB.root.traverse(o=>{if(o.isInstancedMesh&&/^dmB_/.test(o.name)){o.geometry.dispose();o.dispose()}})}catch(e){dbgNote('damac B',e)}
+function dmbWater(r){if(typeof DMC!=='undefined'&&DMC&&DMC.wmesh)DMC.wmesh.material.roughness=r}
+function dmbUndo(){dmbWater(.05);scene.onBeforeRender=()=>{};try{if(DMB.root)DMB.root.traverse(o=>{if(o.isInstancedMesh&&/^dmB_/.test(o.name)){o.geometry.dispose();o.dispose()}})}catch(e){dbgNote('damac B',e)}
  DMB.root=null;DMB.K=[];DMB.mats=[];DMB.near=DMB.far=DMB.foam=null;nbClear();setTimeout(()=>{try{skyApply()}catch(e){}},0)}
 fnPlace('dubai_damac',{url:(typeof AS!=='undefined'&&AS.dmb)||'models/damac_B.glb',hide:dmbHide,put:dmbPut,undo:dmbUndo});
 // Damac's own sun while it is in: over the lagoon, 36 degrees up, on the front of Mama's house
