@@ -1,0 +1,151 @@
+{
+ "units": "metres, game coordinates x,y,z (z+ = sea)",
+ "materials": {
+  "kiB_paint": "vertex colours",
+  "kiB_sand": "own 4 m tile + shader",
+  "kiB_deck": "own 2 m plank tile",
+  "kiB_thatch": "own 2 m tile",
+  "kiB_tower": "own atlas: 8 strips, 16 floors, day+night",
+  "kiB_glow": "emissive",
+  "kiB_letters": "emissive at night",
+  "kiB_kite": "vertex colours, uv = sway weight, phase",
+  "kiB_palm": "vertex colours"
+ },
+ "parts": [
+  {
+   "name": "ground",
+   "dim": "x -900..900, z -420..shore+30",
+   "note": "0 inside x +-32, z -10..12; shore z = 12 + bay(x); drops 8 cm per m under water; dunes to .6 m outside"
+  },
+  {
+   "name": "sea",
+   "dim": "x -2600..2600, z shore-8..3000",
+   "y": 0.03
+  },
+  {
+   "name": "boardwalk",
+   "dim": "x -90..90, 3.6 wide, z -14.8..-11.2 + bay, top .30",
+   "parts": "planks, edge beam .16x.22, posts every 3 m .14 sq x .95 with rope on the back side, 3 stairs 3 m wide at x 0,-15,15"
+  },
+  {
+   "name": "kiosk_juice",
+   "at": [
+    -20.5,
+    -18.6
+   ],
+   "dim": "6.0 x 4.2, eave 2.7, thatch top 4.9"
+  },
+  {
+   "name": "kiosk_gelato",
+   "at": [
+    -9.6,
+    -18.4
+   ],
+   "dim": "4.6 x 3.8, scalloped awning, giant cone 1.6"
+  },
+  {
+   "name": "kiosk_kites",
+   "at": [
+    9.8,
+    -18.4
+   ],
+   "dim": "5.2 x 4.0, mono-pitch roof, boards outside"
+  },
+  {
+   "name": "kiosk_cafe",
+   "at": [
+    21.5,
+    -18.8
+   ],
+   "dim": "7.2 x 4.4, pergola terrace 4 x 3"
+  },
+  {
+   "name": "letters",
+   "at": [
+    0,
+    -16.8
+   ],
+   "dim": "KITE BEACH, 1.25 high, .35 deep, 9 long"
+  },
+  {
+   "name": "string_lights",
+   "dim": "poles 3.6 high every 7.5 m both sides of the boardwalk, bulb .07 every .6 m"
+  },
+  {
+   "name": "lifeguard_tower",
+   "at": [
+    -35,
+    3
+   ],
+   "dim": "cabin 2.4 x 2.2 on legs 2.2, top 5.2"
+  },
+  {
+   "name": "volleyball",
+   "at": [
+    41,
+    1
+   ],
+   "dim": "16 x 8 court, net 2.43"
+  },
+  {
+   "name": "pier",
+   "at": [
+    52,
+    16
+   ],
+   "dim": "2.6 wide, 46 long, deck .9, hut 5 x 5 at the end"
+  },
+  {
+   "name": "rocks",
+   "at": [
+    -74,
+    24
+   ],
+   "dim": "breakwater 40 long, rocks .8-2.2"
+  },
+  {
+   "name": "lounger",
+   "dim": ".72 x 2.0 x .36, back .95"
+  },
+  {
+   "name": "parasol",
+   "dim": "r 1.45, h 2.55"
+  },
+  {
+   "name": "palm",
+   "dim": "8.0 high, 4 LODs"
+  },
+  {
+   "name": "sail_hotel",
+   "at": [
+    -72,
+    330
+   ],
+   "dim": "98 high, 46 wide, island 90 x 60"
+  },
+  {
+   "name": "spire",
+   "at": [
+    190,
+    -560
+   ],
+   "dim": "330 high"
+  },
+  {
+   "name": "wheel",
+   "at": [
+    -430,
+    400
+   ],
+   "dim": "r 62"
+  },
+  {
+   "name": "towers",
+   "dim": "about 110, 18-190 high, 90 to 800 m away"
+  },
+  {
+   "name": "kites",
+   "dim": "6 shapes, 3-9 m; 5 kite surfers (rider 1.8, board 1.4, kite 7 wide, 22 m lines)"
+  }
+ ]
+}
