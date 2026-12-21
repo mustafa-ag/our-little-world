@@ -209,7 +209,7 @@ class B:
         for q, (rr, hh) in enumerate(rings): V += [(x + math.cos(2 * math.pi * k / seg + ph + q * .5) * r * rr * k0 * j(), y + h * hh * k0 * j(.1), z - math.sin(2 * math.pi * k / seg + ph + q * .5) * r * rr * k0 * j()) for k in range(seg)]
         for i in range(len(rings) - 1): F_ += [[i * seg + k, i * seg + (k + 1) % seg, (i + 1) * seg + (k + 1) % seg, (i + 1) * seg + k] for k in range(seg)]
         F_.append([(len(rings) - 1) * seg + k for k in range(seg)])
-        if s.lod: return s.add('dmB_paint', V, F_, cols=[(mix(.3 + .4 * R_()) if R_() < .5 or not col else PAL[col]) for _ in F_])
+        if s.lod: return s.add('dmB_paint', V, F_, cols=[(mix(.3 + .4 * R_()) if R_() < .72 or not col else tuple((PAL[col][i] * .7 + PAL['leaf'][i] * .3) for i in range(3))) for _ in F_])
         s.add('dmB_paint', V, F_, mix(.05), smooth=True); LV = []; LF = []; lc = []
         for i in range(leaves):
             a = 2.399 * i + ph; e = math.asin(min(1, .02 + .96 * (i + .5) / leaves)); n = Vector((math.cos(a) * math.cos(e), math.sin(e), math.sin(a) * math.cos(e))); c = Vector((x + n.x * r * .74, y + n.y * h * .78 + .06 * h, z + n.z * r * .74))

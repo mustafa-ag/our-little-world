@@ -36,7 +36,7 @@ for night in (0, 1):
             a = a.reshape(HP, SS, wpx, SS, 4).mean((1, 3)); atl[night][r * HP:(r + 1) * HP, x0:x0 + wpx] = a
 for m in ms: undo(m)
 rt = bpy.data.images.load(DTEX + 'dm_rooftile.png', check_existing=True); a = np.empty(1024 * 1024 * 4, np.float32); rt.pixels.foreach_get(a); a = a.reshape(1024, 1024, 4); a = a.reshape(256, 4, 256, 4, 4).mean((1, 3)); X0 = 2 * pf + ps + 16
-atl[0][0:512, X0:X0 + 256] = np.tile(a, (2, 1, 1)); atl[0][512:768, X0:X0 + 256, :3] = (.70, .52, .36)
+atl[0][0:512, X0:X0 + 256] = np.tile(a, (2, 1, 1)); atl[0][512:768, X0:X0 + 256, :3] = (.84, .76, .66)
 for nm, n in (('dm_far', 0), ('dm_far_night', 1)):
     im = bpy.data.images.new(nm, S, S, alpha=False); im.pixels.foreach_set(np.clip(atl[n], 0, 1).ravel()); im.filepath_raw = DTEX + nm + '.png'; im.file_format = 'PNG'; im.save()
 bpy.context.window.scene = main; bpy.data.scenes.remove(sc)
