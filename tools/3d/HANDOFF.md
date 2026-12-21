@@ -292,3 +292,5 @@ All mission spots verified clear. Whole house 85.1k triangles. Next: phase 6 (li
   Details, checks and weaknesses: `../assets_plan/downtown/TASK_9_game.md`.
 - Later the same day: `p9_sign.py` (mall letters get dtB_signgold, lit at night), `p9_roof.py` (roof membrane tile, 82 skylights,
   walkways), Downtown sun at 28 degrees (`DTB.el`), far bushes at 120 m. GLB 2.97 MB. Backup blend/downtown_v025.blend.
+
+- 21 Dec 2026: claude/3d-world fast-forwarded to 92485cb (Downtown B phase 9 + roof, lit letters, sun 28°) with his OK. Verified live on raw.githack (claude/3d-world): Downtown loads, el 28, blds 667, #dbg empty.
