@@ -20,6 +20,27 @@ const DTB_GLOW={// material -> [day, night] emissive strength
  dtB_lampglow:[.15,3.2],dtB_signgold:[0,1.8],dtB_domeglass:[0,.38],dtB_led:[.35,3],dtB_burjled:[0,3],dtB_litpanel:[.35,1.6],dtB_lobby:[.1,1.1]};
 // glass facades keep their bright day colour under the night sky (a blue and white checkerboard): darker at night
 const DTB_NIGHTDIM={dtB_towerglass:.35,dtB_burjglass:.3,dtB_mallglass:.45,dtB_shopwin:.6};
+// night window maps span K x K day tiles (kit/downtown_B/p10_night.py) so the lit pattern does not repeat every tile
+const DTB_NIGHTK={dtB_towerglass:4,dtB_towerstone:4,dtB_midwall:4,dtB_burjglass:8};
+// lawns: the 512 px grass tile is almost one flat colour and the sun clipped it; add world-space patches, dry spots,
+// 2.5 m mowing stripes and fine detail near the camera
+function dtbLawn(mt){mt.onBeforeCompile=sh=>{
+ sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vLwP;')
+  .replace('#include <begin_vertex>','#include <begin_vertex>\nvLwP=(modelMatrix*vec4(transformed,1.)).xyz;');
+ sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vLwP;
+float lwH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float lwN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(lwH(i),lwH(i+vec2(1,0)),f.x),mix(lwH(i+vec2(0,1)),lwH(i+vec2(1,1)),f.x),f.y);}`)
+  .replace('#include <map_fragment>',`#include <map_fragment>
+{vec2 q=vLwP.xz;float n=lwN(q/22.)*.55+lwN(q/6.)*.3+lwN(q/1.6)*.15;
+ float st=smoothstep(-.12,.12,sin((q.x*.866+q.y*.5)*1.2566));
+ float fw=length(fwidth(q));// fine detail fades out with distance (no shimmer)
+ float d=(lwN(q/.45)-.5)*.30*(1.-smoothstep(.04,.25,fw))+(lwN(q*vec2(9.,2.6))-.5)*.22*(1.-smoothstep(.02,.12,fw));
+ vec3 c=diffuseColor.rgb*(.36+.52*n)*(.86+.22*st)*(1.+d);// darker base: the sun clipped the old green flat
+ c=mix(c,c*vec3(1.55,1.22,.45),smoothstep(.5,.8,lwN(q/10.+17.))*.8);
+ diffuseColor.rgb=c;}`)};
+ mt.customProgramCacheKey=()=>'dtbLawn';mt.needsUpdate=true}
 function dtbIsPalm(g){const P=MATS&&MATS.palm;return !!P&&(g===P.trunk||g===P.crown)}
 function dtbHide(c){const u=c.userData||{},g0=u.fn0?u.fn0.g:c.geometry,m0=u.fn0?u.fn0.m:c.material;
  if(c.isMesh&&dtbIsPalm(g0))return true;// street palms and roof palms: ours are at the same spots
@@ -45,6 +66,8 @@ function dtbPut(m){DTB.root=m;DTB.kinds={};DTB.mats=[];const seen=new Set(),prot
   if(mt.transparent){mt.depthWrite=false}
   if(/glass|shopwin|poolwater/.test(n))mt.envMapIntensity=.8;
   if(mt.emissiveMap)mt.emissive.setRGB(1,1,1);
+  const nk=DTB_NIGHTK[n];if(nk&&mt.emissiveMap){const t=mt.emissiveMap;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1/nk,1/nk);t.needsUpdate=true}
+  if(n==='dtB_lawn')dtbLawn(mt);
   const g=DTB_GLOW[n];if(g)mt.emissiveIntensity=g[0]}
  // instanced props: one InstancedMesh per kind, LOD and part; counts set by dtbLod()
  const q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0);

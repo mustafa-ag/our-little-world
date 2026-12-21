@@ -294,3 +294,4 @@ All mission spots verified clear. Whole house 85.1k triangles. Next: phase 6 (li
   walkways), Downtown sun at 28 degrees (`DTB.el`), far bushes at 120 m. GLB 2.97 MB. Backup blend/downtown_v025.blend.
 
 - 21 Dec 2026: claude/3d-world fast-forwarded to 92485cb (Downtown B phase 9 + roof, lit letters, sun 28°) with his OK. Verified live on raw.githack (claude/3d-world): Downtown loads, el 28, blds 667, #dbg empty.
+- 21 Dec 2026 (later): p10_night.py night maps span 4x4 / 8x8 tiles (DTB_NIGHTK), lawn shader variation (dtbLawn). GLB 3.11 MB. Test branch claude/v20-downtown-b.
