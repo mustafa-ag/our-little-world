@@ -43,10 +43,26 @@ def lighting(nu, nv, seed, base=.40):
     return lit, col
 
 
-def cells(W, H, TW, TH, seed, k, base=.40):
+def units(nu, nv, seed, base=.42):
+    """Homes: each storey row is split into flats of 2-4 windows that are lit or dark together (no diagonal blobs)."""
+    rg = np.random.default_rng(seed)
+    mood = rg.random(nv); p_row = np.where(mood < .15, .12, np.where(mood > .9, .75, base))
+    lit = np.zeros((nv, nu), bool); col = np.zeros((nv, nu, 3))
+    for v in range(nv):
+        u, w = 0, int(rg.integers(1, 5))                                          # first flat of random width: no seam
+        while u < nu:
+            on = rg.random() < p_row[v]; c = tone(np.array(rg.random()))
+            for x in range(u, min(u + w, nu)):
+                lit[v, x] = (rg.random() < .88) if on else (rg.random() < .05)
+                col[v, x] = c * (.85 + .3 * rg.random())
+            u += w; w = int(rg.integers(2, 5))
+    return lit, col
+
+
+def cells(W, H, TW, TH, seed, k, base=.40, fn=None):
     a, y, cu, cv, _ = T['_cells'](W, H, TW * k, TH * k, seed)
     nu, nv = int(round(TW * k / W)), int(round(TH * k / H))
-    lit, col = lighting(nu, nv, seed + 7, base)
+    lit, col = (fn or lighting)(nu, nv, seed + 7, base)
     return a, y, lit[cv, cu], col[cv, cu]
 
 
@@ -57,7 +73,7 @@ def towerglass():
 
 
 def towerstone():
-    a, y, lit, c = cells(3.0, 3.6, 12.0, 14.4, 311, K['towerstone'], .45)
+    a, y, lit, c = cells(3.0, 3.6, 12.0, 14.4, 311, K['towerstone'], .45, units)
     x = np.abs(a - 1.5); g = (x <= 1.10) & (y >= .95) & (y <= 3.33) & (x >= .035) & (np.abs(y - 2.75) >= .03) & (np.abs(x - 1.10) >= .04)
     return np.where((g & lit)[..., None], c, 0)
 
@@ -65,7 +81,7 @@ def towerstone():
 def midwall():
     k = K['midwall']
     a, y, cu, cv, rn = T['_cells'](3.0, 3.6, 12.0 * k, 14.4 * k, 321)
-    lit, c = lighting(4 * k, 4 * k, 328, .45); lit = lit[cv, cu]; c = c[cv, cu]
+    lit, c = units(4 * k, 4 * k, 328, .45); lit = lit[cv, cu]; c = c[cv, cu]
     x = np.abs(a - 1.5); door = (np.mod(cu, 4) + np.mod(cv, 4)) % 4 == 0           # same doors as the day tile
     y0 = np.where(door, .30, .95); hw = np.where(door, 1.0, .86)
     g = (x < hw) & (y > y0) & (y < 3.0) & ~((x < .035) | (np.abs(y - 2.45) < .03))

@@ -6770,7 +6770,7 @@ function dtbLawn(mt){mt.onBeforeCompile=sh=>{
   .replace('#include <begin_vertex>','#include <begin_vertex>\nvLwP=(modelMatrix*vec4(transformed,1.)).xyz;');
  sh.fragmentShader=sh.fragmentShader.replace('#include <common>',`#include <common>
 varying vec3 vLwP;
-float lwH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float lwH(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}// no sin(): phones lose precision
 float lwN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
  return mix(mix(lwH(i),lwH(i+vec2(1,0)),f.x),mix(lwH(i+vec2(0,1)),lwH(i+vec2(1,1)),f.x),f.y);}`)
   .replace('#include <map_fragment>',`#include <map_fragment>
@@ -6843,7 +6843,7 @@ function dtbSolids(ins,on){for(let i=blds.length-1;i>=0;i--)if(blds[i].dtb)blds.
  for(const s of S('palm'))if(!pl.some(p=>Math.hypot(p[0]-s[0],p[2]-s[2])<.6))add(s[0],s[2],.35,0,8)}
 function dtbTick(){if(!DTB.root||FNP.root!==DTB.root)return;dtbLod(false);
  // the dt set and the café can arrive after the city: hide them when they do
- if(!(DTB.k%45))for(const c of cityGroup.children){if(!c.visible||c===DTB.root)continue;const mn=c.material&&c.material.name||'';
+ if(!((DTB.f=(DTB.f||0)+1)%45))for(const c of cityGroup.children){if(!c.visible||c===DTB.root)continue;const mn=c.material&&c.material.name||'';
   if((c.isInstancedMesh&&/^DT_/.test(mn))||/^dt_/.test(c.name||'')||dtbHide(c)&&!(DTFN.built&&DTFN.built.has(c))){c.visible=false;FNP.hidden.push(c)}}
  const n=night?1:0,t=performance.now()/1000;
  for(const mt of DTB.mats)if(mt.name==='dtB_beacon')mt.emissiveIntensity=(n?4:2)*(Math.sin(t*3.2)>.55?1:.08);
@@ -6851,7 +6851,12 @@ function dtbTick(){if(!DTB.root||FNP.root!==DTB.root)return;dtbLod(false);
  for(const mt of DTB.mats){const g=DTB_GLOW[mt.name];if(g)mt.emissiveIntensity=g[n];const k=DTB_NIGHTDIM[mt.name];
   if(k){if(!mt.userData.cday)mt.userData.cday=mt.color.clone();mt.color.copy(mt.userData.cday);if(n)mt.color.multiplyScalar(k);
    if(mt.userData.env0===undefined)mt.userData.env0=mt.envMapIntensity;mt.envMapIntensity=mt.userData.env0*(n?.35:1)}}}
-function dtbUndo(){dtbSolids(null,false);dtfnUndo();DTB.root=null;DTB.kinds={};DTB.mats=[];DTB.near=DTB.far=null;setTimeout(()=>{try{skyApply()}catch(e){}},0)}
+function dtbUndo(){dtbSolids(null,false);
+ // dtbPut clones prop geometry into InstancedMeshes and dtfnLake builds glow/reflection planes on every put: free them
+ // (keepGeo keeps clearCity off them), or each Look toggle / return trip leaks a full set of GPU buffers
+ try{if(DTB.root)DTB.root.traverse(o=>{if(o.isInstancedMesh&&/^dtB_/.test(o.name)){o.geometry.dispose();o.dispose()}});
+  for(const im of [DTFN.glow,DTFN.refl])if(im){im.geometry.dispose();im.material.dispose();im.dispose&&im.dispose()}}catch(e){dbgNote('downtown B',e)}
+ dtfnUndo();DTB.root=null;DTB.kinds={};DTB.mats=[];DTB.near=DTB.far=null;setTimeout(()=>{try{skyApply()}catch(e){}},0)}
 // the lake part of dtfnPut, shared
 function dtfnLake(m){
  try{if(LOC==='dubai_downtown'&&typeof DTF!=='undefined'&&DTF&&DTF.J){const J=DTF.J.filter((j,i)=>i%2===0);
@@ -6873,7 +6878,9 @@ function dtfnLake(m){
 fnPlace('dubai_downtown',{url:(typeof AS!=='undefined'&&AS.dtb)||'models/downtown_B.glb',hide:dtbHide,put:dtbPut,undo:dtbUndo});
 // Downtown's own sun while the B town is in: west-south-west, 28 degrees up (at the gulf's 17 the opening view, which
 // looks west over the lake, had the sun and its glare on the water in the middle of the frame)
-{const _sa=skyApply;skyApply=function(){const on=DTB.root&&FNP.root===DTB.root&&LOC==='dubai_downtown';if(!on)return _sa.apply(this,arguments);
+{const _sa=skyApply;let was=false;skyApply=function(){const on=!!(DTB.root&&FNP.root===DTB.root&&LOC==='dubai_downtown');
+  if(on!==was){was=on;SKY.envKey=''}// reflections are cached per region: rebuild them when the Downtown sun comes or goes
+  if(!on)return _sa.apply(this,arguments);
   const p=SKYPRE[skyRegion()];const keep=p.az,kel=p.el;p.az=DTB.az;p.el=DTB.el;try{return _sa.apply(this,arguments)}finally{p.az=keep;p.el=kel}}}
 {const _lt=lookTick;lookTick=function(){_lt();if(DTB.root)try{dtbTick()}catch(e){dbgNote('downtown B',e)}}}
 

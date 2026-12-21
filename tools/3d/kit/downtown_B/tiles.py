@@ -63,18 +63,19 @@ def marble():
 
 
 def lawn():
+    """Short grass, 2 m tile. (21 Dec) Redone: the first version's detail was too fine and too weak (pnoise has a
+    spread of only +-.1), so the 512 px game copy came out one flat green. Now clumps of 5-25 cm, blade streaks and
+    25 cm-1 m patches at full contrast, which survive 512 px (4 mm a pixel). No mowing stripes in the tile: the game
+    draws 2.5 m stripes in world space (dtbLawn in dtb_v20.js), they would fight a 1 m tile stripe."""
     T = 2.0
-    u, v = uv_m(T, T)
-    stripe = .5 + .5 * np.sign(np.sin(u / 1.0 * math.pi))       # 1 m mowing stripes along v
-    stripe = smooth(-.2, .2, np.sin(u / 1.0 * math.pi)) * 0 + stripe
-    blades = aniso_noise(121, 30, 300, 1, 6)                    # short blades leaning one way
-    clump = pnoise(122, 6, 30)
-    base = np.array((.05, .22, .025)); light = np.array((.12, .36, .04))
-    col = base + (light - base) * (.35 + .4 * stripe[..., None] * .5 + .3 * clump[..., None])
-    col = col * (.80 + .40 * blades[..., None])
-    col = col * (.94 + .12 * pnoise(123, 1, 4)[..., None])
-    h = (blades - .5) * .004 + (clump - .5) * .002
-    return col, h, (T, T)
+    z = lambda n: (n - .5) / .1
+    blades = z(aniso_noise(121, 20, 120, 1, 4)); clump = z(pnoise(122, 8, 40)); patch = z(pnoise(124, 2, 8))
+    t = np.clip(.5 + .17 * clump + .10 * blades + .10 * patch, 0, 1)[..., None]
+    base = np.array((.035, .16, .02)); light = np.array((.17, .42, .06)); tip = np.array((.30, .42, .10))
+    col = base + (light - base) * t
+    col = col + (tip - col) * (np.clip(blades - 1.2, 0, 1) * .45)[..., None]
+    h = (.5 * clump + .3 * blades + .2 * patch) * .0012
+    return np.clip(col, 0, 1), h, (T, T)
 
 
 def mallstone():

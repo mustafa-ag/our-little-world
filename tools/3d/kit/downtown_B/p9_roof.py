@@ -96,14 +96,20 @@ C0 = R_.mean(0); ev, evec = np.linalg.eigh(np.cov((R_ - C0).T)); ax = evec[:, 1]
 S_ = (R_ - C0) @ ax; W_ = (R_ - C0) @ nx_
 LS, WV, RISE, CURB = 36.0, 5.0, 1.2, .45
 strips = []
-for w in np.arange(W_.min() + 20, W_.max() - 20, 36.0):
-    for s in np.arange(S_.min() + 20, S_.max() - 20, 54.0):
-        cxz = C0 + ax * s + nx_ * w; a = cxz - ax * LS / 2; b_ = cxz + ax * LS / 2
+# (21 Dec) less regular: rows staggered by half a step, each strip 24-48 m long and shifted up to +-6 m along / 1.5 m
+# across, about one in eight left out. Seeded, so a re-run gives the same roof.
+rgs = np.random.default_rng(951)
+for ri, w0 in enumerate(np.arange(W_.min() + 20, W_.max() - 20, 36.0)):
+    for s0 in np.arange(S_.min() + 20 - 27 * (ri % 2), S_.max() - 20, 54.0):
+        LSi = float(rgs.choice([24.0, 30.0, 36.0, 42.0, 48.0])); s = s0 + rgs.uniform(-6, 6); w = w0 + rgs.uniform(-1.5, 1.5)
+        if rgs.random() < .12: continue
+        cxz = C0 + ax * s + nx_ * w; a = cxz - ax * LSi / 2; b_ = cxz + ax * LSi / 2
         cs = [a + nx_ * WV / 2, a - nx_ * WV / 2, b_ + nx_ * WV / 2, b_ - nx_ * WV / 2, cxz]
         if not all(pip(*p) and dist_edge(*p) >= 14 for p in cs): continue
         if any(seg_d((dx, dz), a, b_) < dr + 14 for dx, dz, dr in domes): continue
         if any(seg_d(p, a, b_) < 8 for p in acs): continue
         if any(seg_seg(a, b_, np.array(p), np.array(q)) < 4 + WV / 2 for p, q in walks): continue
+        if any(seg_seg(a, b_, p, q) < 6 for p, q in strips): continue      # strips in a row keep 6 m apart
         strips.append((a, b_))
 def frame(a, b_):
     u = (b_ - a) / np.linalg.norm(b_ - a); n = np.array((-u[1], u[0])); return u, n
