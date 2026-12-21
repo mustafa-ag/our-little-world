@@ -75,6 +75,25 @@ def bunting():
     print('bunting strings', n)
 
 
+BEDS = dict(beda=[], bedb=[], bedc=[])
+
+
+def bed_protos():
+    cs = [(.92, .08, .14), (1, .75, .10), (.80, .22, .66), (1, .96, .90), (.45, .20, .80), (1, .42, .10)]; r = 1.6
+    for i, two in enumerate(((0, 3, 1), (4, 2, 3), (1, 5, 4))):
+        at(None, name='P_bed%s_0' % 'abc'[i]); lathe('atlas', [(r + .1, 0), (r + .06, .10), (r - .06, .10), (r - .08, .05), (0, .09)], (0, 0, 0), 18, (.22, .12, .07), 'p_wood')
+        for ring, (rr, m, sz) in enumerate(((1.38, 16, .22), (.92, 11, .23), (.45, 6, .24), (0, 1, .3))):
+            for k in range(m): b = k * 2 * pi / m + ring; blob('atlas', (cos(b) * rr, .16 + .02 * ring, sin(b) * rr), sz, (1, .72, 1), 0, k + ring, .1, (.03, .26, .06), cs[two[ring % 3]], tex='p_flowers')
+    U, N = (1, 0, 0), (0, 0, 1); o = (0, 0, 0)                               # awning module, 1.7 m wide, top edge at y 0
+    for i, col in enumerate([(.78, .06, .05), (.05, .36, .28), (.08, .20, .52), (.95, .60, .08)]):
+        at(None, name='P_awn%s_0' % 'abcd'[i]); w = 1.7 / 4
+        for k in range(4):
+            c = (1, .95, .84) if k % 2 else col; a, b = -.85 + k * w, -.85 + (k + 1) * w; q = lambda u, yy, d: comb(o, U, u, UP, yy, N, d); m = (a + b) / 2
+            quad('atlas', [q(a, 0, .30), q(b, 0, .30), q(b, -.42, 1.25), q(a, -.42, 1.25)], (0, 1.5, 1), auv('p_cloth'), [mul(c, .85)] * 2 + [c] * 2)
+            quad('atlas', [q(b, -.02, .30), q(a, -.02, .30), q(a, -.44, 1.25), q(b, -.44, 1.25)], (0, -1.5, -1), auv('p_cloth'), mul(c, .5))
+            quad('atlas', [q(a, -.42, 1.25), q(b, -.42, 1.25), q(b, -.60, 1.27), q(m, -.69, 1.27), q(a, -.60, 1.27)], N, [auv('p_cloth')[j] for j in (0, 1, 2, 2, 3)], c)
+
+
 def beds():
     """floral clock and round beds on the garden lawns near the fountain (flat plants, nothing solid)"""
     G = [clean_ring(p[0]) for p in D['grass']]; rnd = random.Random(12); done = []
@@ -85,10 +104,7 @@ def beds():
         if not g or min(seg_dist(x, z, g[0][i - 1], g[0][i]) for i in range(len(g[0]))) < r + .7 or ground(x, z) > .01 or any(hypot(x - e[0], z - e[1]) < 13 for e in done): continue
         if any(seg_dist(x, z, f[i], f[i + 1]) < r + 1.8 for f, q in FLB if q[0] < x < q[2] and q[1] < z < q[3] for i in range(len(f) - 1)): continue
         if any(hypot(x - q[0], z - q[2]) < 3 for q in D['tree']): continue
-        done.append((x, z)); at('d', x, z); two = rnd.sample(cs, 3)
-        lathe('atlas', [(r + .1, 0), (r + .06, .10), (r - .06, .10), (r - .08, .05), (0, .09)], (x, 0, z), 18, (.22, .12, .07), 'p_wood')
-        for ring, (rr, m, sz) in enumerate(((1.38, 16, .22), (.92, 11, .23), (.45, 6, .24), (0, 1, .3))):
-            for k in range(m): b = k * 2 * pi / m + ring; blob('atlas', (x + cos(b) * rr, .16 + .02 * ring, z + sin(b) * rr), sz, (1, .72, 1), 0, k + ring, .1, (.03, .26, .06), two[ring % 3], tex='p_flowers')
+        done.append((x, z)); BEDS['bed' + 'abc'[len(done) % 3]].append([round(x, 2), 0, round(z, 2), round(rnd.uniform(0, 6), 2), 1, 1, 1])
         if len(done) >= 14: break
     print('beds', len(done))
 
@@ -112,11 +128,13 @@ def slope():
 
 
 if __name__ == '__main__':
-    tree('tree', 3, (.07, .20, .05), (.50, .74, .20)); tree('treeb', 9, (.05, .17, .06), (.30, .58, .20), 6.6); bush(); lamp(); small(); bunting(); beds(); slope()
+    tree('tree', 3, (.07, .20, .05), (.50, .74, .20)); tree('treeb', 9, (.05, .17, .06), (.30, .58, .20), 6.6); bush(); lamp(); small(); bed_protos(); bunting(); beds(); slope()
     dx, dz = MILE[0] - GATE[0], MILE[1] - GATE[1]; L = hypot(dx, dz)     # lamps on the esplanade (as before: standing on the parapets' inner side)
     INST['lamp'] = dict(d=[35, 260], s=[[round(GATE[0] + dx * t - dz / L * o, 2), round(H * (1 - t), 2), round(GATE[1] + dz * t + dx / L * o, 2), 0, 1, 1, 1] for t in (.14, .36, .58, .80) for o in (-13.0, 13.0)])
     G = json.load(open(HERE + '/cache/gen.json'))
     for i in range(3): INST['pot' + 'abc'[i]] = dict(d=[38, 150], s=[q[:3] + [0, 1, 1, 1] for q in G['inst']['pot'] if q[3] == i])
     for k in ('fboxa', 'fboxb', 'fboxc', 'lantern'): INST[k] = dict(d=[60], s=G['inst'][k])
+    for k in BEDS: INST[k] = dict(d=[60], s=BEDS[k])
+    for k in ('awna', 'awnb', 'awnc', 'awnd'): INST[k] = dict(d=[70], s=G['inst'][k])
     INST['tree'] = dict(d=[26, 70], s=[[t[0], t[1], t[2], round(t[0] * 2.3 % 6.28, 2)] + [t[3]] * 3 for t in D['tree']])
     json.dump(INST, open(HERE + '/cache/inst.json', 'w')); save('p5')

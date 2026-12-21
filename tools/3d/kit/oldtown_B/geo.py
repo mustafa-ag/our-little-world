@@ -34,13 +34,13 @@ SKIPB = dict(k=1, f=2, t=4, u=8, l=16, r=32)
 
 def rec(mat, tex, o, U, N, u0, u1, w0, w1, n0, n1, col, skip, ch):
     """store a box/pane as numbers when it is upright and in a town layer; False if it must be a mesh"""
-    if CUR['name'] or CUR['layer'] not in 'bmd' or isinstance(col, list) or abs(U[1]) > 1e-4 or abs(N[1]) > 1e-4 or mat not in ('stone', 'atlas'): return False
+    if CUR['name'] or CUR['layer'] not in 'bmdh' or isinstance(col, list) or abs(U[1]) > 1e-4 or abs(N[1]) > 1e-4 or mat not in ('stone', 'atlas'): return False
     c = comb(o, U, (u0 + u1) / 2, UP, (w0 + w1) / 2, N, (n0 + n1) / 2); bits = sum(SKIPB[q] for q in skip)
     if U[0] * N[2] - U[2] * N[0] < 0:                                     # make u point to the viewer's right
         U = tuple(-v for v in U); bits = (bits & 15) | ((bits & 16) << 1) | ((bits & 32) >> 1)
     q = [min(31, max(0, round(math.sqrt(max(0, v)) * 31))) for v in col]
     BOX.append([round(c[0] * 64), round(c[1] * 200), round(c[2] * 64), round(atan2(-U[2], U[0]) * 10000), round((u1 - u0) * 200), round((w1 - w0) * 200), round((n1 - n0) * 500), q[0] << 10 | q[1] << 5 | q[2],
-                TEXN.index(tex) if mat == 'atlas' else 255, bits | (128 if ch else 0), 'bmd'.index(CUR['layer'])]); return True
+                TEXN.index(tex) if mat == 'atlas' else 255, bits | (128 if ch else 0), 'bmdh'.index(CUR['layer'])]); return True
 
 
 def save(name):
@@ -297,7 +297,7 @@ def flat(mat, rings, y, col, tile=None):
     pts, T = tess(rings); t = tile or TILE[mat]; V = [(x, y, z) for x, z in pts]; F = []
     for a, b, c in T:
         n = cross(sub(V[b], V[a]), sub(V[c], V[a])); F.append((a, b, c) if n[1] >= 0 else (a, c, b))
-    put(mat, V, [(x / t, z / t) for x, z in pts], col, F)
+    u0, v0 = math.floor(pts[0][0] / t), math.floor(pts[0][1] / t); put(mat, V, [(x / t - u0, z / t - v0) for x, z in pts], col, F)
 
 
 def min_rect(r):

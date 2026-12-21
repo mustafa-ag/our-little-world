@@ -54,12 +54,17 @@ for name, ms in objs.items():
 e = bpy.data.objects.new('otB_inst', None); scn.collection.objects.link(e); I_ = json.load(open(K + 'cache/inst.json'))
 e['lanterns'] = json.dumps([[round(v, 1) for v in q] for q in json.load(open(K + 'cache/lanterns.json'))], separators=(',', ':')); G = json.load(open(K + 'cache/gen.json'))
 import base64                                                              # windows and quoins as packed int16 (cm, mrad)
-pk = lambda L, m: base64.b64encode(np.array([[round(v * k) for v, k in zip(r, m)] for r in L], np.int16).tobytes()).decode()
-e['win'] = pk(G['win'], (50, 50, 50, 1000, 100, 100, 1, 100)); e['quo'] = pk(G['quo'], (50, 50, 50, 1000, 1000, 100)); A_ = json.load(open(K + 'tex/atlas.json')); e['atlasn'] = json.dumps(list(A_)); e['atlas'] = json.dumps(list(A_.values()), separators=(',', ':'))
-e['inst'] = json.dumps({k: dict(d=v['d'], s=pk(v['s'], (50, 50, 50, 1000, 100, 100, 100))) for k, v in I_.items()}, separators=(',', ':'))
+BLOB = {}
+
+
+def pk(L, m, name):
+    BLOB[name] = np.array([[round(v * k) for v, k in zip(r, m)] for r in L], np.int16).tobytes(); return 1
+
+pk(G['win'], (50, 50, 50, 1000, 100, 100, 1, 100), 'win'); pk(G['quo'], (50, 50, 50, 1000, 1000, 100), 'quo'); A_ = json.load(open(K + 'tex/atlas.json')); e['atlasn'] = json.dumps(list(A_)); e['atlas'] = json.dumps(list(A_.values()), separators=(',', ':'))
+e['inst'] = json.dumps({k: dict(d=v['d'], s=pk(v['s'], (50, 50, 50, 1000, 100, 100, 100), 'i_' + k)) for k, v in I_.items()}, separators=(',', ':'))
 BX = [r for p in sorted(glob.glob(K + 'cache/p?.box.json')) for r in json.load(open(p))]; print('boxes', len(BX))
 bb = np.empty(len(BX), np.dtype([('a', '<i2', 7), ('c', '<u2'), ('t', 'u1'), ('s', 'u1'), ('l', 'u1'), ('_', 'u1')])); bb['a'] = [r[:7] for r in BX]; bb['c'] = [r[7] for r in BX]; bb['t'] = [r[8] for r in BX]; bb['s'] = [r[9] for r in BX]; bb['l'] = [r[10] for r in BX]; bb['_'] = 0
-e['box'] = base64.b64encode(bb.tobytes()).decode()
+open(K + 'cache/box.bin', 'wb').write(bb.tobytes())
 print('TRIS', dict(tris), 'objects', len(objs))
 if '--blend' in args:
     n = 1
@@ -72,8 +77,16 @@ bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', use_active_scene=Tr
                           export_draco_position_quantization=14, export_draco_texcoord_quantization=12, export_draco_color_quantization=8, export_draco_normal_quantization=8, export_image_format='AUTO', export_extras=True, export_cameras=False, export_lights=False, **kw)
 
 import struct
+# the packed numbers go into the GLB as one raw byte attribute (_data) of a point mesh; otB_inst.extras.dir = {name: [offset, bytes]}
+BLOB['box'] = open(K + 'cache/box.bin', 'rb').read(); raw, dirs = b'', {}
+for k, v in BLOB.items(): raw += b'\0' * (-len(raw) % 4); dirs[k] = [len(raw), len(v)]; raw += v
+raw += b'\0' * (-len(raw) % 4); f = open(OUT, 'rb').read(); n = struct.unpack('<I', f[12:16])[0]; j = json.loads(f[20:20 + n]); bn = f[28 + n:]; bn += b'\0' * (-len(bn) % 4)
+j['bufferViews'].append(dict(buffer=0, byteOffset=len(bn), byteLength=len(raw))); j['accessors'].append(dict(bufferView=len(j['bufferViews']) - 1, componentType=5121, count=len(raw), type='SCALAR')); bn += raw; j['buffers'][0]['byteLength'] = len(bn)
+j['meshes'].append(dict(name='otB_data', primitives=[dict(attributes={'_DATA': len(j['accessors']) - 1}, mode=0)])); j['nodes'].append(dict(name='otB_data', mesh=len(j['meshes']) - 1)); j['scenes'][0]['nodes'].append(len(j['nodes']) - 1)
+next(q for q in j['nodes'] if q.get('name') == 'otB_inst')['extras']['dir'] = json.dumps(dirs, separators=(',', ':')); js = json.dumps(j, separators=(',', ':')).encode(); js += b' ' * (-len(js) % 4)
+open(OUT, 'wb').write(struct.pack('<4sII', b'glTF', 2, 28 + len(js) + len(bn)) + struct.pack('<I4s', len(js), b'JSON') + js + struct.pack('<I4s', len(bn), b'BIN\0') + bn)
 f = open(OUT, 'rb').read(); n = struct.unpack('<I', f[12:16])[0]; j = json.loads(f[20:20 + n]); sz = collections.Counter()
 for m in j['meshes']:
-    for p in m['primitives']: sz[(m['name'].split('_')[1] if m['name'].startswith('otB') else 'proto', j['materials'][p['material']]['name'][4:])] += j['bufferViews'][p['extensions']['KHR_draco_mesh_compression']['bufferView']]['byteLength'] // 100 / 10
+    for p in m['primitives'] if m['name'] != 'otB_data' else []: sz[(m['name'].split('_')[1] if m['name'].startswith('otB') else 'proto', j['materials'][p['material']]['name'][4:])] += j['bufferViews'][p['extensions']['KHR_draco_mesh_compression']['bufferView']]['byteLength'] // 100 / 10
 print('KB', sz.most_common(16), 'json', n // 1000, 'images', sum(j['bufferViews'][i['bufferView']]['byteLength'] for i in j['images']) // 1000)
 print('GLB MB', round(os.path.getsize(OUT) / 1e6, 2))

@@ -64,15 +64,15 @@ for f in f2:
     tint = lambda q: {'flags': (.90, .87, .82), 'setts': (.92, .90, .88), 'lawn': (.98, .93, .86)}[m]
     c = [mul(tint(q), .88 + .12 * sin(q.x * .13 + q.y * .09) * cos(q.y * .11 - q.x * .05)) for q in p]
     if m == 'flags' and s == 1: c = [mul(q, 1.08) for q in c]
-    at('b', x, z); P = [(q.x, 0.0, q.y) for q in p]; quad(m, P, UP, [(q.x / TILE[m], q.y / TILE[m]) for q in p], c); tot += ar; cnt[m] = cnt.get(m, 0) + round(ar)
+    at('b', x, z); P = [(q.x, 0.0, q.y) for q in p]; quad(m, P, UP, [(0, 0)] * 3, c); tot += ar; cnt[m] = cnt.get(m, 0) + round(ar)
 print('area', round(tot), cnt)
 for p in roads:                                                            # kerbs, shown near her
     for r in p:
         for i in range(len(r)):
             a, b = r[i], r[(i + 1) % len(r)]; L = hypot(b[0] - a[0], b[1] - a[1])
             if L < .3 or max(abs(v) for v in a + b) > 379: continue
-            U = ((b[0] - a[0]) / L, 0, (b[1] - a[1]) / L); N = (U[2], 0, -U[0]); at('d', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2)
-            c = (.80, .78, .74); W = .17; f = lambda u, w, h: comb((a[0], 0, a[1]), U, u, N, w, UP, h)
-            for A, Bb, n in (((-W, 0), (-W + .04, .075), (-1, 1)), ((-W + .04, .075), (W - .04, .075), (0, 1)), ((W - .04, .075), (W, 0), (1, 1))):
-                P = [f(-.05, *A), f(L + .05, *A), f(L + .05, *Bb), f(-.05, *Bb)]; quad('stone', P, add(tuple(v * n[0] for v in N), UP, n[1]), tuv('stone', P, U, N), c if n[0] == 0 else mul(c, .86))
+            U = ((b[0] - a[0]) / L, 0, (b[1] - a[1]) / L); N = (U[2], 0, -U[0]); m = max(1, int(L / 24))
+            for k in range(m):
+                u0, u1 = L * k / m, L * (k + 1) / m; at('d', a[0] + U[0] * (u0 + u1) / 2, a[1] + U[2] * (u0 + u1) / 2)
+                box('stone', (a[0], 0, a[1]), U, UP, N, u0 - .05 * (k == 0), u1 + .05 * (k == m - 1), -.02, .085, -.17, .17, (.70, .68, .64), skip='u', ch=.03)
 save('p1')

@@ -7,15 +7,15 @@
 //   otB_d_i_j         kerbs, awnings, flower beds per 47.5 m square (within OTB.R.d)
 //   otB_h_0_0         castle rock, castle, spires (always); fountain (the game's animated water veils stay)
 //   P_<kind>_<lod>    prototypes, instanced here with a LOD each (trees, bushes, lamps, chimney pots, flower boxes, lanterns)
-//   otB_inst          extras: packed numbers. box = every upright stone/painted block and picture pane of the town, win = the
+//   otB_inst          extras: names, distances and dir; the packed numbers are the raw bytes of otB_data. box = every upright stone/painted block and picture pane of the town, win = the
 //                     stone dressings and sashes of the windows, quo = quoins. otbCell() builds the meshes of a square the
 //                     first time she comes near it and frees the small ones again when she is far away.
 // House colours are vertex tints. Night: window maps (16 x 16 windows before they repeat), the atlas' own glow map, warm
 // lights that follow her. Wet setts: puddles in the shader.
-const OTB={root:null,cells:[],kinds:{},mats:{},lights:[],hid:[],night:null,cam:new THREE.Vector3(1e9,0,1e9),k:0,box:null,win:null,quo:null,R:{b:1e9,m:165,d:46},az:[-.80,-.60],el:33,lt:0,lan:[],U:{uN:{value:0},uT:{value:0}}};
-const OTB_CELL=[190,95,47.5];
-const OTB_TINT={otB_stone:.80,otB_ashlar:.80,otB_harl:.76,otB_facA:.80,otB_facB:.76,otB_facC:.80,otB_flags:.60,otB_setts:[.86,.78,.66],otB_slate:[.98,.90,.74],otB_rock:.80,otB_lawn:[1.05,.86,.80],otB_leaf:1,otB_atlas:.86,otB_metal:1};
-function otbB64(s,T){const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new T(a.buffer)}
+const OTB={root:null,cells:[],kinds:{},mats:{},lights:[],hid:[],night:null,cam:new THREE.Vector3(1e9,0,1e9),k:0,box:null,win:null,quo:null,R:{b:1e9,h:1e9,m:165,d:46},az:[-.80,-.60],el:33,lt:0,lan:[],U:{uN:{value:0},uT:{value:0}}};
+const OTB_CELL=[190,95,47.5,1e6];
+const OTB_TINT={otB_stone:.80,otB_ashlar:.80,otB_harl:.76,otB_facA:.80,otB_facB:.76,otB_facC:.80,otB_flags:.60,otB_setts:[.86,.78,.66],otB_slate:[1.0,.86,.64],otB_rock:.80,otB_lawn:[1.05,.86,.80],otB_leaf:[.92,.86,.66],otB_atlas:.86,otB_metal:1};
+function otbRaw(ex,k,T){const d=ex.dir[k];return new T(ex.raw.slice(d[0],d[0]+d[1]).buffer)}
 function otbMat(mt){const n=mt.name=mt.name.replace(/\.\d+$/,'');if(mt.userData.otb)return;mt.userData.otb=1;
  {const t=OTB_TINT[n]||1;if(t.length)mt.color.setRGB(mt.color.r*t[0],mt.color.g*t[1],mt.color.b*t[2]);else mt.color.multiplyScalar(t)}if(mt.emissiveMap){mt.emissive.setRGB(1,1,1);mt.emissiveIntensity=0;
   if(/fac[ABC]/.test(n)){const t=mt.emissiveMap;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(.25,.25);t.needsUpdate=true}}
@@ -26,15 +26,17 @@ const OTB_NOISE=`float obH(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yz
 float obN(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(obH(i),obH(i+vec2(1,0)),f.x),mix(obH(i+vec2(0,1)),obH(i+vec2(1,1)),f.x),f.y);}`;
 function otbWorld(sh){sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vOb;').replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\nvOb=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\nvOb=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif');
  sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vOb;\n'+OTB_NOISE)}
+// the ground's tile comes from the world position (no coordinates to download, no drift far from the middle)
+function otbGround(sh,t){sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','{diffuseColor*=texture2D(map,vOb.xz/'+t.toFixed(3)+');}\n#include <map_fragment_>')}
 // wet stone: broad damp patches (darker, smoother) and puddles that mirror the sky; large soft tone changes hide the tile
-function otbWet(mt,k){mt.onBeforeCompile=sh=>{otbWorld(sh);
- sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+function otbWet(mt,k){mt.onBeforeCompile=sh=>{otbWorld(sh);otbGround(sh,k===1?2.88:3.6);
+ sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment_>',`
 float obw;{vec2 q=vOb.xz;float a=obN(q/17.)*.6+obN(q/5.)*.4;obw=smoothstep(.50,.74,a+.16*obN(q/1.1))*${k.toFixed(2)};
  diffuseColor.rgb*=(.80+.42*obN(q/9.+31.))*mix(1.,.62,obw);diffuseColor.rgb*=mix(vec3(1.),vec3(1.06,1.,.92),obN(q/26.));}`)
   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor+.18,.16,obw);')};
  mt.customProgramCacheKey=()=>'otbWet'+k;mt.needsUpdate=true}
-function otbPatch(mt,n){const lawn=n==='otB_lawn',rock=n==='otB_rock';mt.onBeforeCompile=sh=>{otbWorld(sh);
- sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{vec2 q=vOb.xz;'+(lawn?
+function otbPatch(mt,n){const lawn=n==='otB_lawn',rock=n==='otB_rock';mt.onBeforeCompile=sh=>{otbWorld(sh);if(lawn)otbGround(sh,3);
+ sh.fragmentShader=sh.fragmentShader.replace(lawn?'#include <map_fragment_>':'#include <map_fragment>',(lawn?'':'#include <map_fragment>\n')+'{vec2 q=vOb.xz;'+(lawn?
   'float n=obN(q/13.)*.6+obN(q/4.)*.4;float s=smoothstep(-.15,.15,sin((q.x*.8+q.y*.6)*1.4));diffuseColor.rgb*=(.70+.55*n)*(.90+.18*s);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.5,1.15,.5),smoothstep(.55,.85,obN(q/8.+9.))*.55);':
   rock?'diffuseColor.rgb=mix(diffuseColor.rgb,vColor.rgb*vec3(.30,.25,.20),.38);float n=obN(vec2(q.x+q.y,vOb.y*1.5)/7.)*.6+obN(vec2(q.x-q.y,vOb.y)/2.3)*.4;diffuseColor.rgb*=.72+.6*n;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.27,.07)*(.6+.8*n),smoothstep(.60,.75,obN(q/6.+vOb.y/9.))*.55);':
   'diffuseColor.rgb*=.86+.3*obN(q/3.1);')+'}')};
@@ -57,11 +59,11 @@ function otbBox(O,cx,cy,cz,a,hu,hw,hn,r,g,b,s,ch,rect){const ux=Math.cos(a),uz=-
   if(!(s&16))F([-U,-W,e,-U+f,-W+f,N,-U+f,W-f,N,-U,W,e],0,h);if(!(s&32))F([U-f,-W+f,N,U,-W,e,U,W,e,U-f,W-f,N],0,h)}}
 function otbAt(k){return OTB.at[k]}
 function otbIndex(ex){const D=OTB.D={B:new Map()};// sort every record into its map square once
- const raw=otbB64(ex.box,Uint8Array),dv=new DataView(raw.buffer),n=raw.length/20;OTB.dv=dv;
+ const raw=otbRaw(ex,'box',Uint8Array),dv=new DataView(raw.buffer),n=raw.length/20;OTB.dv=dv;
  const put=(l,x,z,t,i)=>{const c=OTB_CELL[l],k=l+'_'+Math.floor((x+380)/c)+'_'+Math.floor((z+380)/c);let e=D.B.get(k);if(!e)D.B.set(k,e={l,b:[],w:[],q:[]});e[t].push(i)};
  for(let i=0;i<n;i++)put(dv.getUint8(i*20+18),dv.getInt16(i*20,true)/64,dv.getInt16(i*20+4,true)/64,'b',i);
- OTB.win=otbB64(ex.win,Int16Array);for(let i=0;i<OTB.win.length/8;i++)put(2,OTB.win[i*8]/50,OTB.win[i*8+2]/50,'w',i);
- OTB.quo=otbB64(ex.quo,Int16Array);for(let i=0;i<OTB.quo.length/6;i++)put(2,OTB.quo[i*6]/50,OTB.quo[i*6+2]/50,'q',i);
+ OTB.win=otbRaw(ex,'win',Int16Array);for(let i=0;i<OTB.win.length/8;i++)put(2,OTB.win[i*8]/50,OTB.win[i*8+2]/50,'w',i);
+ OTB.quo=otbRaw(ex,'quo',Int16Array);for(let i=0;i<OTB.quo.length/6;i++)put(2,OTB.quo[i*6]/50,OTB.quo[i*6+2]/50,'q',i);
  OTB.at=JSON.parse(ex.atlas).map(a=>[(a[0]+.5)/2048,(a[1]+.5)/1024,(a[0]+a[2]-.5)/2048,(a[1]+a[3]-.5)/1024])}
 function otbCell(e){const S=otbOut(),A=otbOut(),dv=OTB.dv,sq=v=>v/31*v/31;
  for(const i of e.b){const o=i*20,g=k=>dv.getInt16(o+k*2,true),c=dv.getUint16(o+14,true),t=dv.getUint8(o+16),s=dv.getUint8(o+17);
@@ -74,15 +76,15 @@ function otbCell(e){const S=otbOut(),A=otbOut(),dv=OTB.dv,sq=v=>v/31*v/31;
  const Q=OTB.quo;for(const i of e.q){const o=i*6,x=Q[o]/50,y0=Q[o+1]/50,z=Q[o+2]/50,hh=Q[o+5]/100,m=Math.max(1,Math.floor(hh/.62)),st=(hh-.52)/m;
   for(let j=0;j<m;j++){const y=y0+.52+j*st+st/2,l1=j%2?.62:.38,l2=j%2?.38:.62,k=.86+.07*((j*7)%3);
    for(const [a,u0,u1,s] of[[Q[o+3]/1000,-l1,.10,1],[Q[o+4]/1000,-.10,l2,1]]){const ux=Math.cos(a),uz=-Math.sin(a),nx=uz,nz=-ux,u=(u0+u1)/2;otbBox(S,x+ux*u+nx*.05,y,z+uz*u+nz*.05,a+Math.PI,(u1-u0)/2,st/2-.025,.05,k,k*.93,k*.80,s,1,null)}}}
- const out=[];for(const [O,m] of[[S,OTB.mats.fstone],[A,OTB.mats.fatlas]]){if(!O.i.length)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(O.p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(O.u,2));
+ const out=[];for(const [O,m] of[[S,e.l===3?OTB.mats.hstone:OTB.mats.fstone],[A,OTB.mats.fatlas]]){if(!O.i.length)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(O.p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(O.u,2));
   const c=new Uint8Array(O.c.length);for(let i=0;i<c.length;i++)c[i]=Math.min(255,O.c[i]*255);g.setAttribute('color',new THREE.BufferAttribute(c,3,true));g.setIndex(O.i);g.computeBoundingSphere();
-  const me=new THREE.Mesh(g,m);me.name='otB_gen';me.userData.keepGeo=true;me.castShadow=e.l<1;me.receiveShadow=true;out.push(me)}
+  const me=new THREE.Mesh(g,m);me.name='otB_gen';me.userData.keepGeo=true;me.castShadow=e.l<1||e.l>2;me.receiveShadow=true;out.push(me)}
  return out}
 // ---- instanced props --------------------------------------------------------------------------------------------------
 function otbKinds(m,ex){const pro={},I=JSON.parse(ex.inst),q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0);OTB.kinds={};
  for(const o of m.children.slice()){const p=/^P_([a-z]+)_(\d)$/.exec(o.name);if(p){(pro[p[1]]=pro[p[1]]||[])[+p[2]]=o;m.remove(o)}}
- for(const k in I){const P=pro[k];if(!P)continue;const a=otbB64(I[k].s,Int16Array),n=a.length/7,K={d:I[k].d,M:[],x:[],y:[],z:[],ims:[]};
-  for(let i=0;i<n;i++){const s=a.subarray(i*7,i*7+7),x=s[0]/50,y=s[1]/50,z=s[2]/50;K.M.push(new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),q.setFromAxisAngle(Y,s[3]/1000+(/^(fbox|lantern)/.test(k)?Math.PI:0)),new THREE.Vector3(s[4]/100,s[5]/100,s[6]/100)));K.x.push(x);K.y.push(y);K.z.push(z)}
+ for(const k in I){const P=pro[k];if(!P)continue;const a=otbRaw(ex,'i_'+k,Int16Array),n=a.length/7,K={d:I[k].d,M:[],x:[],y:[],z:[],ims:[]};
+  for(let i=0;i<n;i++){const s=a.subarray(i*7,i*7+7),x=s[0]/50,y=s[1]/50,z=s[2]/50;K.M.push(new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),q.setFromAxisAngle(Y,s[3]/1000+(/^(fbox|lantern|awn)/.test(k)?Math.PI:0)),new THREE.Vector3(s[4]/100,s[5]/100,s[6]/100)));K.x.push(x);K.y.push(y);K.z.push(z)}
   P.forEach((pr,l)=>{const parts=[];pr.updateWorldMatrix(true,true);pr.traverse(c=>{if(c.isMesh)parts.push(c)});
    K.ims[l]=parts.map(c=>{const g=c.geometry.clone();g.applyMatrix4(c.matrixWorld);const im=new THREE.InstancedMesh(g,c.material,n);im.count=0;im.frustumCulled=false;im.castShadow=/^(tree|treeb|lamp)$/.test(k)&&l<2;im.receiveShadow=l<2;im.userData.keepGeo=true;im.name='otB_i_'+k+l;m.add(im);return im})});
   OTB.kinds[k]=K}}
@@ -103,28 +105,29 @@ function otbLod(force){const c=camera.position,dx=c.x-OTB.cam.x,dz=c.z-OTB.cam.z
 // ---- put / undo -------------------------------------------------------------------------------------------------------
 function otbHide(o){if(eoKeep(o)){const T=typeof MATS!=='undefined'&&MATS.tree;let t=false;if(T&&!o.isLight)o.traverse(c=>{if(c.isMesh){const g=fnkOrigGeo(c);if(g===T.trunk||g===T.crown)t=true}});if(nbIsLamp(o))t=true;return t}// the street trees and lamps: ours stand on the same spots, with a far version
  return true}
-function otbPut(m){OTB.root=m;OTB.cells=[];OTB.mats={};OTB.night=null;let ex={};const fl=new Map(),sq={};
- m.traverse(o=>{if(o.userData&&o.userData.box)ex=o.userData});otbIndex(ex);OTB.lan=JSON.parse(ex.lanterns||'[]');
+function otbPut(m){OTB.root=m;OTB.cells=[];OTB.mats={};OTB.night=null;let ex={},raw=null;const fl=new Map(),sq={};
+ m.traverse(o=>{if(o.userData&&o.userData.dir)ex=Object.assign({},o.userData);if(o.geometry&&o.geometry.attributes._data)raw=o});ex.dir=JSON.parse(ex.dir);ex.raw=raw.geometry.attributes._data.array;raw.parent.remove(raw);otbIndex(ex);OTB.lan=JSON.parse(ex.lanterns||'[]');
  const flat=mt=>{let f=fl.get(mt);if(!f){f=mt.clone();f.onBeforeCompile=mt.onBeforeCompile;f.customProgramCacheKey=mt.customProgramCacheKey;f.userData={otb:1};f.flatShading=true;fl.set(mt,f)}return f};
  m.traverse(o=>{if(!o.isMesh)return;otbMat(o.material);const n=o.material.name;if(/setts|flags|lawn|water/.test(n))o.castShadow=false});
  for(const o of m.children){const p=/^otB_([bmdh])_(\d+)_(\d+)$/.exec(o.name);if(!p)continue;const l=p[1];
   if(l!=='h')o.traverse(c=>{if(c.isMesh){c.material=flat(c.material);if(l!=='b')c.castShadow=false}});if(l==='h')continue;(sq[l+'_'+p[2]+'_'+p[3]]=sq[l+'_'+p[2]+'_'+p[3]]||[]).push(o)}
  let st=null,at=null;m.traverse(o=>{if(o.isMesh){if(o.material.name==='otB_stone'&&!st)st=o.material;if(o.material.name==='otB_atlas'&&!at)at=o.material}});
- const base=x=>{for(const [k,v] of fl)if(v===x)return k;return x};OTB.mats.fstone=flat(base(st));OTB.mats.fatlas=flat(base(at));OTB.mats.fatlas.polygonOffset=true;OTB.mats.fatlas.polygonOffsetFactor=OTB.mats.fatlas.polygonOffsetUnits=-1;
+ const base=x=>{for(const [k,v] of fl)if(v===x)return k;return x};OTB.mats.fstone=flat(base(st));OTB.mats.fatlas=flat(base(at));OTB.mats.hstone=OTB.mats.fstone.clone();OTB.mats.hstone.onBeforeCompile=()=>{};OTB.mats.fatlas.polygonOffset=true;OTB.mats.fatlas.polygonOffsetFactor=OTB.mats.fatlas.polygonOffsetUnits=-1;
  const nm=ex.atlasn?JSON.parse(ex.atlasn):null;OTB.wn=[];for(let i=0;i<10;i++)OTB.wn.push(nm.indexOf('w'+i));for(let i=0;i<4;i++)OTB.wn.push(nm.indexOf('g'+i));
- const all=new Set([...Object.keys(sq),...[...OTB.D.B.keys()].map(k=>'bmd'[+k[0]]+k.slice(1))]);
- for(const k of all){const [l,i,j]=k.split('_'),c=OTB_CELL['bmd'.indexOf(l)];OTB.cells.push({l,x0:i*c-380,z0:j*c-380,x1:(+i+1)*c-380,z1:(+j+1)*c-380,o:sq[k]||[],rec:OTB.D.B.get('bmd'.indexOf(l)+k.slice(1))||null,gen:null})}
- otbKinds(m,ex);OTB.set=new Set();m.traverse(o=>{if(o.isMesh)OTB.set.add(o.material)});OTB.set.add(OTB.mats.fstone);OTB.set.add(OTB.mats.fatlas);OTB.fl=fl;
+ const all=new Set([...Object.keys(sq),...[...OTB.D.B.keys()].map(k=>'bmdh'[+k[0]]+k.slice(1))]);
+ for(const k of all){const [l,i,j]=k.split('_'),c=OTB_CELL['bmdh'.indexOf(l)];OTB.cells.push({l,x0:i*c-380,z0:j*c-380,x1:(+i+1)*c-380,z1:(+j+1)*c-380,o:sq[k]||[],rec:OTB.D.B.get('bmdh'.indexOf(l)+k.slice(1))||null,gen:null})}
+ otbKinds(m,ex);OTB.set=new Set();m.traverse(o=>{if(o.isMesh)OTB.set.add(o.material)});OTB.set.add(OTB.mats.fstone);OTB.flood=new Set([OTB.mats.hstone]);for(const o of m.children)if(/^otB_h/.test(o.name))o.traverse(c=>{if(c.isMesh&&/stone|ashlar/.test(c.material.name))OTB.flood.add(c.material)});OTB.set.add(OTB.mats.fatlas);OTB.fl=fl;
  // the Ross Fountain: hide the game's solid parts and its dark water, keep the animated veils
  OTB.hid=[];if(EDC&&EDC.fGroup)for(const c of EDC.fGroup.children)if(c.visible&&c.material!==EDC.fMat){c.visible=false;OTB.hid.push(c)}
  // parked cars (shared kit) were drawn at any distance: 170k triangles at the fountain. Here they stop at 150 m.
  OTB.cars=[];for(const S of LODM.sets){if(S.dists[S.dists.length-1]<1e8)continue;let o=S.im;while(o&&o!==cityGroup)o=o.parent;if(o){OTB.cars.push([S,S.dists]);S.dists=S.dists.map((d,i,a)=>i===a.length-1?150:d*.8)}}lodUpdate(true);
  OTB.lights=[];for(const [i,d] of[[7,20],[6,15],[6,15],[5,14]]){const l=new THREE.PointLight(0xffb866,0,d,1.5);l.userData.i=i;cityGroup.add(l);OTB.lights.push(l)}
- if(EDC&&EDC.fountain)OTB.lights[0].position.set(EDC.fountain[0],4.5,EDC.fountain[1]);
+ if(EDC&&EDC.fountain)OTB.lights[0].position.set(EDC.fountain[0]-3.4,3.1,EDC.fountain[1]-3.4);
  {const h=new THREE.HemisphereLight(0xa8ccff,0x9a7a54,0);h.userData.i=.75;h.userData.d=.55;cityGroup.add(h);OTB.lights.push(h)}
  OTB.cam.set(1e9,0,1e9);otbLod(true);otbTick(true);try{skyApply()}catch(e){}}
 function otbTick(force){if(!OTB.root)return;otbLod(false);const n=night?1:0;
  if(OTB.night!==n){OTB.night=n;for(const mt of OTB.set){if(mt.emissiveMap)mt.emissiveIntensity=n?(/atlas/.test(mt.name)?1.35:1.25):0}
+  for(const mt of OTB.flood){if(mt.emissiveMap!==mt.map){mt.emissiveMap=mt.map;mt.needsUpdate=true}mt.emissive.setRGB(1,.56,.24);mt.emissiveIntensity=n?.13:0}// the castle is floodlit at night
   for(const l of OTB.lights)l.intensity=n?l.userData.i:(l.userData.d||0)}
  const t=performance.now();if(!force&&t-OTB.lt<500)return;OTB.lt=t;const P=her.position;// three warm lights sit on the lamps and lanterns nearest to her
  if(!OTB.src)OTB.src=EO_SRC.slice(0,EO_LAMPS.length+EO_LAMPS2.length);const near=OTB.src.concat(OTB.lan).map(l=>[l,Math.hypot(l[0]-P.x,l[2]-P.z)]).sort((a,b)=>a[1]-b[1]);

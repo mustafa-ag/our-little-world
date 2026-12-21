@@ -20,7 +20,7 @@ function stoneBlk(x,X,Y,W,H,col,R,r=.05,wob=.03,edge=1){const [h,s,l]=col;rblk(x
  x.restore();if(edge){x.save();x.clip();x.lineWidth=.022;x.strokeStyle=hsl(h,s,l+15,.7);x.beginPath();x.moveTo(X+.01,Y+H-.03);x.lineTo(X+.014,Y+.014);x.lineTo(X+W-.03,Y+.014);x.stroke();x.strokeStyle=hsl(h,s+6,l-20,.6);x.beginPath();x.moveTo(X+.03,Y+H-.012);x.lineTo(X+W-.012,Y+H-.012);x.lineTo(X+W-.012,Y+.03);x.stroke();x.restore()}}
 // coursed rubble rows for a W x H area: [x,y,w,h,tone]
 function rubble(W,H,R,rows,wmin,wmax){let hs=rows.map(()=>.75+R()*.55),t=hs.reduce((a,b)=>a+b);hs=hs.map(v=>v*H/t);const out=[];let y=0;for(const h of hs){let xs=[],s=0;while(s<W-wmin*.6){const w=wmin+R()*(wmax-wmin);xs.push(w);s+=w}xs=xs.map(v=>v*W/s);let x=R()*W;for(const w of xs){if(w>wmin*1.25&&R()<.22&&h>.3){out.push([x%W,y,w,h*.52],[x%W,y+h*.52,w,h*.48])}else out.push([x%W,y,w,h]);x+=w}y+=h}return out}
-const OUT={};const put=(n,c,q=.86)=>{OUT[n]=[c.width,c.height];const p=document.createElement('p');p.id=n;p.textContent=c.toDataURL('image/jpeg',q-.08);document.body.appendChild(p)};
+const OUT={};const put=(n,c,q=.86)=>{OUT[n]=[c.width,c.height];const p=document.createElement('p');p.id=n;p.textContent=c.toDataURL('image/jpeg',q-.13);document.body.appendChild(p)};
 const N=(a,b)=>Array.from({length:b},(_,i)=>i);
 function tile(name,px,W,H,bg,draw,noise){const [c,x]=mk(px,Math.round(px*H/W));x.fillStyle=bg;x.fillRect(0,0,c.width,c.height);x.scale(px/W,px/W);draw(x,W,H);x.setTransform(1,0,0,1,0,0);if(noise)paint(x,c.width,c.height,...noise);return c}
 // ---- walls (light and near neutral: the vertex tint gives each house its colour)

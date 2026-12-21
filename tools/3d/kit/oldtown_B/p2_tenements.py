@@ -57,16 +57,13 @@ def lantern(o, U, N, x, y):
     p = comb(o, U, x, UP, y, N, 0); INST['lantern'].append([round(p[0], 2), round(p[1], 2), round(p[2], 2), round(atan2(-U[2], U[0]), 3), 1, 1, 1]); LANT.append([round(v, 2) for v in comb(p, N, .5, UP, 0, U, 0)])
 
 
-LANT, WIN, QUO = [], [], []; INST = {k: [] for k in ('pot', 'fboxa', 'fboxb', 'fboxc', 'lantern')}
+LANT, WIN, QUO = [], [], []; INST = {k: [] for k in ('awna', 'awnb', 'awnc', 'awnd', 'pot', 'fboxa', 'fboxb', 'fboxc', 'lantern')}
 
 
-def awning(o, U, N, x0, x1, y, col):
-    n = max(3, int((x1 - x0) / .42)); w = (x1 - x0) / n
-    for k in range(n):
-        c = (1, .95, .84) if k % 2 else col; a, b = x0 + k * w, x0 + (k + 1) * w; q = lambda u, yy, d: comb(o, U, u, UP, yy, N, d)
-        quad('atlas', [q(a, y, .30), q(b, y, .30), q(b, y - .42, 1.25), q(a, y - .42, 1.25)], (N[0], 1.5, N[2]), auv('p_cloth'), [mul(c, .85)] * 2 + [c] * 2)
-        quad('atlas', [q(b, y - .02, .30), q(a, y - .02, .30), q(a, y - .44, 1.25), q(b, y - .44, 1.25)], (-N[0], -1.5, -N[2]), auv('p_cloth'), mul(c, .5))
-        m = (a + b) / 2; quad('atlas', [q(a, y - .42, 1.25), q(b, y - .42, 1.25), q(b, y - .60, 1.27), q(m, y - .69, 1.27), q(a, y - .60, 1.27)], N, [auv('p_cloth')[i] for i in (0, 1, 2, 2, 3)], c)
+def awning(o, U, N, x0, x1, y, c):
+    """awnings are 1.7 m striped modules side by side (prototypes P_awna..d in p5)"""
+    n = max(1, round((x1 - x0) / 1.7)); w = (x1 - x0) / n
+    for k in range(n): p = comb(o, U, x0 + (k + .5) * w, UP, y, N, 0); INST['awn' + 'abcd'[c]].append([round(p[0], 2), round(p[1], 2), round(p[2], 2), round(atan2(-U[2], U[0]), 3), round(w / 1.7, 2), 1, 1])
 
 
 def shop(o, U, N, L, rnd, wallc):
@@ -86,7 +83,7 @@ def shop(o, U, N, L, rnd, wallc):
     at('d')
     for e in edges[:-1] + [x1 - .06]: box('atlas', o, U, UP, N, e - .11, e + .11, 0, 2.95, .1, .26, mul(col, 1.15), skip='kut', tex='p_paint', ch=.025)
     box('stone', o, U, UP, N, x0 - .16, x1 + .16, h, h + .2, 0, .46, TRIM, skip='k', ch=.04)
-    if rnd.random() < .62: awning(o, U, N, x0 + .1, x1 - .1, 2.86, rnd.choice([(.78, .06, .05), (.05, .36, .28), (.08, .20, .52), (.95, .60, .08)]))
+    if rnd.random() < .62: awning(o, U, N, x0 + .1, x1 - .1, 2.86, rnd.randrange(4))
     lantern(o, U, N, x0 - .12 if x0 > .2 else x0 + .1, 3.75)
 
 
@@ -128,11 +125,12 @@ def building(k):
             if L < .05: continue
             U = ((c[0] - a[0]) / L, 0, (c[1] - a[1]) / L); N = (U[2], 0, -U[0]); o = (a[0], y0, a[1])
             nb = [bld_at(a[0] + U[0] * L * f + N[0] * .7, a[1] + U[2] * L * f + N[2] * .7, k) for f in (.12, .5, .88)]
-            party = nb[1] >= 0; lowest = min([BLD[q]['h'] + BLD[q]['y0'] if q >= 0 else -9 for q in nb])
+            party = nb[1] >= 0; ends = [bld_at(a[0] + U[0] * u + N[0] * .4, a[1] + U[2] * u + N[2] * .4, k) for u in (min(.25, L / 8), L - min(.25, L / 8))]   # a wall that sticks out past its neighbour is built whole
+            lowest = min([BLD[q]['h'] + BLD[q]['y0'] if q >= 0 else -9 for q in nb + ends])
             street = not party and ri == 0 and near_street((a[0] + c[0]) / 2 + N[0] * 2, (a[1] + c[1]) / 2 + N[2] * 2)
             edges.append(dict(o=o, U=U, N=N, L=L, party=party, street=street, a=a, c=c)); at('b')
             if lowest >= y0 + h - .4: ST['party'] += 1; continue
-            y1 = 0.0 if lowest < 0 else lowest - 1.0 - y0; cb, ct = mul(wc, .74 if y1 <= 0 else .86), mul(wc, 1.05); e = edges[-1]
+            y1 = 0.0 if lowest < 0 else max(0, lowest - 1.0 - y0); cb, ct = mul(wc, .74 if y1 <= 0 else .86), mul(wc, 1.05); e = edges[-1]
             P = lambda q0, q1: [(a[0], y0 + q0, a[1]), (c[0], y0 + q0, c[1]), (c[0], y0 + q1, c[1]), (a[0], y0 + q1, a[1])]
             if party or L < 2.1:
                 quad(plain, P(min(y1, 0) - (.6 if y1 <= 0 else 0) if y1 <= 0 else y1, h), N, tuv(plain, P(y1 - .6 if y1 <= 0 else y1, h), U, UP), [cb, cb, ct, ct]); continue
