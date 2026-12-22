@@ -120,10 +120,12 @@ def slope():
         if i % 4 == 0:
             x, z, bad = spot(.992)
             if not bad and bld_at(x, z) < 0 and all(hypot(x - q[0], z - q[2]) > 9 for q in T): T.append([round(x, 2), .6, round(z, 2), round(i * 2.3 % 6.28, 2)] + [round(rnd.uniform(.72, 1.05), 2)] * 3)
-        for f in (.03, .36, .97):
+        for f in (.97,):
             if rnd.random() < .34:
                 x, z, bad = spot(f)
-                if not bad: s = round(rnd.uniform(1.0, 1.9), 2); S.append([round(x, 2), round(ground(x, z) - .1 if f < .9 else .1, 2), round(z, 2), round(i * 1.7 % 6.28, 2), s, s, s])
+                if not bad: s = round(rnd.uniform(1.0, 1.9), 2); S.append([round(x, 2), .1, round(z, 2), round(i * 1.7 % 6.28, 2), s, s, s])
+    for q in json.load(open(HERE + '/cache/ledges.json')):                  # bushes sit on the crag's ledges (p3)
+        if rnd.random() < .5: s = round(min(1.5, q[3] * .42) * rnd.uniform(.7, 1.1), 2); S.append([round(q[0], 2), round(q[1], 2), round(q[2], 2), round(rnd.uniform(0, 6.2), 2), s, round(s * .85, 2), s])
     INST['treeb'] = dict(d=[34, 90], s=T); INST['bush'] = dict(d=[45], s=S); print('slope trees', len(T), 'bushes', len(S))
 
 

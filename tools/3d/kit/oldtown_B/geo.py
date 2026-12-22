@@ -79,7 +79,7 @@ def tuv(mat, P, U, W):
 
 def auv(name, flip=False):
     """atlas rect -> uv of (bl, br, tr, tl); u right, v up"""
-    x, y, w, h = AT[name]; u0, u1, v0, v1 = x / 2048, (x + w) / 2048, 1 - (y + h) / 1024, 1 - y / 1024
+    x, y, w, h = AT[name]; u0, u1, v0, v1 = x / 2048, (x + w) / 2048, 1 - (y + h) / 1536, 1 - y / 1536
     if flip: u0, u1 = u1, u0
     return [(u0, v0), (u1, v0), (u1, v1), (u0, v1)]
 

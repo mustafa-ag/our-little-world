@@ -1,0 +1,18 @@
+// anniversary stage 3 from the first step to "Edinburgh, together", then Hazel and Rhiannon's quest
+const S=s=>new Promise(r=>setTimeout(r,s*1000)),E=c=>__ev(c),R=window.__RR={log:[]},key=c=>{dispatchEvent(new KeyboardEvent('keydown',{code:c}));dispatchEvent(new KeyboardEvent('keyup',{code:c}))},snap=()=>E(`(composer.render(),renderer.domElement.toDataURL('image/jpeg',.85))`);
+const T0=performance.now(),over=()=>performance.now()-T0>480000;const L=m=>R.log.push([Math.round((performance.now()-T0)/1000),m]);
+const talk=async(n=40)=>{for(let i=0;i<n&&!over();i++){if(E('!!dlg')){key('Space');await S(.3)}else{await S(.3);if(!E('!!dlg'))return}}};
+// quest talk first
+E(`S.active=null;S.done=S.done.filter(q=>q!=='q_edinburgh');for(const q of GD.quests)if(q.giver==='hazel'&&q.id!=='q_edinburgh'&&!S.done.includes(q.id)&&!(q.requiresQuests||[]).includes('q_edinburgh'))S.done.push(q.id);for(const r of (GD.quests.find(q=>q.id==='q_edinburgh').requiresQuests||[]))if(!S.done.includes(r))S.done.push(r)`);
+const goTo=async id=>{E(`(()=>{const p=people.find(p=>p.userData.npc&&p.userData.npc.id==='${id}');if(!p)return;her.position.set(p.position.x+1.2,groundAt(p.position.x+1.2,p.position.z),p.position.z)})()`);await S(.4);key('KeyE');await S(.4);const n=E('dlg&&dlg.name+": "+dlg.lines.length+" | "+document.getElementById("dtext").textContent');await talk();return n};
+R.people=E(`JSON.stringify(people.filter(p=>p.userData.npc).map(p=>[p.userData.npc.id,+p.position.x.toFixed(1),+p.position.z.toFixed(1),navOk(p.position.x,p.position.z)]))`);
+R.hazel=await goTo('hazel');await S(.5);R.q1=E('S.active+" step "+S.step');R.p_quest=snap();R.rhi=await goTo('rhiannon');await S(.5);R.q2=E('S.active+" step "+S.step');E(`S.active=null;S.step=0`);
+E(`S.got.anv2=3;mqStop(true);MS.on=true;MS.id='anniv';MISSIONS.anniv.enter()`);for(let i=0;i<60&&!E('!!dlg&&MS.phase==="talk"');i++)await S(.3);L('hi');await talk();
+for(let k=0;k<6;k++){for(let i=0;i<20&&E('MS.phase')!=='walk';i++)await S(.2);if(E('MS.phase')!=='walk')break;const w=E(`(()=>{const s=MS.a2stops[MS.a2si];her.position.set(s.x+1,groundAt(s.x+1,s.z),s.z);return [MS.a2si,s.x.toFixed(1),s.z.toFixed(1),groundAt(s.x,s.z).toFixed(1),navOk(s.x,s.z)].join(' ')})()`);L('place '+w);await S(.6);await talk();if(E('!!CB.boss'))break}
+for(let i=0;i<60&&E('MS.phase')!=='boss';i++){await S(.3);if(E('!!dlg'))key('Space')}L('fight '+E('MS.phase')+' hp '+E('CB.boss&&CB.boss.hp'));
+let pic=0,ko=0;const t0=performance.now();while(performance.now()-t0<130000&&!over()){await S(.12);if(E('!CB.boss||CB.boss.gone||CB.boss.st==="lose"'))break;if(E('!!dlg')){ko++;await talk();continue}const st=E('CB.boss.st');
+ if(st==='dizzy'){E(`(()=>{const B=CB.boss,P=her.position,a=Math.atan2(P.x-B.x,P.z-B.z);P.x=B.x+Math.sin(a)*(B.rad+.9);P.z=B.z+Math.cos(a)*(B.rad+.9);P.y=groundAt(P.x,P.z)})()`);key('KeyF');if(!pic){pic=1;R.p_haar=snap()}}
+ else E(`(()=>{const B=CB.boss,P=her.position,t=performance.now()/1000;let x,z;if(B.st==='aim'||B.st==='swoop'){const s=(P.x-B.x)*B.dz-(P.z-B.z)*B.dx>0?1:-1;x=P.x+B.dz*s*.7;z=P.z-B.dx*s*.7}else{x=B.ax+Math.sin(t*.9)*5;z=B.az+Math.cos(t*.9)*5;const d=Math.hypot(x-P.x,z-P.z)||1,k=Math.min(1,.6/d);x=P.x+(x-P.x)*k;z=P.z+(z-P.z)*k}if(navOk(x,z)){P.x=x;P.z=z}})()`)}
+L('end '+E('CB.boss&&CB.boss.st')+' hp '+E('CB.boss&&CB.boss.hp')+' talks in the fight '+ko);R.p_haarwin=snap();
+for(let i=0;i<150&&E('S.got.anv2')===3&&!over();i++){await S(.3);if(E('!!dlg'))key('Space');else if(document.body.classList.contains('panel')){if(!R.panel){R.panel=document.getElementById('ptitle').textContent;await S(.5)}E('closePanel()')}}
+L('stage '+E('S.got.anv2'));for(let i=0;i<60&&E('LOC')==='edinburgh_oldtown';i++)await S(.3);L('loc '+E('LOC'));return R;

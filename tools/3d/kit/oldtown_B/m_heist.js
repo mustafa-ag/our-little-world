@@ -1,0 +1,15 @@
+// plays the heist's Old Town part by walking her: tiptoe speed, waits for the torches; dialogue with the Space key
+const S=s=>new Promise(r=>setTimeout(r,s*1000)),E=c=>__ev(c),R=window.__RR={log:[]},key=c=>{dispatchEvent(new KeyboardEvent('keydown',{code:c}));dispatchEvent(new KeyboardEvent('keyup',{code:c}))},snap=()=>E(`(composer.render(),renderer.domElement.toDataURL('image/jpeg',.85))`);
+const T0=performance.now(),over=()=>performance.now()-T0>380000;const L=m=>R.log.push([Math.round((performance.now()-T0)/1000),m]);
+const talk=async(n=30)=>{for(let i=0;i<n&&!over();i++){if(E('!!dlg')){key('Space');await S(.35)}else{await S(.35);if(!E('!!dlg'))return}}};
+E(`S.got.heist_stage=1;mqStop(true);MS.on=true;MS.id='jewel_heist';MISSIONS.jewel_heist.enter()`);for(let i=0;i<60&&!E('!!dlg&&MS.phase==="talk"');i++)await S(.3);L('talk '+E('dlg&&dlg.name'));await talk();
+for(let i=0;i<20&&E('MS.phase')!=='sneak';i++)await S(.3);L('phase '+E('MS.phase')+' night '+E('night'));
+E(`window.__D=HST.course.path.slice(-1)[0];window.__w=(()=>{const C=HST.course.path,M=MS;let i=1,last=performance.now(),st={waits:0,max:0,stuck:0,end:0};const go=()=>{if(st.stop)return;requestAnimationFrame(go);const n=performance.now(),dt=Math.min(.05,(n-last)/1000);last=n;if(MS.phase!=='sneak'||dlg){if(MS.phase==='talk'&&LOC==='edinburgh_oldtown'&&M.susp>=1)i=1;return}
+ const P=her.position;st.max=Math.max(st.max,MS.susp);const t=C[Math.min(i,C.length-1)],dx=t[0]-P.x,dz=t[1]-P.z,d=Math.hypot(dx,dz);if(d<.5&&i<C.length-1){i++;return}if(d<.1)return;
+ const lit=(x,z)=>HST.look.some(L=>{const a=x-L.x,b=z-L.z,q=Math.hypot(a,b);if(q>L.R)return false;let da=Math.atan2(a,b)-L.g.rotation.y;da=Math.atan2(Math.sin(da),Math.cos(da));return Math.abs(da)<L.half||q<1.2});
+ if(!lit(P.x,P.z)&&lit(P.x+dx/d*.9,P.z+dz/d*.9)){st.waits+=dt;return}const v=2.3*dt,nx=P.x+dx/d*v,nz=P.z+dz/d*v;if(navOk(nx,nz)){P.x=nx;P.z=nz}else{const s=st.stuck%2?1:-1;P.x+=-dz/d*v*s;P.z+=dx/d*v*s;st.stuck+=dt>0?1/30:0}ps.face=Math.atan2(dx,dz);yaw=ps.face+Math.PI};go();return st})();0`);
+let pic=0;for(let i=0;i<150&&!over();i++){await S(.5);L('sneak '+E('MS.phase+" "+MS.susp.toFixed(2)+" "+her.position.x.toFixed(1)+","+her.position.z.toFixed(1)'));if(!pic&&i>12){pic=1;R.p_sneak=snap()}if(E('S.got.heist_stage')>=2)break;const p=E('MS.phase');if(p==='talk')await talk()}
+E('__w.stop=1');R.sneak=JSON.parse(E('JSON.stringify(Object.assign({caught:MS.caught||0,stage:S.got.heist_stage,loc:LOC,at:her.position.toArray().map(v=>+v.toFixed(1)),door:HST.course&&HST.course.path.slice(-1)[0]},__w))'));
+for(let i=0;i<60&&!(E('LOC')!=='edinburgh_oldtown'&&E('!!dlg'));i++)await S(.3);L('arrived in '+E('LOC')+' stage '+E('S.got.heist_stage')+' phase '+E('MS.phase')+' dlg '+E('dlg&&dlg.name'));R.otb=E('!!OTB.root');R.p_flat=snap();
+// escape end -> the way out is home to Damac: only check that coming back into the Old Town works
+E(`mqStop();MS.on=false;if(dlg)closeDlg();travel('edinburgh_oldtown')`);for(let i=0;i<60&&!E('!!OTB.root');i++)await S(.3);L('back '+E('LOC')+' '+E('!!OTB.root'));return R;

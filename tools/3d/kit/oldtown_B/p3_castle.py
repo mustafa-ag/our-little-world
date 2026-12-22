@@ -1,6 +1,7 @@
 # Old Town B, part 3: the castle rock (exactly on ediGround at every vertex), esplanade, curtain wall, castle buildings.
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from geo import *
+import json
 import p2_tenements as T
 CW = (.86, .78, .68)                                                      # castle stone: warm grey
 CTR = (.98, .90, .78)
@@ -24,30 +25,55 @@ def rays():
     return out, al
 
 
+LEV = [38, 34.0, 29.6, 24.8, 20.2, 15.4, 10.6, 5.8, 1.9]                     # ledge heights; each block shifts and leans them
+
+
 def rock():
-    at('h', 0, 0); R, AL = rays(); rnd = random.Random(4); V, UV, C, F = [], [], [], []; n = len(R); m = len(RN); grid = []
-    scale = round(AL / 12) / AL
-    for i in range(n + 1):
-        (b, d, al) = R[i % n]; al = AL if i == n else al; col = []; rr = random.Random((i % n) * 31 + 7); crag = rr.uniform(-.1, 1)
-        for j, f in enumerate(RN):
-            s = 14.0
-            for _ in range(30): s = .5 * s + .5 * f * radius(b[0] + d[0] * s, b[1] + d[1] * s)
-            h = H * (1 - f) ** .55 if f < 1 else -.25
-            push = (0, .15, .9, 1.5, 1.7, 1.4, 1.0, .5, .1)[j] * (crag if (i + j) % 2 else crag * .35 + rr.uniform(0, .4)); qx, qz = b[0] + d[0] * s, b[1] + d[1] * s; rt = ramp_t(qx, qz); push = 0 if abs(rt[1]) < 16 and 0 < rt[0] < .5 else push; x, z = b[0] + d[0] * (s + push), b[1] + d[1] * (s + push)
-            y = h - .05; k = min(1, max(0, .55 + .3 * sin(x * .11 + z * .07) + .25 * rr.random()))
-            c = mix((.62, .56, .52), (1.0, .92, .82), k); c = mix((.40, .44, .36), c, min(1, .35 + h / 9)); g = 1.0 if f > .03 else .0
-            rib = sin(al * .23 + 1.3 * sin(al * .071)) * .6 + sin(al * .57 + 2 + f * 5) * .4; c = mul(c, .80 + .34 * rib)
-            if rib < -.25 and .1 < f < .8: c = mix(c, (.44, .52, .30), .6)
-            if j <= 1: c = (.62, .72, .40)
-            col.append(((x, y, z), (al * scale, y / 12), c))
-        grid.append(col)
+    """a stepped crag: steep broken risers and grassy ledges round the plateau. The blocks stay near the walking height
+    (ediGround): a riser crosses it at half its height; the lowest 2 m follow it exactly. Joined corners, faceted and textured in
+    the game's shader (otbCrag), so the file holds only the points."""
+    R0, AL = rays(); rnd = random.Random(4); R = []
+    for i, (b, d, al) in enumerate(R0):                                     # twice as many columns as before
+        c, e, al2 = R0[(i + 1) % len(R0)]; R.append((b, d, al)); m = norm((d[0] + e[0], 0, d[1] + e[1])); al2 = AL if i == len(R0) - 1 else al2
+        if hypot(c[0] - b[0], c[1] - b[1]) > 2: R.append((((b[0] + c[0]) / 2, (b[1] + c[1]) / 2), (m[0], m[2]), (al + al2) / 2))
+    n = len(R); blocks = []; a0 = 0                                        # blocks of 5 to 12 m, each with its own ledge heights
+    while a0 < AL: w = rnd.uniform(5, 12); blocks.append((a0, [rnd.uniform(-1.3, 1.3) for _ in LEV], [rnd.uniform(.55, 1) if rnd.random() < .8 else rnd.uniform(.1, .4) for _ in LEV], rnd.uniform(-1.3, 1.3), [rnd.random() < .42 for _ in LEV])); a0 += w
+    def dist(b, d, h):
+        f = 1 - (max(0, h) / H) ** (1 / .55); s = 14.0
+        for _ in range(26): s = .5 * s + .5 * f * radius(b[0] + d[0] * s, b[1] + d[1] * s)
+        return s
+    at('h', 0, 0); grid = []; LEDGE = []
+    for i, (b, d, al) in enumerate(R):
+        q = next(q for q in reversed(blocks) if q[0] <= al); rr = random.Random(i * 31 + 7); col = []; K = len(LEV)
+        rx, rz = b[0] + d[0] * 9, b[1] + d[1] * 9; rt = ramp_t(rx, rz); calm = abs(rt[1]) < 19 and -.05 < rt[0] < 1.05
+        wob = 0 if calm else 1; h = [LEV[0]] + [LEV[k] + q[1][k] * wob + wob * 1.5 * sin(al * .083 + k * 1.9) * min(1, k / 2) for k in range(1, K - 1)] + [LEV[-1]]
+        def P(s, y, shade): col.append(((b[0] + d[0] * s, y, b[1] + d[1] * s), shade))
+        P(0, H - .05, 1.0); rows = []
+        for k in range(K - 1):
+            top, bot = h[k], h[k + 1]; mid = (top + bot) / 2; sm = dist(b, d, mid); st = 0 if calm else q[2][k]; out = 0 if calm else q[3] * .6 + rr.uniform(-.35, .45)
+            s0, s1 = dist(b, d, top), dist(b, d, bot); w = sm - s0
+            e0 = s0 + (sm - .28 - s0) * st + out * .5 * st; e1 = s1 + (sm + .42 - s1) * st + out * .5 * st
+            rows.append([e0, e1, top, bot, st, out])
+        for k in range(K - 2):                                              # closed ledges: two risers join into one tall face
+            if q[4][k] and not calm: c_ = (rows[k][1] + rows[k + 1][0]) / 2; rows[k][1] = c_ - .12; rows[k + 1][0] = c_ + .12
+        for k, (e0, e1, top, bot, st, out) in enumerate(rows):
+            P(max(.05, e0) if k else max(.3, e0 * .8), top - (.12 * st if k else .25), 1.06)
+            P((e0 + e1) / 2 + (0 if calm else .3 + out * .5 + rr.uniform(-.1, .6)), (top + bot) / 2 + (0 if calm else rr.uniform(-.8, .8)), .94)
+            P(e1, bot + .22 * st, .70)
+            if k < K - 2 and not calm and i % 3 == 0 and rows[k + 1][0] - e1 > 1.0: s_ = (rows[k + 1][0] + e1) / 2; LEDGE.append([b[0] + d[0] * s_, bot + .05, b[1] + d[1] * s_, rows[k + 1][0] - e1])
+        s_ = dist(b, d, .9); P(s_, .85, .62); s_ = dist(b, d, 0); P(s_ + .1, -.30, .55); grid.append(col)
+    m = len(grid[0]); V, C, F = [], [], []
+    for i, col in enumerate(grid):
+        al = R[i][2]; big = .5 + .5 * sin(al * .16 + 1.3 * sin(al * .05))
+        for j, (p, sh) in enumerate(col): V.append(p); C.append(mul(mix((.86, .76, .68), (1.0, .94, .85), big), sh))
     for i in range(n):
         for j in range(m - 1):
-            q = [grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]]
-            for t in ((0, 1, 2), (0, 2, 3)) if (i + j) % 2 else ((0, 1, 3), (1, 2, 3)):
-                P = [q[k][0] for k in t]; c0 = cross(sub(P[1], P[0]), sub(P[2], P[0])); o = len(V); V += P; UV += [q[k][1] for k in t]; sh = .82 + .3 * ((i * 7 + j * 13 + t[1]) % 5) / 4
-                C += [mul(q[k][2], sh) for k in t]; d = R[i % n][1]; F.append((o, o + 1, o + 2) if c0[1] + (c0[0] * d[0] + c0[2] * d[1]) >= 0 else (o, o + 2, o + 1))
-    put('rock', V, UV, C, F, False)
+            q = [i * m + j, ((i + 1) % n) * m + j, ((i + 1) % n) * m + j + 1, i * m + j + 1]; d = R[i][1]
+            for t in ((0, 1, 2), (0, 2, 3)) if (i * 7 + j * 5) % 3 else ((0, 1, 3), (1, 2, 3)):
+                a, b_, c_ = (V[q[k]] for k in t); c0 = cross(sub(b_, a), sub(c_, a))
+                if abs(c0[0]) + abs(c0[1]) + abs(c0[2]) < 1e-5: continue
+                F.append(tuple(q[k] for k in t) if c0[1] * 1.2 + (c0[0] * d[0] + c0[2] * d[1]) >= 0 else (q[t[0]], q[t[2]], q[t[1]]))
+    put('rock', V, [(0, 0)] * len(V), C, F, True); json.dump(LEDGE, open(HERE + '/cache/ledges.json', 'w')); print('crag columns', n, 'rows', m, 'tris', len(F), 'ledge spots', len(LEDGE))
     flat('flags', [PLAT], H - .04, (.86, .84, .80))
     # the ramp (esplanade) from the gatehouse down to the Royal Mile
     dx, dz = MILE[0] - GATE[0], MILE[1] - GATE[1]; L = hypot(dx, dz); U = (dx / L, 0, dz / L); N = (-U[2], 0, U[0]); G0 = (GATE[0], 0, GATE[1]); S = 12
@@ -73,7 +99,7 @@ def rock():
             p = q((t0 + t1) / 2, w); box('stone', (p[0], 0, p[1]), U, UP, N, -.45, .45, ya - 1.6, ya + .8, -.4, .4, CW, skip='k' if 0 else '')
     # boulders at the foot
     k = 0
-    for i in range(0, n, 3):
+    for i in range(0, n, 5):
         if rnd.random() < .45: continue
         (b, d, al) = R[i]; s = 14.0
         for _ in range(30): s = .5 * s + .5 * .985 * radius(b[0] + d[0] * s, b[1] + d[1] * s)

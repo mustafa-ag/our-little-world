@@ -1,7 +1,7 @@
-// The atlas (2048 x 1024): sash windows, shop displays, doors, closes, church windows, sign boards and plain painted patches.
+// The atlas (2048 x 1536): sash windows, shop displays, doors, closes, church windows, sign boards and plain painted patches.
 // Rects are written to atlas.json (pixels, top-left origin). Drawn twice: day and night (night = what glows).
 const AT={};
-function atlas(night){const [c,x]=mk(2048,1024);x.fillStyle=night?'#000':'#cfc6b4';x.fillRect(0,0,2048,1024);const G=4;// 4 px gutter
+function atlas(night){const [c,x]=mk(2048,1536);x.fillStyle=night?'#000':'#cfc6b4';x.fillRect(0,0,2048,1536);const G=4;// 4 px gutter
  const cell=(n,X,Y,W,H,mw,mh,f)=>{AT[n]=[X+G,Y+G,W-2*G,H-2*G];x.save();x.beginPath();x.rect(X,Y,W,H);x.clip();x.translate(X+G,Y+G);x.scale((W-2*G)/mw,(H-2*G)/mh);f(mw,mh);x.restore()};
  const R=RNG(777);
  // 10 tenement windows 1.0 x 1.7, 4 Georgian 1.15 x 2.15
@@ -12,22 +12,8 @@ function atlas(night){const [c,x]=mk(2048,1024);x.fillStyle=night?'#000':'#cfc6b
    const Q=RNG(40+i),cs=night?['#c0561c','#d98a24','#7a3a86','#2e5aa0','#c03a34']:['#2f6fb0','#c23b3b','#e0a93a','#3b8a5c','#7a4a9c','#9cc6de'];for(let b=0;b<9;b++)for(let a=0;a<4;a++){x.fillStyle=cs[Q()*cs.length|0];x.globalAlpha=night?.8:1;x.beginPath();const cx=(a+.5)*w/4+(b%2)*w/8-.05,cy=b*h/9+.1;x.moveTo(cx,cy-.16);x.lineTo(cx+.13,cy);x.lineTo(cx,cy+.16);x.lineTo(cx-.13,cy);x.fill()}x.globalAlpha=1;
    if(!night){x.fillStyle='rgba(255,255,255,.16)';x.beginPath();x.moveTo(0,h);x.lineTo(w*.7,0);x.lineTo(w,0);x.lineTo(w*.3,h);x.fill()}x.fillStyle=night?'#120c06':'#d9cdb6';x.fillRect(w/2-.03,0,.06,h);x.restore();if(!night){p();x.lineWidth=.07;x.strokeStyle='#e8dec8';x.stroke()}});
  cell('slit',1984,0,64,288,.5,1.9,(w,h)=>{if(night){x.fillStyle='#a8611c';x.fillRect(.12,.1,w-.24,h-.2);return}x.fillStyle='#b3a894';x.fillRect(0,0,w,h);x.fillStyle='#23222c';x.beginPath();x.moveTo(.1,h-.08);x.lineTo(.1,.3);x.quadraticCurveTo(w/2,-.02,w-.1,.3);x.lineTo(w-.1,h-.08);x.fill();x.strokeStyle='#4a4852';x.lineWidth=.035;for(let k=1;k<5;k++){x.beginPath();x.moveTo(.1,k*h/5);x.lineTo(w-.1,k*h/5);x.stroke()}x.beginPath();x.moveTo(w/2,.1);x.lineTo(w/2,h);x.stroke()});
- // 8 shop displays 2.1 x 2.6 (glass, goods, shelf light)
- const kinds=['cakes','books','tartan','whisky','tea','sweets','toys','flowers'];
- kinds.forEach((k,i)=>cell('s'+i,i*232,288,232,288,2.1,2.6,(w,h)=>{const Q=RNG(60+i);let g=x.createLinearGradient(0,0,0,h);if(night){g.addColorStop(0,'#7a4414');g.addColorStop(.3,'#ffb95e');g.addColorStop(1,'#a85e20')}else{g.addColorStop(0,'#3d5a72');g.addColorStop(.5,'#6d7d80');g.addColorStop(1,'#8a7a62')}x.fillStyle=g;x.fillRect(0,0,w,h);
-   const pal=night?['#7a2e10','#b86a1c','#5c3a10','#8a5a30','#d99a48','#6a2030']:['#d94b3d','#f0b23a','#3f8f6b','#3c6fae','#f3e6cc','#8a4d8f','#e98ab0'];const sh=[.95,1.65,2.36];
-   for(const y of sh){for(let a=.1;a<w-.15;){let bw=.1,bh=.3;x.fillStyle=pal[Q()*pal.length|0];
-     if(k==='books'){bw=.05+Q()*.05;bh=.3+Q()*.16;x.fillRect(a,y-bh,bw-.008,bh)}
-     else if(k==='tartan'){bw=.42;bh=.5;x.fillRect(a,y-bh,bw-.05,bh);if(!night){x.fillStyle='rgba(20,60,40,.55)';for(let q=0;q<4;q++)x.fillRect(a+q*.1+.02,y-bh,.035,bh);x.fillStyle='rgba(250,220,90,.7)';for(let q=0;q<5;q++)x.fillRect(a,y-bh+q*.11+.03,bw-.05,.022)}}
-     else if(k==='whisky'){bw=.15;bh=.42;x.fillStyle=night?'#ffcf70':['#c9791f','#a8571a','#e0a040'][Q()*3|0];x.fillRect(a+.01,y-.28,.11,.28);x.fillRect(a+.045,y-bh,.04,.16);x.fillStyle='#f3e6cc';x.fillRect(a+.02,y-.2,.09,.1)}
-     else if(k==='tea'){bw=.3;x.beginPath();x.ellipse(a+.12,y-.12,.12,.12,0,0,7);x.fill();x.fillRect(a+.09,y-.28,.06,.06);x.lineWidth=.03;x.strokeStyle=x.fillStyle;x.beginPath();x.arc(a+.25,y-.13,.055,-1.6,1.6);x.stroke()}
-     else if(k==='cakes'){bw=.32;x.fillRect(a,y-.1,.26,.1);x.fillStyle=night?'#ffd890':'#fff3e0';x.beginPath();x.ellipse(a+.13,y-.13,.13,.08,0,Math.PI,0);x.fill();x.fillStyle='#d94b3d';x.beginPath();x.arc(a+.13,y-.23,.035,0,7);x.fill()}
-     else if(k==='sweets'){bw=.24;x.globalAlpha=.9;x.fillRect(a,y-.3,.18,.3);x.globalAlpha=1;x.fillStyle='#f3e6cc';x.fillRect(a+.01,y-.36,.16,.06)}
-     else if(k==='toys'){bw=.34;x.beginPath();x.arc(a+.13,y-.13,.13,0,7);x.fill();x.beginPath();x.arc(a+.13,y-.33,.1,0,7);x.fill();x.beginPath();x.arc(a+.05,y-.41,.04,0,7);x.arc(a+.21,y-.41,.04,0,7);x.fill()}
-     else{bw=.2;x.fillStyle=night?'#6a3a14':'#b8663a';x.fillRect(a+.04,y-.13,.12,.13);for(let q=0;q<7;q++){x.fillStyle=q<3?(night?'#6a5a14':'#3f8f4b'):pal[Q()*pal.length|0];x.beginPath();x.arc(a+.1+(Q()-.5)*.18,y-.2-Q()*.2,.05,0,7);x.fill()}}
-     a+=bw}
-    x.fillStyle=night?'#3a200c':'#5a3a22';x.fillRect(0,y,w,.05);if(night){const l=x.createLinearGradient(0,y+.05,0,y+.4);l.addColorStop(0,'rgba(255,226,150,.8)');l.addColorStop(1,'rgba(255,226,150,0)');x.fillStyle=l;x.fillRect(0,y+.05,w,.35)}}
-   if(!night){x.fillStyle='rgba(215,235,250,.20)';x.beginPath();x.moveTo(.2,h);x.lineTo(1.3,0);x.lineTo(1.85,0);x.lineTo(.75,h);x.fill();x.fillStyle='rgba(10,16,34,.4)';x.fillRect(0,0,w,.12);x.fillRect(0,0,.07,h)}}));
+ // 24 shop displays (shops.js): 8 in this row, 16 in the two rows added below
+ for(let i=0;i<24;i++)cell('s'+i,(i<8?i*232:(i-8)%8*256),i<8?288:1024+((i-8)/8|0)*256,i<8?232:256,i<8?288:256,2.1,2.6,(w,h)=>shopDisplay(x,i,night,w,h));
  // spare 192 px cell: a big arched cellar/arcade grille
  cell('cellar',1856,288,192,288,1.7,2.6,(w,h)=>{x.fillStyle=night?'#2a1608':'#7d7365';x.fillRect(0,0,w,h);x.fillStyle=night?'#b0681e':'#22303c';x.beginPath();x.moveTo(.12,h);x.lineTo(.12,.9);x.arc(w/2,.9,w/2-.12,Math.PI,0);x.lineTo(w-.12,h);x.fill();x.strokeStyle=night?'#1a0e04':'#39414a';x.lineWidth=.05;for(let k=1;k<8;k++){x.beginPath();x.moveTo(.12+k*(w-.24)/8,.15);x.lineTo(.12+k*(w-.24)/8,h);x.stroke()}for(let k=1;k<4;k++){x.beginPath();x.moveTo(.1,k*.7);x.lineTo(w-.1,k*.7);x.stroke()}});
  // 7 doors 1.15 x 2.6: panelled, brass, fanlight above
@@ -42,7 +28,7 @@ function atlas(night){const [c,x]=mk(2048,1024);x.fillStyle=night?'#000':'#cfc6b
   const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,night?'#3a1e08':'#1c1a24');g.addColorStop(.55,night?'#c87a2a':'#3a3440');g.addColorStop(1,night?'#5a3210':'#5c5346');x.fillStyle=g;x.beginPath();x.moveTo(.2,h);x.lineTo(.2,1.0);x.arc(w/2,1.0,.8,Math.PI,0);x.lineTo(w-.2,h);x.fill();
   x.fillStyle=night?'#8a5018':'#6b6152';for(let k=0;k<4;k++)x.fillRect(.45-.07*k,h-.55+k*.14,1.1+.14*k,.05);x.fillStyle=night?'#fff0b0':'#ffd98a';x.fillRect(w/2-.08,1.0,.16,.22);if(!night){x.fillStyle='#22242a';x.fillRect(w/2-.1,.95,.2,.05)}});
  // 12 sign boards 4.0 x .62: names on painted boards (night: softly lit letters)
- const S=[["TIGER'S TEAROOM",'#1f5f4a'],['JUJU & CO · BOOKS','#a8242c'],['THE WEE BAKERY','#1c3f74'],['TARTAN & TWEED','#5b2a5e'],['THE GOLDEN STAG','#20262c'],['CASTLE SWEETS','#c2487a'],['MOOMOO COFFEE','#7a4a22'],['THISTLE FLOWERS','#2f7f8a'],['OLD TOWN TOYS','#c9661f'],['WHISKY & WOOL','#27406b'],['THE CLOSE CAFÉ','#7f8a2e'],['RHIANNON & HAZEL','#8c2f4a']];
+ const S=[["TIGER'S TEAROOM",'#1f5f4a'],['JUJU & CO · BOOKS','#a8242c'],['THE WEE BAKERY','#1c3f74'],['TARTAN & TWEED','#5b2a5e'],['THE GOLDEN STAG INN','#20262c'],['CASTLE SWEETS','#c2487a'],['MOOMOO COFFEE','#7a4a22'],['THISTLE FLOWERS','#2f7f8a'],['OLD TOWN TOYS','#c9661f'],['WHISKY & WOOL','#27406b'],['THE CHEESE CLOSE','#7f8a2e'],['RHIANNON & HAZEL','#8c2f4a']];
  S.forEach(([t,d],i)=>cell('n'+i,(i%8)*256,864+(i/8|0)*80,256,80,4.0,1.18,(w,h)=>{x.fillStyle=night?'#000':d;x.fillRect(0,0,w,h);if(!night){x.fillStyle='rgba(255,255,255,.14)';x.fillRect(0,0,w,.1);x.fillStyle='rgba(0,0,0,.2)';x.fillRect(0,h-.1,w,.1)}x.fillStyle=night?'#d99a3c':'#f7dc9a';x.textAlign='center';x.textBaseline='middle';const f=i%3===1?'italic 700 ':'700 ';x.font=f+'.62px Georgia,serif';const m=x.measureText(t).width;x.save();x.translate(w/2,h/2+.03);const k=Math.min(1,3.6/m);x.scale(k,k*1.15);x.fillText(t,0,0);x.restore();if(!night){x.lineWidth=.03;x.strokeStyle='rgba(247,220,154,.75)';x.strokeRect(.09,.12,w-.18,h-.24)}}));
  // 16 patches 64 x 80, near white with brush marks (tinted by vertex colour): 0 paint 1 wood 2 iron 3 clay 4 leaf 5 gold 6 lampglass 7 cloth 8 flowers 9 water 10 stone 11 clock(128 wide)
  const P=['paint','wood','iron','clay','leaf','gold','lamp','cloth','flowers','stonep'];P.forEach((n,i)=>cell('p_'+n,1024+i*64,944,64,80,1,1.25,(w,h)=>{const Q=RNG(300+i);if(night){x.fillStyle=n==='lamp'?'#fff':'#000';x.fillRect(0,0,w,h);return}x.fillStyle='#e9e9e9';x.fillRect(0,0,w,h);for(let k=0;k<50;k++){x.fillStyle=hsl(0,0,k%2?98:74,.22);if(n==='leaf'||n==='flowers'){x.fillStyle=hsl(0,0,60+Q()*40,.8);x.beginPath();x.ellipse(Q()*w,Q()*h,.1,.05,Q()*3,0,7);x.fill()}else if(n==='wood')x.fillRect(Q()*w,0,.02,h);else{x.beginPath();x.ellipse(Q()*w,Q()*h,.05+Q()*.2,.03+Q()*.06,(Q()-.5),0,7);x.fill()}}if(n==='lamp'){x.fillStyle='#fff';x.fillRect(0,0,w,h)}}));
@@ -50,5 +36,5 @@ function atlas(night){const [c,x]=mk(2048,1024);x.fillStyle=night?'#000':'#cfc6b
  cell('saltire',1744,944,160,80,2,1,(w,h)=>{x.fillStyle=night?'#000':'#2463b8';x.fillRect(0,0,w,h);if(!night){x.strokeStyle='#fff';x.lineWidth=.2;x.beginPath();x.moveTo(0,0);x.lineTo(w,h);x.moveTo(w,0);x.lineTo(0,h);x.stroke()}});
  cell('awn',1904,944,144,80,1.8,1,(w,h)=>{for(let k=0;k<6;k++){x.fillStyle=night?'#000':k%2?'#fff8ea':'#d8d8d8';x.fillRect(k*w/6,0,w/6+.01,h)}});
  return c}
-put('atlas',atlas(false),.88);{const n=atlas(true),[c,x]=mk(1024,512);x.imageSmoothingQuality='high';x.drawImage(n,0,0,1024,512);put('atlas_night',c,.84)}
+put('atlas',atlas(false),.80);{const n=atlas(true),[c,x]=mk(1024,768);x.imageSmoothingQuality='high';x.drawImage(n,0,0,1024,768);put('atlas_night',c,.84)}
 {const p=document.createElement('p');p.id='json';p.textContent=JSON.stringify(AT);document.body.appendChild(p)}

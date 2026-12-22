@@ -36,7 +36,7 @@ put('slate',tile('slate',512,2.4,2.4,hsl(222,14,30),(x,W,H)=>{const R=RNG(3);for
 // ---- ground
 put('setts',tile('setts',1024,2.88,2.88,hsl(218,14,27),(x,W,H)=>{const R=RNG(17);for(let j=0;j<16;j++){let i=0,o=R()*.3;const n=9+(R()*3|0),w=W/n;for(let k=0;k<n;k++){const col=[205+R()*50,5+R()*9,55+(R()-.5)*24];if(R()<.16){col[0]=26;col[1]=16}const s=R()*1e9|0,X=(o+k*w)%W;wrap9(x,W,H,()=>stoneBlk(x,X+.012,j*.18+.012,w-.024,.156,col,RNG(s),.055,.016))}}},[61,.2,.05]));
 put('flags',tile('flags',1024,3.6,3.6,hsl(36,10,46),(x,W,H)=>{const R=RNG(27);for(const [a,b,w,h] of rubble(W,H,R,N(0,6),.5,1.15)){const col=[34+(R()-.5)*22,8+R()*10,68+(R()-.5)*13],s=R()*1e9|0;wrap9(x,W,H,()=>stoneBlk(x,a+.008,b+.008,w-.016,h-.016,col,RNG(s),.03,.012))}},[71,.16,.05]));
-put('rock',tile('rock',1024,12,12,hsl(28,9,38),(x,W,H)=>{const R=RNG(37);// basalt crags: tall leaning columns, pale tops, moss
+put('rock',tile('rock',512,12,12,hsl(28,9,38),(x,W,H)=>{const R=RNG(37);// basalt crags: tall leaning columns, pale tops, moss
  for(let k=0;k<260;k++){const a=R()*W,b=R()*H,w=.5+R()*1.1,h=1.0+R()*2.6,l=40+R()*26,hu=22+R()*18,s=R()*1e9|0,t=(R()-.5)*.25;wrap9(x,W,H,()=>{x.save();x.translate(a,b);x.rotate(t);const Q=RNG(s);const p=[[-w/2,-h/2+Q()*.4],[-w*.1,-h/2-.25],[w/2,-h/2+Q()*.3],[w/2-.1,h/2],[-w/2+.12,h/2-Q()*.3]];x.beginPath();p.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.closePath();
    const g=x.createLinearGradient(-w/2,0,w/2,.4);g.addColorStop(0,hsl(hu,12,l+10));g.addColorStop(.45,hsl(hu,10,l));g.addColorStop(.5,hsl(hu,10,l-9));g.addColorStop(1,hsl(hu-6,12,l-17));x.fillStyle=g;x.fill();x.lineWidth=.05;x.strokeStyle=hsl(24,14,20,.55);x.stroke();
    x.strokeStyle=hsl(hu+8,16,l+22,.8);x.lineWidth=.07;x.beginPath();x.moveTo(...p[0]);x.lineTo(...p[1]);x.lineTo(...p[2]);x.stroke();if(Q()<.3){x.fillStyle=hsl(82,34,36,.75);x.beginPath();x.ellipse(0,-h/2+.02,w*.42,.13,0,0,7);x.fill()}x.restore()})}},[81,.2,.05]));
@@ -72,4 +72,4 @@ function facade(name,o){const W=o.sp*4,H=o.fh*4,px=1024,wins=[];const R=RNG(o.se
 facade('facA',{seed:201,sp:2.6,fh:3.15,ww:1.0,wh:1.7,dress:.17,wall:(x,W,H)=>{x.save();rub(x,W,H,202,26,.42,.95,73);x.restore()},noise:[210,.15,.04],frames:['#f4ecd8','#f4ecd8','#e9efe6','#dfe8f2']});
 facade('facB',{seed:221,sp:2.6,fh:3.15,ww:1.0,wh:1.6,dress:.18,wall:(x,W,H)=>harl(x,W,H,222),noise:[230,.13,.04],frames:['#fbf6ea','#fbf6ea','#c9dfe0']});
 facade('facC',{seed:241,sp:3.0,fh:3.6,ww:1.15,wh:2.15,dress:.2,band:1,nx:3,ny:2,wall:(x,W,H)=>{const R=RNG(242),C=RUB(R,76);for(let j=0;j<36;j++)for(let i=0;i<15;i++){const col=C();col[2]=76+(col[2]-76)*.6;const s=R()*1e9|0;wrap9(x,W,H,()=>stoneBlk(x,i*.8+(j%2)*.4+.007,j*.4+.007,.786,.386,col,RNG(s),.02,.006))}},noise:[250,.12,.04]});
-</script><script src="p0_atlas.js"></script></body>
+</script><script src="shops.js"></script><script src="p0_atlas.js"></script></body>

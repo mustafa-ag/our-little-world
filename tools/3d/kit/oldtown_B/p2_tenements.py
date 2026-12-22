@@ -66,19 +66,24 @@ def awning(o, U, N, x0, x1, y, c):
     for k in range(n): p = comb(o, U, x0 + (k + .5) * w, UP, y, N, 0); INST['awn' + 'abcd'[c]].append([round(p[0], 2), round(p[1], 2), round(p[2], 2), round(atan2(-U[2], U[0]), 3), round(w / 1.7, 2), 1, 1])
 
 
+SIGNS = []
+
+
 def shop(o, U, N, L, rnd, wallc):
     """timber shopfront: stall riser, windows with goods, door, fascia with the name; pilasters, cornice, awning near her"""
     ST['shop'] += 1; col = rnd.choice(PAINT); W = min(L - .5, 9.5); x0 = (L - W) / 2; x1 = x0 + W; h = 3.62; at('m')
     box('atlas', o, U, UP, N, x0, x1, 0, h, 0, .10, col, skip='ku', tex='p_paint')
     box('atlas', o, U, UP, N, x0 - .06, x1 + .06, 2.88, h, .1, .30, col, skip='k', tex='p_paint', ch=.03)
+    sign = rnd.randrange(12); px = comb(o, U, L / 2, UP, 0, N, 0)            # goods follow the name; the same name never twice within 70 m
+    near = [n for a, b, n in SIGNS if hypot(a - px[0], b - px[2]) < 70]; sign = min(range(12), key=lambda q: (near.count((sign + q) % 12), q)) + sign; sign %= 12; SIGNS.append((px[0], px[2], sign))
     sw = min(3.3, W - .5); mx = (x0 + x1) / 2
-    rectq('atlas', o, U, UP, N, mx - sw / 2, mx + sw / 2, 2.93, 2.93 + .62 * sw / 3.3, .312, (1, 1, 1), 'n%d' % rnd.randrange(12))
+    rectq('atlas', o, U, UP, N, mx - sw / 2, mx + sw / 2, 2.93, 2.93 + .62 * sw / 3.3, .312, (1, 1, 1), 'n%d' % sign)
     nb = max(1, int(round((W - 1.5) / 2.3))); dw = 1.12; bw = (W - .3 - dw - .2) / nb; dn = rnd.randint(0, nb); x = x0 + .15; goods = rnd.randrange(8); edges = [x0 + .06]
     for k in range(nb + 1):
         if k == dn:
             rectq('atlas', o, U, UP, N, x + .05, x + .05 + dw, .02, 2.84, .125, (1, 1, 1), 'd%d' % rnd.randrange(7)); x += dw + .2; edges.append(x - .05)
         if k < nb:
-            rectq('atlas', o, U, UP, N, x + .1, x + bw - .1, .62, 2.80, .125, (1, 1, 1), 's%d' % ((goods + k) % 8)); box('atlas', o, U, UP, N, x + .02, x + bw - .02, .0, .56, .1, .24, mul(col, .8), skip='ku', tex='p_paint')
+            rectq('atlas', o, U, UP, N, x + .1, x + bw - .1, .62, 2.80, .125, (1, 1, 1), 's%d' % (sign * 2 + (goods + k) % 2)); box('atlas', o, U, UP, N, x + .02, x + bw - .02, .0, .56, .1, .24, mul(col, .8), skip='ku', tex='p_paint')
             x += bw; edges.append(x)
     at('d')
     for e in edges[:-1] + [x1 - .06]: box('atlas', o, U, UP, N, e - .11, e + .11, 0, 2.95, .1, .26, mul(col, 1.15), skip='kut', tex='p_paint', ch=.025)
