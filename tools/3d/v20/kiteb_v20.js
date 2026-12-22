@@ -92,6 +92,8 @@ function kibPut(m){KIB.root=m;KIB.K=[];KIB.mats=[];KIB.mv=[];KIB.sea=null;const 
   if(n==='kiB_sand'){mt.color.multiplyScalar(.80);kibSand(mt)}
   else if(n==='kiB_sea')continue;
   else if(n==='kiB_kite'||n==='kiB_cloth'){mt.side=THREE.DoubleSide;mt.color.multiplyScalar(.9);kibShader(mt,n,sh=>{KIB_WARM(sh);if(n==='kiB_kite')sh.fragmentShader=sh.fragmentShader.replace('kiLamp(vKp);','(kiLamp(vKp)+vec3(.85)*uKN);')},KIB_SWAY)}
+  else if(n==='kiB_inside'){mt.color.multiplyScalar(.85);kibShader(mt,'inside',sh=>{KIB_WARM(sh);sh.fragmentShader=sh.fragmentShader.replace('kiLamp(vKp);','(kiLamp(vKp)+vec3(1.,.68,.40)*uKN*1.1);')})}
+  else if(n==='kiB_glass'){mt.depthWrite=false;mt.roughness=.15;mt.envMapIntensity=1}
   else if(n==='kiB_palm'){mt.color.multiplyScalar(.92);kibWarm(mt,'palm',KIB_PALMSWAY)}
   else if(n==='kiB_tower'){mt.color.multiplyScalar(.62);mt.emissive.setRGB(1,.92,.8)}
   else if(n!=='kiB_glow'&&n!=='kiB_letters'){mt.color.multiplyScalar(n==='kiB_paint'?.80:.78);kibWarm(mt)}}
