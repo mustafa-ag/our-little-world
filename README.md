@@ -1,6 +1,8 @@
 # Our Little World
 
-A cute top-down pixel life-sim, made as a gift. You play as her, exploring
+> **Fiction note:** Our Little World is a fictional, stylised life-sim. Its story and events are made up. Some characters and places are inspired by real people and locations.
+
+A cute top-down pixel life-sim. You play as Juju, exploring
 little towns, doing sweet side quests, travelling a world map (Home/UAE,
 London, Scotland, Countryside, Amman), changing outfits, driving the highway,
 and building a life in your own home.
@@ -25,13 +27,13 @@ npm run build     # outputs to dist/
 npm run preview   # serve the production build locally
 ```
 
-## Put it on her iPhone (no App Store)
+## Put it on an iPhone (no App Store)
 
 1. Deploy `dist/` to any free static host (Netlify, Vercel, GitHub Pages, Cloudflare Pages).
    - Netlify quick way: drag-and-drop the `dist/` folder at https://app.netlify.com/drop
-2. Open the deployed link in **Safari** on her iPhone.
+2. Open the deployed link in **Safari** on the iPhone.
 3. Tap the Share button -> **Add to Home Screen**.
-4. It installs an app icon and opens fullscreen. Progress saves on her device.
+4. It installs an app icon and opens fullscreen. Progress saves on the device.
 
 ## Controls
 
@@ -39,7 +41,7 @@ npm run preview   # serve the production build locally
   interact / advance dialogue. **Map** opens the world map. **Fit** opens the wardrobe.
 - **Laptop:** WASD/arrow keys to move, Space or E to interact.
 
-## How to make it personal (edit these files)
+## How to customise it (edit these files)
 
 Everything is designed to be easy to customise:
 
@@ -58,5 +60,5 @@ Everything is designed to be easy to customise:
 
 All the pixel art (characters, tiles, buildings, landmarks, cars, furniture,
 icons) is generated procedurally in code, so there are no external art assets to
-manage. Swap in custom sprite sheets later if you want it to look exactly like
-you two.
+manage. Swap in custom sprite sheets later if you want a
+different look.
